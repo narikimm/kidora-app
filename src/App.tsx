@@ -156,6 +156,14 @@ const calendarEvents: CalendarEventItem[] = [
   { isoDate: "2025-05-07", date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "coral", categoryLabel: "Экскурсии", icon: "heart" },
 ];
 
+const pluralEvents = (count: number) => {
+  const last = count % 10;
+  const lastTwo = count % 100;
+  if (last === 1 && lastTwo !== 11) return "событие";
+  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return "события";
+  return "событий";
+};
+
 const buildMonthCells = (year: number, month: number) => {
   const firstDay = new Date(year, month, 1);
   const offset = (firstDay.getDay() + 6) % 7;
@@ -1268,7 +1276,7 @@ export default function App() {
                         <p className="overline">Выбранная дата</p>
                         <h2>{Number(selD)} {selMonthGen}</h2>
                       </div>
-                      <span>{selectedDayEvents.length > 0 ? `${selectedDayEvents.length} событие` : "Свободный день"}</span>
+                      <span>{selectedDayEvents.length > 0 ? `${selectedDayEvents.length} ${pluralEvents(selectedDayEvents.length)}` : "Свободный день"}</span>
                     </div>
                     {selectedDayEvents.length > 0 ? (
                       selectedDayEvents.map((item) => (
@@ -1286,7 +1294,7 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="activity-heading"><div><p className="overline">{currentMonthObj.label}</p><h2>События месяца</h2></div><span>{monthEvents.length} события</span></div>
+                  <div className="activity-heading"><div><p className="overline">{currentMonthObj.label}</p><h2>События месяца</h2></div><span>{monthEvents.length} {pluralEvents(monthEvents.length)}</span></div>
                   {monthEvents.map((item) => (
                     <article
                       className={`activity-card clickable ${selectedCalDate === item.isoDate ? "active-event" : ""}`}
