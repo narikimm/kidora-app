@@ -3119,3 +3119,9 @@ body {
   .mobile-nav.dense button span { letter-spacing: -.25px; white-space: nowrap; }
   .mobile-nav.dense button svg { width: 17px; height: 17px; }
 }
+
+@media (max-width: 760px) {
+  .mobile-nav button { font-size: 8px; }
+  .mobile-nav.dense button { font-size: 7.4px; letter-spacing: -.1px; }
+  .mobile-nav.dense button span { letter-spacing: -.2px; }
+}
