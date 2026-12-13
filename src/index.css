@@ -1776,7 +1776,7 @@ body {
 }
 .emoji-grid {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 4px;
   max-height: 190px;
   overflow-y: auto;
@@ -1787,7 +1787,7 @@ body {
 .emoji-grid button {
   width: 100%;
   aspect-ratio: 1 / 1;
-  min-height: 30px;
+  min-width: 0;
   border-radius: 10px;
   background: transparent;
   font-size: 19px;
