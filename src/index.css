@@ -2645,3 +2645,10 @@ body {
 
 .report-date-thumb { padding: 0; overflow: hidden; }
 .report-date-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+@media (max-width: 760px) {
+  .child-card-head { gap: 8px; }
+  .child-card-head .child-avatar { width: 32px; height: 32px; font-size: 9px; }
+  .child-card-head strong { font-size: 11px; line-height: 1.25; white-space: normal; }
+  .child-card-head > div > span { white-space: normal; line-height: 1.3; }
+}
