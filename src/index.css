@@ -2215,11 +2215,17 @@ body {
   margin-bottom: 6px;
 }
 .selected-day-event {
+  grid-template-columns: 39px 1fr;
   margin-top: 10px;
   background: #fcfbfe;
   border: 1px solid #efeaf6;
   box-shadow: none;
 }
+.selected-day-event .activity-copy h3 { font-size: 12px; }
+.selected-day-event .activity-copy p { font-size: 9px; }
+.selected-day-event .activity-copy > span { white-space: normal; font-size: 9px; line-height: 1.45; }
+.calendar-grid button.outside.has-event { background: transparent; }
+.calendar-grid button.outside.has-event i { opacity: .4; }
 .selected-day-empty {
   margin: 10px 0 0;
   font-size: 12.5px;
