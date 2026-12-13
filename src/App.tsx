@@ -370,7 +370,65 @@ export default function App() {
   const [editTemperature, setEditTemperature] = useState("36,5 °C");
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const quickEmojis = ["😊", "❤️", "👍", "🌸", "☀️", "🎨", "🧸", "🙏", "🎉", "✨", "🥰", "👋"];
+  const [emojiCategory, setEmojiCategory] = useState(0);
+  const emojiCategories = [
+    {
+      label: "Эмоции",
+      icon: "😊",
+      items: [
+        "😀", "😃", "😄", "😁", "😆", "🥹", "😅", "😂",
+        "🤣", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍",
+        "🥰", "😘", "😗", "😙", "😚", "😋", "😛", "😜",
+        "🤪", "🤗", "🤭", "🤫", "🤔", "🫡", "😐", "😴",
+        "🥳", "🤩", "😎", "🥺", "😢", "😭", "😮", "🙏",
+      ],
+    },
+    {
+      label: "Жесты",
+      icon: "👋",
+      items: [
+        "👋", "🤚", "🖐️", "✋", "👌", "🤌", "🤏", "✌️",
+        "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇",
+        "👍", "👎", "✊", "👊", "👏", "🙌", "🫶", "🤝",
+      ],
+    },
+    {
+      label: "Сердечки",
+      icon: "❤️",
+      items: [
+        "❤️", "🧡", "💛", "💚", "🩵", "💙", "💜", "🩷",
+        "🤍", "💕", "💞", "💓", "💗", "💖", "💘", "💝",
+        "✨", "⭐", "🌟", "💫", "🎉", "🎊", "🎈", "🏆",
+      ],
+    },
+    {
+      label: "Садик",
+      icon: "🧸",
+      items: [
+        "🧸", "🎨", "🖍️", "✏️", "📚", "📖", "🧩", "🪁",
+        "⚽", "🏀", "🎵", "🎶", "🪇", "🥁", "🏰", "🛝",
+        "🎒", "👟", "🧥", "🧤", "🧣", "👒", "📷", "🩺",
+      ],
+    },
+    {
+      label: "Природа",
+      icon: "🌸",
+      items: [
+        "🌸", "🌷", "🌼", "🌻", "🌺", "🌹", "🌱", "🌿",
+        "🍀", "🌳", "☀️", "🌤️", "⛅", "🌈", "☔", "❄️",
+        "🦋", "🐝", "🐞", "🐣", "🐰", "🦊", "🐻", "🐶",
+      ],
+    },
+    {
+      label: "Еда",
+      icon: "🍎",
+      items: [
+        "🍎", "🍐", "🍊", "🍌", "🍓", "🫐", "🍒", "🍑",
+        "🥕", "🥦", "🥣", "🍲", "🥗", "🥪", "🧀", "🥛",
+        "🧃", "🍵", "🥐", "🥞", "🍪", "🧁", "🍰", "🍦",
+      ],
+    },
+  ];
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = conversations[selectedContact];
@@ -1090,16 +1148,34 @@ export default function App() {
                   }}
                 >
                   {emojiOpen && (
-                    <div className="emoji-popover" role="menu" aria-label="Выбор смайлика">
-                      {quickEmojis.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => setChatDraft((prev) => prev + emoji)}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
+                    <div className="emoji-popover phone-emoji-picker" role="dialog" aria-label="Клавиатура смайликов">
+                      <div className="emoji-tabs" role="tablist" aria-label="Категории смайликов">
+                        {emojiCategories.map((cat, idx) => (
+                          <button
+                            key={cat.label}
+                            type="button"
+                            role="tab"
+                            aria-selected={emojiCategory === idx}
+                            title={cat.label}
+                            className={emojiCategory === idx ? "active" : ""}
+                            onClick={() => setEmojiCategory(idx)}
+                          >
+                            {cat.icon}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="emoji-cat-title">{emojiCategories[emojiCategory].label}</p>
+                      <div className="emoji-grid">
+                        {emojiCategories[emojiCategory].items.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => setChatDraft((prev) => prev + emoji)}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                   <button
