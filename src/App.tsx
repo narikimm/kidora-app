@@ -251,7 +251,16 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark"><span /><span /><span /></div>
+          <div className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 100 100" fill="none">
+              <rect x="4" y="4" width="92" height="92" rx="28" fill="#FAD05A"/>
+              <path d="M39 24C30 22 25 14 27 10C33 10 40 15 39 24Z" fill="#96C3AF"/>
+              <path d="M41 24C50 22 55 14 53 10C47 10 40 15 41 24Z" fill="#A5CEBC"/>
+              <path d="M40 34C40 27 40 24 38 20M40 34C40 27 40 24 42 20" stroke="#96C3AF" strokeWidth="4" strokeLinecap="round"/>
+              <path d="M39 39V76" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round"/>
+              <path d="M62 41L41 58L63 75" stroke="#FFFFFF" strokeWidth="12.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
           <span>Kidora</span>
         </div>
 
@@ -291,7 +300,16 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="mobile-brand">
-            <div className="brand-mark"><span /><span /><span /></div>
+            <div className="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 100 100" fill="none">
+                <rect x="4" y="4" width="92" height="92" rx="28" fill="#FAD05A"/>
+                <path d="M39 24C30 22 25 14 27 10C33 10 40 15 39 24Z" fill="#96C3AF"/>
+                <path d="M41 24C50 22 55 14 53 10C47 10 40 15 41 24Z" fill="#A5CEBC"/>
+                <path d="M40 34C40 27 40 24 38 20M40 34C40 27 40 24 42 20" stroke="#96C3AF" strokeWidth="4" strokeLinecap="round"/>
+                <path d="M39 39V76" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round"/>
+                <path d="M62 41L41 58L63 75" stroke="#FFFFFF" strokeWidth="12.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
             <span>Kidora</span>
           </div>
           <div className="child-switcher">
