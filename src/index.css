@@ -1815,6 +1815,92 @@ body {
   }
 }
 
+/* Report vitals, day summary, and degree selector buttons */
+.report-vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.report-vitals-grid > div {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: #faf8fd;
+  border: 1px solid #efeaf5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.report-vitals-grid small {
+  font-size: 9px;
+  color: #858098;
+  font-weight: 700;
+}
+.report-vitals-grid strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+.report-day-summary {
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff6e9, #f5f0ff);
+}
+.report-day-summary .overline {
+  margin-bottom: 6px;
+}
+.report-day-summary p:last-child {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.report-degree-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #faf8fd;
+  border: 1px solid #efeaf5;
+}
+.degree-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.degree-group > span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b6680;
+}
+.degree-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.degree-pills button {
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e7e1f0;
+  color: #6b6680;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.degree-pills button.active {
+  background: #ffd353;
+  border-color: #ffd353;
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .report-vitals-grid, .report-degree-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
 
 
 

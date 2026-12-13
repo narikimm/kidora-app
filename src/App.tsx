@@ -60,7 +60,6 @@ const navItems: { label: string; icon: IconName }[] = [
   { label: "Сообщения", icon: "message" },
   { label: "Оповещения", icon: "bell" },
   { label: "Календарь", icon: "calendar" },
-  { label: "Здоровье", icon: "pulse" },
   { label: "Альбомы", icon: "gallery" },
   { label: "Отчёты", icon: "document" },
 ];
@@ -78,14 +77,6 @@ const activities = [
   { date: "22", month: "апр", title: "Кукольный театр", time: "11:00–12:30", note: "Спектакль «Маленький принц»", color: "lilac", icon: "book" as IconName },
   { date: "29", month: "апр", title: "Музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", icon: "map" as IconName },
   { date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "yellow", icon: "heart" as IconName },
-];
-
-const healthDays = [
-  { day: "Пн", date: "14", temp: "36,5°", mood: "Отличное", sleep: "1 ч 35 мин", present: true, level: 62 },
-  { day: "Вт", date: "15", temp: "36,6°", mood: "Хорошее", sleep: "1 ч 20 мин", present: true, level: 68 },
-  { day: "Ср", date: "16", temp: "36,4°", mood: "Отличное", sleep: "1 ч 45 мин", present: true, level: 55 },
-  { day: "Чт", date: "17", temp: "36,7°", mood: "Хорошее", sleep: "1 ч 30 мин", present: true, level: 74 },
-  { day: "Пт", date: "18", temp: "—", mood: "Ожидается", sleep: "—", present: false, level: 0 },
 ];
 
 const initialConversations = [
@@ -208,6 +199,11 @@ const initialReports = [
     tone: "garden",
     photos: 12,
     gallery: ["./photo-walk.webp", "./photo-storytime.webp", "./photo-painting.webp"],
+    appetite: "Хороший",
+    sleep: "Хороший",
+    moodLevel: "Отличное",
+    temperature: "36,5 °C",
+    daySummary: "Сегодня Соня активно участвовала во всех занятиях, с удовольствием рисовала весенний сад и отлично отдохнула во время дневного сна.",
     learned: "Изучали, как из семечка появляется растение, и повторяли названия частей цветка.",
     progress: "Соня уверенно пересказала последовательность роста растения и сама выполнила аппликацию.",
     mood: "Отличное — была активной, много общалась и с удовольствием участвовала в занятиях.",
@@ -221,6 +217,11 @@ const initialReports = [
     tone: "art",
     photos: 8,
     gallery: ["./photo-painting.webp", "./photo-blocks.webp", "./photo-walk.webp"],
+    appetite: "Нормальный",
+    sleep: "Хороший",
+    moodLevel: "Хорошее",
+    temperature: "36,6 °C",
+    daySummary: "День прошёл спокойно и творчески: Соня увлечённо смешивала краски, рисовала губкой и была очень внимательной.",
     learned: "Смешивали основные цвета и пробовали рисовать губкой, кистью и ладошками.",
     progress: "Соня самостоятельно получила зелёный и оранжевый цвета, стала увереннее объяснять свой замысел.",
     mood: "Спокойное и увлечённое — долго сохраняла внимание и бережно работала с материалами.",
@@ -234,6 +235,11 @@ const initialReports = [
     tone: "rain",
     photos: 15,
     gallery: ["./photo-blocks.webp", "./photo-walk.webp", "./photo-storytime.webp"],
+    appetite: "Хороший",
+    sleep: "Нормальный",
+    moodLevel: "Отличное",
+    temperature: "36,4 °C",
+    daySummary: "На прогулке много двигалась, исследовала природу после дождя и дружно играла с ребятами в командные игры.",
     learned: "Наблюдали за погодой после дождя и обсуждали, откуда появляются лужи.",
     progress: "Соня задавала много уточняющих вопросов и смогла сделать простой вывод по наблюдениям.",
     mood: "Весёлое — была очень подвижной, охотно включалась в командные игры.",
@@ -348,7 +354,6 @@ export default function App() {
   const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
   const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
   const [menuDay, setMenuDay] = useState(0);
-  const [healthDay, setHealthDay] = useState(0);
   const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
   const [conversations, setConversations] = useState(initialConversations);
   const [selectedContact, setSelectedContact] = useState(0);
@@ -359,6 +364,10 @@ export default function App() {
   const [reports, setReports] = useState(initialReports);
   const [reportDay, setReportDay] = useState(0);
   const [reportEditing, setReportEditing] = useState(false);
+  const [editAppetite, setEditAppetite] = useState("Хороший");
+  const [editSleep, setEditSleep] = useState("Хороший");
+  const [editMoodLevel, setEditMoodLevel] = useState("Отличное");
+  const [editTemperature, setEditTemperature] = useState("36,5 °C");
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const quickEmojis = ["😊", "❤️", "👍", "🌸", "☀️", "🎨", "🧸", "🙏", "🎉", "✨", "🥰", "👋"];
@@ -401,11 +410,25 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
+  const startEditReport = () => {
+    const current = reports[reportDay];
+    setEditAppetite(current.appetite);
+    setEditSleep(current.sleep);
+    setEditMoodLevel(current.moodLevel);
+    setEditTemperature(current.temperature);
+    setReportEditing(true);
+  };
+
   const saveReport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setReports((current) => current.map((report, index) => index === reportDay ? {
       ...report,
+      appetite: editAppetite,
+      sleep: editSleep,
+      moodLevel: editMoodLevel,
+      temperature: editTemperature,
+      daySummary: String(form.get("daySummary")),
       learned: String(form.get("learned")),
       progress: String(form.get("progress")),
       mood: String(form.get("mood")),
@@ -829,7 +852,7 @@ export default function App() {
           </div>
         </header>
 
-        {!["Календарь", "Здоровье", "Сообщения", "Альбомы", "Отчёты", "Оповещения"].includes(active) && <div className="content">
+        {!["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
@@ -1011,60 +1034,6 @@ export default function App() {
           </div>
         )}
 
-        {active === "Здоровье" && (
-          <div className="content section-view">
-            <section className="section-header">
-              <div><p className="eyebrow">14–18 апреля</p><h1>Здоровье Сони</h1><p>Еженедельный отчёт о самочувствии и показателях в детском саду.</p></div>
-              <span className="health-status"><i /> Всё в норме</span>
-            </section>
-            <section className="health-summary">
-              <article><span className="metric-icon coral"><Icon name="pulse" /></span><div><p>Средняя температура</p><strong>36,6 °C</strong><small>Норма</small></div></article>
-              <article><span className="metric-icon mint"><Icon name="calendar" /></span><div><p>Посещаемость</p><strong>4 из 5 дней</strong><small>Текущая неделя</small></div></article>
-              <article><span className="metric-icon lilac"><Icon name="moon" /></span><div><p>Средний дневной сон</p><strong>1 ч 33 мин</strong><small>На 8 мин больше</small></div></article>
-              <article><span className="metric-icon yellow"><Icon name="food" /></span><div><p>Средний аппетит</p><strong>Хороший</strong><small>Съедено 84%</small></div></article>
-            </section>
-            <div className="health-layout">
-              <article className="panel health-chart-card">
-                <div className="panel-heading"><div><p className="overline">Динамика</p><h2>Температура за неделю</h2></div><span className="updated">измерения при входе</span></div>
-                <div className="temperature-chart">
-                  <div className="chart-labels"><span>37,0</span><span>36,8</span><span>36,6</span><span>36,4</span></div>
-                  <div className="chart-area">
-                    <i className="normal-band" />
-                    <svg viewBox="0 0 400 140" preserveAspectRatio="none" aria-label="График температуры">
-                      <path d="M20 96 C70 96 75 76 120 76 S180 112 220 112 S280 56 320 56" fill="none" stroke="#4b9277" strokeWidth="3" strokeLinecap="round" />
-                      {[["20","96"],["120","76"],["220","112"],["320","56"]].map(([cx,cy]) => <circle key={cx} cx={cx} cy={cy} r="5" fill="#fff" stroke="#4b9277" strokeWidth="3" />)}
-                    </svg>
-                    <div className="chart-days">{healthDays.map((item) => <span key={item.day}>{item.day}</span>)}</div>
-                  </div>
-                </div>
-              </article>
-              <article className="panel weekly-wellbeing">
-                <div className="panel-heading"><div><p className="overline">Наблюдения</p><h2>Самочувствие</h2></div></div>
-                <div className="wellbeing-list">
-                  {healthDays.map((item, index) => (
-                    <button key={item.day} className={healthDay === index ? "selected" : ""} onClick={() => setHealthDay(index)}>
-                      <span>{item.day}<small>{item.date}</small></span><i style={{ "--level": `${item.level}%` } as React.CSSProperties} /><strong>{item.mood}</strong>
-                    </button>
-                  ))}
-                </div>
-              </article>
-            </div>
-            <article className="panel daily-health-report">
-              <div className="daily-health-heading">
-                <div><p className="overline">{healthDays[healthDay].day}, {healthDays[healthDay].date} апреля</p><h2>Отчёт за день</h2></div>
-                <span className={healthDays[healthDay].present ? "present" : "pending"}>{healthDays[healthDay].present ? "Была в саду" : "День ещё не наступил"}</span>
-              </div>
-              <div className="health-detail-grid">
-                <div><span>Температура</span><strong>{healthDays[healthDay].temp}</strong><small>При приёме</small></div>
-                <div><span>Настроение</span><strong>{healthDays[healthDay].mood}</strong><small>Наблюдение воспитателя</small></div>
-                <div><span>Дневной сон</span><strong>{healthDays[healthDay].sleep}</strong><small>Тихий час</small></div>
-                <div><span>Активность</span><strong>{healthDays[healthDay].present ? "Высокая" : "—"}</strong><small>В течение дня</small></div>
-              </div>
-              {healthDays[healthDay].present && <div className="teacher-health-note"><div className="avatar avatar-teacher">М</div><p><strong>Комментарий Марии Сергеевны</strong><span>Соня чувствовала себя хорошо, была активной и с удовольствием участвовала во всех занятиях.</span></p></div>}
-            </article>
-          </div>
-        )}
-
         {active === "Сообщения" && (
           <div className="content section-view">
             <section className="section-header">
@@ -1192,7 +1161,7 @@ export default function App() {
               <section className="panel report-detail">
                 <div className="report-detail-top">
                   <div><p className="overline">{reports[reportDay].weekday}</p><h2>{reports[reportDay].date}</h2><span>{reports[reportDay].title}</span></div>
-                  {!reportEditing && <button className="edit-report-button" onClick={() => setReportEditing(true)}><Icon name="document" size={16} />Редактировать отчёт</button>}
+                  {!reportEditing && <button className="edit-report-button" onClick={startEditReport}><Icon name="document" size={16} />Редактировать отчёт</button>}
                 </div>
 
                 <div className="report-main-photo real-photo" onClick={() => setLightboxPhoto(reports[reportDay].gallery[0])}>
@@ -1206,9 +1175,46 @@ export default function App() {
                 {reportEditing ? (
                   <form className="report-form" onSubmit={saveReport}>
                     <div className="report-form-heading"><div className="avatar avatar-teacher">М</div><p><strong>Заполнение отчёта</strong><span>Мария Сергеевна · воспитатель</span></p></div>
+
+                    <div className="report-degree-grid">
+                      <div className="degree-group">
+                        <span>Аппетит</span>
+                        <div className="degree-pills">
+                          {["Плохой", "Нормальный", "Хороший"].map((opt) => (
+                            <button type="button" key={opt} className={editAppetite === opt ? "active" : ""} onClick={() => setEditAppetite(opt)}>{opt}</button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="degree-group">
+                        <span>Дневной сон</span>
+                        <div className="degree-pills">
+                          {["Плохой", "Нормальный", "Хороший"].map((opt) => (
+                            <button type="button" key={opt} className={editSleep === opt ? "active" : ""} onClick={() => setEditSleep(opt)}>{opt}</button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="degree-group">
+                        <span>Настроение</span>
+                        <div className="degree-pills">
+                          {["Плохое", "Нормальное", "Отличное"].map((opt) => (
+                            <button type="button" key={opt} className={editMoodLevel === opt ? "active" : ""} onClick={() => setEditMoodLevel(opt)}>{opt}</button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="degree-group">
+                        <span>Температура</span>
+                        <div className="degree-pills">
+                          {["36,4 °C", "36,5 °C", "36,6 °C", "36,7 °C", "36,8 °C", "37,0+ °C"].map((opt) => (
+                            <button type="button" key={opt} className={editTemperature === opt ? "active" : ""} onClick={() => setEditTemperature(opt)}>{opt}</button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <label><span>Итоги пройденного дня</span><textarea name="daySummary" defaultValue={reports[reportDay].daySummary} placeholder="Кратко опишите, как прошёл день ребёнка..." required /></label>
                     <label><span>Что было изучено</span><textarea name="learned" defaultValue={reports[reportDay].learned} required /></label>
                     <label><span>Прогресс ребёнка</span><textarea name="progress" defaultValue={reports[reportDay].progress} required /></label>
-                    <label><span>Настроение</span><textarea name="mood" defaultValue={reports[reportDay].mood} required /></label>
+                    <label><span>Настроение (подробно)</span><textarea name="mood" defaultValue={reports[reportDay].mood} required /></label>
                     <label><span>Сложности</span><textarea name="difficulties" defaultValue={reports[reportDay].difficulties} required /></label>
                     <label><span>Рекомендации родителям</span><textarea name="recommendation" defaultValue={reports[reportDay].recommendation} required /></label>
                     <div className="report-form-actions">
@@ -1218,6 +1224,18 @@ export default function App() {
                   </form>
                 ) : (
                   <>
+                    <div className="report-vitals-grid">
+                      <div><span className="metric-icon mint"><Icon name="food" /></span><small>Аппетит</small><strong>{reports[reportDay].appetite}</strong></div>
+                      <div><span className="metric-icon lilac"><Icon name="moon" /></span><small>Дневной сон</small><strong>{reports[reportDay].sleep}</strong></div>
+                      <div><span className="metric-icon yellow"><Icon name="heart" /></span><small>Настроение</small><strong>{reports[reportDay].moodLevel}</strong></div>
+                      <div><span className="metric-icon coral"><Icon name="pulse" /></span><small>Температура</small><strong>{reports[reportDay].temperature}</strong></div>
+                    </div>
+
+                    <div className="report-day-summary">
+                      <p className="overline">Итоги пройденного дня</p>
+                      <p>{reports[reportDay].daySummary}</p>
+                    </div>
+
                     <div className="report-author"><div className="avatar avatar-teacher">М</div><p><strong>Мария Сергеевна</strong><span>Воспитатель · заполнено в 17:20</span></p></div>
                     <div className="report-observations">
                       <article><span className="fact-icon lilac"><Icon name="book" /></span><div><small>Что было изучено</small><p>{reports[reportDay].learned}</p></div></article>
@@ -1292,7 +1310,7 @@ export default function App() {
       </main>
 
       <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[3], navItems[5], navItems[6]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[5]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 
       {lightboxPhoto && (
