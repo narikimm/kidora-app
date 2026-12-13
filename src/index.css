@@ -3627,3 +3627,66 @@ body {
   .notif-extra-head h2 { font-size: 15.5px; }
   .activity-pill { padding: 3px 6px; font-size: 7px; letter-spacing: .2px; }
 }
+
+/* === Unified parent feed (события + объявления + напоминания) === */
+.notification-history.feed-unified { gap: 10px; }
+.feed-card.event { background: linear-gradient(120deg, #fbf8ff 0%, #ffffff 62%); }
+.feed-card.event .notification-copy > div span { color: #7b5fa6; }
+.feed-card.announcement .notification-copy > div span { color: #a4732f; }
+.feed-card .notification-state.feed-calendar-btn { color: #6a4f96; background: #f1ecfb; }
+.feed-card .notification-state.feed-calendar-btn:hover { background: #e8e0fa; }
+.feed-card .notification-state.feed-calendar-btn svg { width: 13px; height: 13px; }
+.feed-card .notification-state { white-space: nowrap; }
+
+/* === Director: кнопка «+ Добавить событие» === */
+.event-add-toggle {
+  color: #6a4f96;
+  background: #fff;
+  border-color: #ded1f2;
+  box-shadow: 0 8px 18px rgba(106, 79, 150, .10);
+}
+.event-add-toggle:hover { background: #f7f2ff; border-color: #cdbce9; }
+.event-add-toggle svg { transition: transform .2s ease; }
+.event-add-toggle.is-open { color: #fff; background: #7b5fa6; border-color: #7b5fa6; box-shadow: 0 8px 18px rgba(106, 79, 150, .22); }
+.event-add-toggle.is-open svg { transform: rotate(45deg); }
+.event-form-panel { animation: eventFormIn .24s ease both; }
+@keyframes eventFormIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.director-event-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.event-form-close {
+  padding: 6px 11px;
+  color: #8a7f98;
+  background: #f5f1f8;
+  border-radius: 10px;
+  font-size: 9px;
+  font-weight: 800;
+}
+.event-form-close:hover { color: #6a4f96; background: #efe8fa; }
+
+/* === Кабинеты: слоган в шапке вместо дублей-метрик === */
+.role-hero .hero-copy > p.role-hero-slogan {
+  max-width: 540px;
+  margin: 2px 0 0;
+  color: #6a5a8e;
+  font-size: clamp(14px, 1.45vw, 18px);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.35px;
+}
+.role-hero .hero-copy > p.role-hero-subline {
+  max-width: 470px;
+  margin: 8px 0 0;
+  color: #837a97;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+@media (max-width: 760px) {
+  .event-add-toggle { display: inline-flex; padding: 9px 12px; font-size: 9.5px; }
+  .event-add-toggle svg { width: 14px; height: 14px; }
+  .notification-history.feed-unified { gap: 9px; }
+  .feed-card .notification-state.feed-calendar-btn { grid-column: 2; width: max-content; }
+  .role-hero .hero-copy > p.role-hero-slogan { font-size: 14px; margin-top: 4px; }
+  .role-hero .hero-copy > p.role-hero-subline { font-size: 11px; margin-top: 6px; }
+}

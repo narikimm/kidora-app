@@ -1108,6 +1108,21 @@ const notifications = [
   { id: 6, day: "Среда, 9 апреля", time: "09:10", category: "Здоровье", title: "Плановый осмотр", text: "Во вторник детей осмотрит медицинский работник. Дополнительная подготовка не требуется.", tone: "coral", icon: "pulse" as IconName },
 ];
 
+type ParentFeedKind = "event" | "announcement" | "notification";
+
+type ParentFeedItem = {
+  key: string;
+  kind: ParentFeedKind;
+  readable: boolean;
+  title: string;
+  label: string;
+  time: string;
+  text: string;
+  tone: "yellow" | "coral" | "lilac" | "mint" | "blue";
+  icon: IconName;
+  isoDate?: string;
+};
+
 const STORAGE_KEY = "kidora_registration_v1";
 
 type AuthStage = "register" | "pending" | "rejected" | "app";
@@ -1571,9 +1586,10 @@ export default function App() {
   const [eventCategory, setEventCategory] = useState<"Выезды" | "Культура" | "Экскурсии">("Выезды");
   const [eventNote, setEventNote] = useState("");
   const [eventNotice, setEventNotice] = useState("");
+  const [eventFormOpen, setEventFormOpen] = useState(false);
   const [dayAlbums, setDayAlbums] = useState(initialDayAlbums);
   const [messageOpen, setMessageOpen] = useState(false);
-  const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
+  const [readNotifications, setReadNotifications] = useState<string[]>(["notif-3", "notif-4", "notif-5", "notif-6"]);
   const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
   const [menuDay, setMenuDay] = useState(0);
   const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
@@ -1672,7 +1688,6 @@ export default function App() {
       ? directorNav.filter((item) => ["Главная", "Заявки", "Посещаемость", "Календарь", "Сообщения", "Меню"].includes(item.label))
       : navForRole;
   const visibleConversations = roleMode === "teacher" ? teacherConversations : roleMode === "director" ? directorConversations : conversations;
-  const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = visibleConversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = selectedContact !== null ? visibleConversations[selectedContact] ?? null : null;
   const activeChatDays = activeConversation ? [...new Set(activeConversation.messages.map((item) => item.day))] : [];
@@ -1695,6 +1710,59 @@ export default function App() {
     .filter((item) => item.status !== "Выполнено")
     .sort((a, b) => Number(b.status === "Ожидает") - Number(a.status === "Ожидает"))
     .slice(0, 3);
+  const normalizeFeedTitle = (value: string) => value.trim().toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
+  const parentFeedSeen = new Set<string>();
+  const parentFeed: ParentFeedItem[] = [];
+  announcements.forEach((item) => {
+    const titleKey = normalizeFeedTitle(item.title);
+    if (parentFeedSeen.has(titleKey)) return;
+    parentFeedSeen.add(titleKey);
+    parentFeed.push({
+      key: `ann-${item.id}`,
+      kind: "announcement",
+      readable: true,
+      title: item.title,
+      label: `От директора · ${item.target}`,
+      time: item.date,
+      text: item.text,
+      tone: "lilac",
+      icon: "megaphone",
+    });
+  });
+  upcomingActivities.forEach((item) => {
+    const titleKey = normalizeFeedTitle(item.title);
+    if (parentFeedSeen.has(titleKey)) return;
+    parentFeedSeen.add(titleKey);
+    parentFeed.push({
+      key: `event-${item.isoDate}`,
+      kind: "event",
+      readable: false,
+      title: item.title,
+      label: `Событие · ${activityBadge(item.categoryLabel)}`,
+      time: `${item.date} ${item.month} · ${item.time}`,
+      text: item.note,
+      tone: item.color === "green" ? "mint" : item.color,
+      icon: item.icon,
+      isoDate: item.isoDate,
+    });
+  });
+  notifications.forEach((item) => {
+    const titleKey = normalizeFeedTitle(item.title);
+    if (parentFeedSeen.has(titleKey)) return;
+    parentFeedSeen.add(titleKey);
+    parentFeed.push({
+      key: `notif-${item.id}`,
+      kind: "notification",
+      readable: true,
+      title: item.title,
+      label: item.category,
+      time: `${item.day.split(",")[0]} · ${item.time}`,
+      text: item.text,
+      tone: item.tone as ParentFeedItem["tone"],
+      icon: item.icon,
+    });
+  });
+  const unreadCount = parentFeed.filter((item) => item.readable && !readNotifications.includes(item.key)).length;
 
   const switchSection = (label: string) => {
     if (!navForRole.some((item) => item.label === label)) return;
@@ -1976,9 +2044,10 @@ export default function App() {
       gallery: [...album.gallery, ...urls],
     } : album));
   };
-  const remindersRead = [1, 2].every((id) => readNotifications.includes(id));
-  const visibleNotifications = notifications.filter((item) => notificationFilter === "Все" || !readNotifications.includes(item.id));
-  const notificationDays = [...new Set(visibleNotifications.map((item) => item.day))];
+  const remindersRead = ["notif-1", "notif-2", "ann-1"].every((key) => readNotifications.includes(key));
+  const visibleFeed = notificationFilter === "Все"
+    ? parentFeed
+    : parentFeed.filter((item) => item.readable && !readNotifications.includes(item.key));
 
   const handleChildPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -2531,7 +2600,7 @@ export default function App() {
                 <div><time>Завтра</time><p><strong>Подготовить для прогулки</strong><span>Резиновые сапоги и запасные варежки</span></p></div>
                 <div><time>17 апр</time><p><strong>Родительское собрание</strong><span>Начало в 18:30, музыкальный зал</span></p></div>
               </div>
-              <button onClick={() => remindersRead ? setActive("Оповещения") : setReadNotifications((current) => [...new Set([...current, 1, 2])])}>{remindersRead ? "Все оповещения" : "Отметить прочитанным"}<Icon name="chevron" size={15} /></button>
+              <button onClick={() => remindersRead ? setActive("Оповещения") : setReadNotifications((current) => [...new Set([...current, "notif-1", "notif-2", "ann-1"])])}>{remindersRead ? "Все оповещения" : "Отметить прочитанным"}<Icon name="chevron" size={15} /></button>
             </article>
           </section>
 
@@ -2592,7 +2661,7 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header notifications-header">
               <div><p className="eyebrow">История публикаций</p><h1>Оповещения</h1></div>
-              {unreadCount > 0 && <button className="mark-all-button" onClick={() => setReadNotifications(notifications.map((item) => item.id))}>Отметить всё прочитанным</button>}
+              {unreadCount > 0 && <button className="mark-all-button" onClick={() => setReadNotifications([...new Set(parentFeed.filter((item) => item.readable).map((item) => item.key))])}>Отметить всё прочитанным</button>}
             </section>
 
             <TabArtHeader
@@ -2600,55 +2669,8 @@ export default function App() {
               tone="peach"
               overline="Оповещения"
               title="Ничего важного не пропустите"
-              badge={`${notifications.length + announcements.length} публикаций`}
+              badge={`${parentFeed.length} публикаций`}
             />
-
-            <section className="notif-extra-grid">
-              <article className="panel notif-extra">
-                <div className="notif-extra-head">
-                  <div><p className="overline">Особые активности</p><h2>Что будет в садике</h2></div>
-                  <button type="button" className="text-link" onClick={() => switchSection("Календарь")}>Календарь <Icon name="chevron" size={14} /></button>
-                </div>
-                <div className="upcoming-list">
-                  {upcomingActivities.map((item) => (
-                    <button
-                      type="button"
-                      className="upcoming-item"
-                      key={`${item.isoDate}-${item.title}`}
-                      onClick={() => openCalendarAt(item.isoDate, monthIdxOfEvent(item.isoDate))}
-                    >
-                      <span className="upcoming-date"><strong>{item.date}</strong><small>{item.month}</small></span>
-                      <span className="upcoming-copy">
-                        <strong>{item.title}</strong>
-                        <small>{item.time} · {item.note}</small>
-                      </span>
-                      <span className={`activity-pill ${item.color}`}>{activityBadge(item.categoryLabel)}</span>
-                    </button>
-                  ))}
-                  {upcomingActivities.length === 0 && <p className="mini-cal-empty">Особых активностей пока не запланировано.</p>}
-                </div>
-              </article>
-
-              <article className="panel notif-extra">
-                <div className="notif-extra-head">
-                  <div><p className="overline">От директора</p><h2>Объявления садика</h2></div>
-                  <span className="notif-extra-count">{announcements.length} всего</span>
-                </div>
-                <div className="announcement-mini-list">
-                  {announcements.map((item) => (
-                    <article className="announcement-mini" key={item.id}>
-                      <div className="announcement-mini-top">
-                        <span className="announcement-target"><Icon name="megaphone" size={12} />{item.target}</span>
-                        <time>{item.date}</time>
-                      </div>
-                      <strong>{item.title}</strong>
-                      <p>{item.text}</p>
-                    </article>
-                  ))}
-                  {announcements.length === 0 && <p className="mini-cal-empty">Объявлений пока нет.</p>}
-                </div>
-              </article>
-            </section>
 
             <div className="notifications-toolbar">
               <div className="segmented">
@@ -2658,43 +2680,49 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <span>{notifications.length} публикаций за апрель</span>
+              <span>{visibleFeed.length} в одной ленте · события, объявления и напоминания</span>
             </div>
 
-            <section className="notification-history">
-              {notificationDays.map((day) => (
-                <div className="notification-day" key={day}>
-                  <div className="notification-day-label"><span>{day}</span><i /></div>
-                  <div className="notification-day-list">
-                    {visibleNotifications.filter((item) => item.day === day).map((item) => {
-                      const isRead = readNotifications.includes(item.id);
-                      return (
-                        <article className={`notification-card ${isRead ? "read" : "unread"}`} key={item.id}>
-                          <span className={`notification-icon ${item.tone}`}><Icon name={item.icon} /></span>
-                          <div className="notification-copy">
-                            <div><span>{item.category}</span><time>{item.time}</time></div>
-                            <h2>{item.title}</h2>
-                            <p>{item.text}</p>
-                          </div>
-                          <button
-                            className="notification-state"
-                            onClick={() => setReadNotifications((current) => isRead ? current.filter((id) => id !== item.id) : [...current, item.id])}
-                            aria-label={isRead ? `Отметить «${item.title}» непрочитанным` : `Отметить «${item.title}» прочитанным`}
-                          >
-                            <i />{isRead ? "Прочитано" : "Прочитать"}
-                          </button>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-              {visibleNotifications.length === 0 && (
+            <section className="notification-history feed-unified">
+              {visibleFeed.map((item) => {
+                const isRead = item.readable ? readNotifications.includes(item.key) : true;
+                return (
+                  <article
+                    className={`notification-card feed-card ${item.kind} ${item.readable ? (isRead ? "read" : "unread") : ""}`}
+                    key={item.key}
+                  >
+                    <span className={`notification-icon ${item.tone}`}><Icon name={item.icon} /></span>
+                    <div className="notification-copy">
+                      <div><span>{item.label}</span><time>{item.time}</time></div>
+                      <h2>{item.title}</h2>
+                      <p>{item.text}</p>
+                    </div>
+                    {item.kind === "event" ? (
+                      <button
+                        type="button"
+                        className="notification-state feed-calendar-btn"
+                        onClick={() => openCalendarAt(item.isoDate ?? TODAY_ISO, monthIdxOfEvent(item.isoDate ?? TODAY_ISO))}
+                      >
+                        <Icon name="calendar" size={13} /> В календарь
+                      </button>
+                    ) : (
+                      <button
+                        className="notification-state"
+                        onClick={() => setReadNotifications((current) => isRead ? current.filter((key) => key !== item.key) : [...current, item.key])}
+                        aria-label={isRead ? `Отметить «${item.title}» непрочитанным` : `Отметить «${item.title}» прочитанным`}
+                      >
+                        <i />{isRead ? "Прочитано" : "Прочитать"}
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+              {visibleFeed.length === 0 && (
                 <div className="notifications-empty">
                   <span className="card-icon mint"><Icon name="bell" /></span>
                   <h2>Новых оповещений нет</h2>
                   <p>Все публикации уже прочитаны. Их можно посмотреть во вкладке «Все».</p>
-                  <button onClick={() => setNotificationFilter("Все")}>Показать историю</button>
+                  <button onClick={() => setNotificationFilter("Все")}>Показать всю ленту</button>
                 </div>
               )}
             </section>
@@ -2718,6 +2746,17 @@ export default function App() {
                   <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
                   <h1>{roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "Календарь активностей"}</h1>
                 </div>
+                {roleMode === "director" && (
+                  <button
+                    type="button"
+                    className={`month-button event-add-toggle ${eventFormOpen ? "is-open" : ""}`}
+                    onClick={() => setEventFormOpen((current) => !current)}
+                    aria-expanded={eventFormOpen}
+                    aria-controls="director-event-form"
+                  >
+                    <Icon name="plus" size={16} /> Добавить событие
+                  </button>
+                )}
               </section>
               <TabArtHeader
                 art="calendar"
@@ -2726,11 +2765,14 @@ export default function App() {
                 title={roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "События группы и садика"}
                 badge={`${monthEvents.length} ${pluralEvents(monthEvents.length)} в этом месяце`}
               />
-              {roleMode === "director" && (
-                <section className="panel director-event-panel">
+              {roleMode === "director" && eventFormOpen && (
+                <section className="panel director-event-panel event-form-panel" id="director-event-form">
                   <div className="panel-heading">
                     <div><p className="overline">Новое событие</p><h2>Добавить событие</h2></div>
-                    <span className="director-event-hint"><Icon name="users" size={14} />Видно воспитателям и родителям</span>
+                    <div className="director-event-actions">
+                      <span className="director-event-hint"><Icon name="users" size={14} />Видно воспитателям и родителям</span>
+                      <button type="button" className="event-form-close" onClick={() => setEventFormOpen(false)}>Свернуть</button>
+                    </div>
                   </div>
                   <form className="announcement-form director-event-form" onSubmit={addCalendarEvent}>
                     <label><span>Дата</span><input type="date" min="2025-02-01" max="2025-05-31" value={eventDate} onChange={(event) => { setEventDate(event.target.value); setEventNotice(""); }} required /></label>
@@ -3390,11 +3432,8 @@ export default function App() {
                   <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                 </div>
                 <h1>Добрый день, Мария Сергеевна!</h1>
-                <div className="role-hero-facts">
-                  <span><strong>{12 + presentChildrenCount}</strong> из 18 в группе</span>
-                  <span><strong>{pendingRequestsCount}</strong> новых просьб</span>
-                  <span><strong>{filledReportsCount}</strong> отчётов за сегодня</span>
-                </div>
+                <p className="role-hero-slogan">Счастливый ребёнок — спокойные родители</p>
+                <p className="role-hero-subline">Бережная забота, яркие открытия и счастливое детство каждый день.</p>
               </div>
               <div className="hero-illustration role-hero-art">
                 <picture>
@@ -3660,12 +3699,8 @@ export default function App() {
                     <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                   </div>
                   <h1>Добрый день, Елена Викторовна!</h1>
-                  <div className="role-hero-facts">
-                    <span><strong>84</strong> ребёнка в 5 группах</span>
-                    <span><strong>{totalPresent}</strong> сегодня в садике</span>
-                    <span><strong>{pendingRegistrationsCount}</strong> новых заявок</span>
-                    <span><strong>{reportCompletion}%</strong> отчётов</span>
-                  </div>
+                  <p className="role-hero-slogan">Счастливый ребёнок — спокойные родители</p>
+                  <p className="role-hero-subline">Бережная забота, яркие открытия и счастливое детство каждый день.</p>
                 </div>
                 <div className="hero-illustration role-hero-art">
                   <picture>
