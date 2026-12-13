@@ -219,7 +219,7 @@ const initialReports = [
     gallery: ["./photo-painting.webp", "./photo-blocks.webp", "./photo-walk.webp"],
     appetite: "Нормальный",
     sleep: "Хороший",
-    moodLevel: "Хорошее",
+    moodLevel: "Нормальное",
     temperature: "36,6 °C",
     daySummary: "День прошёл спокойно и творчески: Соня увлечённо смешивала краски, рисовала губкой и была очень внимательной.",
     learned: "Смешивали основные цвета и пробовали рисовать губкой, кистью и ладошками.",
@@ -429,11 +429,6 @@ export default function App() {
       moodLevel: editMoodLevel,
       temperature: editTemperature,
       daySummary: String(form.get("daySummary")),
-      learned: String(form.get("learned")),
-      progress: String(form.get("progress")),
-      mood: String(form.get("mood")),
-      difficulties: String(form.get("difficulties")),
-      recommendation: String(form.get("recommendation")),
     } : report));
     setReportEditing(false);
   };
@@ -895,10 +890,11 @@ export default function App() {
           <section className="dashboard-grid home-cards-grid">
             <article className="panel quick-panel">
               <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
-              <div className="metrics">
+              <div className="metrics metrics-four">
                 <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
                 <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
                 <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
+                <div><span className="metric-icon coral"><Icon name="pulse" /></span><p>Температура</p><strong>36,5 °C</strong><i><b style={{ width: "88%" }} /></i></div>
               </div>
             </article>
 
@@ -1211,12 +1207,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    <label><span>Итоги пройденного дня</span><textarea name="daySummary" defaultValue={reports[reportDay].daySummary} placeholder="Кратко опишите, как прошёл день ребёнка..." required /></label>
-                    <label><span>Что было изучено</span><textarea name="learned" defaultValue={reports[reportDay].learned} required /></label>
-                    <label><span>Прогресс ребёнка</span><textarea name="progress" defaultValue={reports[reportDay].progress} required /></label>
-                    <label><span>Настроение (подробно)</span><textarea name="mood" defaultValue={reports[reportDay].mood} required /></label>
-                    <label><span>Сложности</span><textarea name="difficulties" defaultValue={reports[reportDay].difficulties} required /></label>
-                    <label><span>Рекомендации родителям</span><textarea name="recommendation" defaultValue={reports[reportDay].recommendation} required /></label>
+                    <label><span>Итоги дня (единый текст отчёта)</span><textarea name="daySummary" className="report-single-textarea" defaultValue={reports[reportDay].daySummary} placeholder="Напишите единый текст отчёта о том, как прошёл день ребёнка..." required /></label>
                     <div className="report-form-actions">
                       <button type="button" onClick={() => setReportEditing(false)}>Отменить</button>
                       <button type="submit">Сохранить отчёт</button>
@@ -1231,18 +1222,11 @@ export default function App() {
                       <div><span className="metric-icon coral"><Icon name="pulse" /></span><small>Температура</small><strong>{reports[reportDay].temperature}</strong></div>
                     </div>
 
-                    <div className="report-day-summary">
-                      <p className="overline">Итоги пройденного дня</p>
-                      <p>{reports[reportDay].daySummary}</p>
-                    </div>
-
                     <div className="report-author"><div className="avatar avatar-teacher">М</div><p><strong>Мария Сергеевна</strong><span>Воспитатель · заполнено в 17:20</span></p></div>
-                    <div className="report-observations">
-                      <article><span className="fact-icon lilac"><Icon name="book" /></span><div><small>Что было изучено</small><p>{reports[reportDay].learned}</p></div></article>
-                      <article><span className="fact-icon mint"><Icon name="walk" /></span><div><small>Прогресс ребёнка</small><p>{reports[reportDay].progress}</p></div></article>
-                      <article><span className="fact-icon yellow"><Icon name="sun" /></span><div><small>Настроение</small><p>{reports[reportDay].mood}</p></div></article>
-                      <article><span className="fact-icon coral"><Icon name="heart" /></span><div><small>Сложности</small><p>{reports[reportDay].difficulties}</p></div></article>
-                      <article className="recommendation"><span className="fact-icon blue"><Icon name="message" /></span><div><small>Рекомендации родителям</small><p>{reports[reportDay].recommendation}</p></div></article>
+
+                    <div className="report-day-summary single-report-box">
+                      <p className="overline">Отчёт воспитателя за день</p>
+                      <p>{reports[reportDay].daySummary}</p>
                     </div>
                   </>
                 )}

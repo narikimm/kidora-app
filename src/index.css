@@ -1899,6 +1899,27 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.metrics.metrics-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.single-report-box {
+  margin-top: 14px;
+  padding: 20px 22px;
+}
+.single-report-box p:last-child {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.report-single-textarea {
+  min-height: 140px !important;
+}
+@media (max-width: 760px) {
+  .metrics.metrics-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 
 
 
