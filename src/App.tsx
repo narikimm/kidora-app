@@ -286,6 +286,197 @@ const buildMonthCells = (year: number, month: number) => {
   return cells;
 };
 
+type TabArtName =
+  | "messages"
+  | "calendar"
+  | "albums"
+  | "reports"
+  | "attendance"
+  | "notifications"
+  | "requests"
+  | "menu"
+  | "groups";
+
+function TabArtHeader({
+  art,
+  overline,
+  title,
+  subtitle,
+  badge,
+  tone = "lilac",
+}: {
+  art: TabArtName;
+  overline: string;
+  title: string;
+  subtitle: string;
+  badge?: string;
+  tone?: "lilac" | "mint" | "peach";
+}) {
+  return (
+    <section className={`tab-art-banner tone-${tone}`} aria-label={title}>
+      <div className="tab-art-copy">
+        <p className="overline">{overline}</p>
+        <h2>{title}</h2>
+        <p className="tab-art-sub">{subtitle}</p>
+        {badge && <span className="tab-art-badge">{badge}</span>}
+      </div>
+      <div className="tab-art-figure" aria-hidden="true">
+        <picture>
+          <source srcSet={`./art-${art}.webp`} type="image/webp" />
+          <img src={`./art-${art}.png`} alt="" loading="lazy" />
+        </picture>
+      </div>
+    </section>
+  );
+}
+
+function HomeEventsPanel({
+  events,
+  role,
+  onOpenCalendar,
+}: {
+  events: CalendarEventItem[];
+  role: RoleMode;
+  onOpenCalendar: (isoDate: string, monthIdx: number) => void;
+}) {
+  const todayMonthIdx = (() => {
+    const found = calendarMonths.findIndex((month) =>
+      TODAY_ISO.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
+    );
+    return found === -1 ? 2 : found;
+  })();
+  const [monthIdx, setMonthIdx] = useState(todayMonthIdx);
+  const [selectedDate, setSelectedDate] = useState(TODAY_ISO);
+  const monthObj = calendarMonths[monthIdx];
+  const monthPrefix = `${monthObj.year}-${String(monthObj.month + 1).padStart(2, "0")}-`;
+  const cells = buildMonthCells(monthObj.year, monthObj.month);
+  const monthEvents = events.filter((item) => item.isoDate.startsWith(monthPrefix));
+  const selectedEvents = events.filter((item) => item.isoDate === selectedDate);
+  const [, selM, selD] = selectedDate.split("-").map(Number);
+  const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня"][selM - 1] || "";
+  const upcoming = [...events]
+    .filter((item) => item.isoDate >= TODAY_ISO)
+    .sort((a, b) => a.isoDate.localeCompare(b.isoDate))
+    .slice(0, 3);
+
+  const pickEvent = (item: CalendarEventItem) => {
+    const idx = calendarMonths.findIndex((month) =>
+      item.isoDate.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
+    );
+    if (idx !== -1) setMonthIdx(idx);
+    setSelectedDate(item.isoDate);
+  };
+
+  return (
+    <section className="home-events-grid" aria-label="Календарь событий">
+      <article className="panel mini-cal-panel">
+        <div className="mini-cal-head">
+          <div>
+            <p className="overline">Календарь событий</p>
+            <h2>{monthObj.label}</h2>
+          </div>
+          <div className="mini-cal-nav" role="group" aria-label="Переключение месяцев">
+            <button
+              type="button"
+              disabled={monthIdx === 0}
+              onClick={() => setMonthIdx((current) => Math.max(0, current - 1))}
+              aria-label="Предыдущий месяц"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              disabled={monthIdx === calendarMonths.length - 1}
+              onClick={() => setMonthIdx((current) => Math.min(calendarMonths.length - 1, current + 1))}
+              aria-label="Следующий месяц"
+            >
+              →
+            </button>
+          </div>
+        </div>
+        <div className="mini-cal-weekdays">
+          {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((day) => <span key={day}>{day}</span>)}
+        </div>
+        <div className="mini-cal-grid">
+          {cells.map((cell) => {
+            const dayEvents = cell.outside ? [] : events.filter((item) => item.isoDate === cell.isoDate);
+            return (
+              <button
+                type="button"
+                key={cell.isoDate}
+                disabled={cell.outside}
+                onClick={() => setSelectedDate(cell.isoDate)}
+                onDoubleClick={() => onOpenCalendar(cell.isoDate, monthIdx)}
+                className={`mini-cal-day${cell.outside ? " outside" : ""}${cell.isoDate === TODAY_ISO ? " today" : ""}${cell.isoDate === selectedDate ? " selected" : ""}`}
+                aria-label={`${cell.day} ${monthObj.genitive}${dayEvents.length > 0 ? `, ${dayEvents.length} ${pluralEvents(dayEvents.length)}` : ""}`}
+                aria-pressed={cell.isoDate === selectedDate}
+              >
+                <span>{cell.day}</span>
+                {dayEvents.length > 0 && (
+                  <span className="mini-cal-dots">
+                    {dayEvents.slice(0, 3).map((item, index) => <i key={`${item.title}-${index}`} className={item.color} />)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mini-cal-legend">
+          <span><i className="green" />Выезды</span>
+          <span><i className="lilac" />Культура</span>
+          <span><i className="coral" />Экскурсии</span>
+        </div>
+        <div className="mini-cal-preview">
+          <div className="mini-cal-preview-head">
+            <h3>{selD} {selMonthGen}</h3>
+            <span>{selectedEvents.length > 0 ? `${selectedEvents.length} ${pluralEvents(selectedEvents.length)}` : "Свободный день"}</span>
+          </div>
+          {selectedEvents.length > 0 ? selectedEvents.map((item) => (
+            <div className="mini-cal-event" key={item.title}>
+              <span className={`mini-cal-icon ${item.color}`}><Icon name={item.icon} size={15} /></span>
+              <div>
+                <strong>{item.title}</strong>
+                <small><Icon name="clock" size={12} />{item.time} · {item.categoryLabel}</small>
+              </div>
+            </div>
+          )) : (
+            <p className="mini-cal-empty">Особых мероприятий нет — обычный день по расписанию группы.</p>
+          )}
+        </div>
+        <button type="button" className="mini-cal-open" onClick={() => onOpenCalendar(selectedDate, monthIdx)}>
+          Открыть календарь <Icon name="chevron" size={14} />
+        </button>
+      </article>
+
+      <article className="panel mini-cal-upcoming">
+        <div className="mini-cal-upcoming-head">
+          <div>
+            <p className="overline">Ближайшее</p>
+            <h2>События впереди</h2>
+          </div>
+          <span>{monthEvents.length} {pluralEvents(monthEvents.length)} в месяце</span>
+        </div>
+        <div className="upcoming-list">
+          {upcoming.map((item) => (
+            <button type="button" className="upcoming-item" key={item.title} onClick={() => pickEvent(item)}>
+              <span className="upcoming-date"><strong>{item.date}</strong><small>{item.month}</small></span>
+              <span className="upcoming-copy"><strong>{item.title}</strong><small>{item.time} · {item.categoryLabel}</small></span>
+              <Icon name="chevron" size={15} />
+            </button>
+          ))}
+          {upcoming.length === 0 && <p className="mini-cal-empty">Новых событий пока нет.</p>}
+        </div>
+        <p className="mini-cal-footnote">
+          <Icon name="heart" size={13} />
+          {role === "director"
+            ? "Новое событие сразу появляется здесь и в календарях воспитателей и родителей."
+            : "События добавляет директор — они появляются здесь сразу."}
+        </p>
+      </article>
+    </section>
+  );
+}
+
 type ChatMessage = {
   id: number;
   day: string;
@@ -1552,6 +1743,12 @@ export default function App() {
     }
   };
 
+  const openCalendarAt = (isoDate: string, monthIdx: number) => {
+    setCalendarMonthIdx(monthIdx);
+    setSelectedCalDate(isoDate);
+    switchSection("Календарь");
+  };
+
   const switchRole = (mode: RoleMode) => {
     if (mode === roleMode) return;
     setRoleMode(mode);
@@ -2424,6 +2621,15 @@ export default function App() {
               {unreadCount > 0 && <button className="mark-all-button" onClick={() => setReadNotifications(notifications.map((item) => item.id))}>Отметить всё прочитанным</button>}
             </section>
 
+            <TabArtHeader
+              art="notifications"
+              tone="peach"
+              overline="Оповещения"
+              title="Ничего важного не пропустите"
+              subtitle="Публикации садика, напоминания и события — собраны по дням."
+              badge={`${notifications.length} публикаций`}
+            />
+
             <div className="notifications-toolbar">
               <div className="segmented">
                 {(["Все", "Непрочитанные"] as const).map((filter) => (
@@ -2494,6 +2700,14 @@ export default function App() {
                   <p>{roleMode === "director" ? "Все события садика: праздники, выезды и общие встречи. Добавьте новое событие — его сразу увидят воспитатели и родители." : "Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события."}</p>
                 </div>
               </section>
+              <TabArtHeader
+                art="calendar"
+                tone="lilac"
+                overline="Календарь"
+                title={roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "События группы и садика"}
+                subtitle={roleMode === "director" ? "Праздники, выезды и экскурсии — всё расписание видно воспитателям и родителям." : "Праздники, выезды и экскурсии — с датами, временем и заметками."}
+                badge={`${monthEvents.length} ${pluralEvents(monthEvents.length)} в этом месяце`}
+              />
               {roleMode === "director" && (
                 <section className="panel director-event-panel">
                   <div className="panel-heading">
@@ -2636,6 +2850,14 @@ export default function App() {
               </div>
               <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? visibleConversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
             </section>
+            <TabArtHeader
+              art="messages"
+              tone="mint"
+              overline="Сообщения"
+              title={roleMode === "director" ? "Команда и родители" : roleMode === "teacher" ? "Переписка с родителями" : "Прямая связь с садиком"}
+              subtitle={roleMode === "director" ? "Воспитатели, сотрудники и родители — вся переписка в одном месте." : "История сообщений, смайлики и быстрый ответ в один клик."}
+              badge={`${visibleConversations.length} диалога · номера скрыты`}
+            />
             <div className="messages-layout">
               <section className="contacts-panel">
                 <div className="contacts-title">
@@ -2770,6 +2992,14 @@ export default function App() {
               <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях Сони</h1><p>Наблюдения воспитателя, прогресс и фотографии за каждый день.</p></div>
               <span className="report-complete"><i /> Все отчёты заполнены</span>
             </section>
+            <TabArtHeader
+              art="reports"
+              tone="lilac"
+              overline="Отчёты"
+              title="Как прошёл день Сони"
+              subtitle="Аппетит, дневной сон, настроение и температура — по каждому дню."
+              badge={`${reports.length} дней в апреле`}
+            />
             <div className="reports-layout">
               <aside className="report-dates">
                 <div className="report-dates-heading"><p className="overline">Апрель 2025</p><h2>Дни посещения</h2></div>
@@ -2883,6 +3113,15 @@ export default function App() {
               </div>
             </section>
 
+            <TabArtHeader
+              art="albums"
+              tone="peach"
+              overline="Альбомы"
+              title={roleMode === "teacher" ? "Фотоальбомы группы" : "Дни Сони в фотографиях"}
+              subtitle="Папки по дням: прогулки, занятия, утренники и тихие минуты."
+              badge={`${dayAlbums.length} ${pluralDays(dayAlbums.length)} в апреле`}
+            />
+
             {roleMode === "teacher" && albumFormOpen && (
               <section className="panel album-create-panel">
                 <div className="panel-heading">
@@ -2984,6 +3223,15 @@ export default function App() {
                 <i /> {myParentRequests.filter((item) => item.status !== "Выполнено").length} активных
               </span>
             </section>
+
+            <TabArtHeader
+              art="requests"
+              tone="peach"
+              overline="Просьбы"
+              title="Всё важное — воспитателю"
+              subtitle="Лекарства, одежда на прогулку или кто заберёт ребёнка — одной просьбой."
+              badge="Ответ в течение дня"
+            />
 
             <div className="requests-layout">
               <section className="panel request-form-panel">
@@ -3169,7 +3417,7 @@ export default function App() {
 
             <section className="panel group-panel">
               <div className="panel-heading">
-                <div><p className="overline">Посещаемость</p><h2>Дети группы</h2></div>
+                <div><p className="overline">Отчёты</p><h2>Дети группы</h2></div>
                 <span className="attendance-summary">{presentChildrenCount} в группе · {groupChildren.length - presentChildrenCount} {groupChildren.length - presentChildrenCount === 1 ? "отсутствует" : "отсутствуют"}</span>
               </div>
               <div className="group-children-grid">
@@ -3194,6 +3442,8 @@ export default function App() {
                 ))}
               </div>
             </section>
+
+            <HomeEventsPanel events={events} role="teacher" onOpenCalendar={openCalendarAt} />
 
             <section className="panel teacher-requests-preview">
               <div className="panel-heading">
@@ -3327,6 +3577,14 @@ export default function App() {
                 <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях</h1><p>Выберите ребёнка и заполните отчёт за сегодня — он сразу появится у родителя.</p></div>
                 <span className="report-complete"><i /> Заполнено {filledReportsCount} из {groupChildren.length}</span>
               </section>
+              <TabArtHeader
+                art="reports"
+                tone="lilac"
+                overline="Отчёты"
+                title="Отчёт за пару минут"
+                subtitle="Отметьте аппетит, сон и настроение — родитель увидит отчёт сразу."
+                badge={`Заполнено ${filledReportsCount} из ${groupChildren.length}`}
+              />
               {childReportNotice && (
                 <p className="inline-save-notice" role="status"><Icon name="check" size={14} /> {childReportNotice}</p>
               )}
@@ -3452,6 +3710,8 @@ export default function App() {
                   ))}
                 </div>
               </section>
+
+              <HomeEventsPanel events={events} role="director" onOpenCalendar={openCalendarAt} />
             </div>
           );
         })()}
@@ -3537,6 +3797,15 @@ export default function App() {
                 <span className="report-complete"><i /> {stats.present}/{stats.total} рабочих дней · {stats.percent}%</span>
               </section>
 
+              <TabArtHeader
+                art="attendance"
+                tone="mint"
+                overline="Посещаемость"
+                title="Календарь посещений"
+                subtitle="Рабочие дни садика: зелёные — ребёнок в группе, красные — отсутствовал."
+                badge={`${stats.present} из ${stats.total} рабочих дней`}
+              />
+
               <div className="attendance-layout">
                 <section className="panel attendance-calendar-panel">
                   <div className="att-panel-head">
@@ -3591,6 +3860,15 @@ export default function App() {
                   </div>
                   <span className="report-complete"><i /> Средняя посещаемость группы · {groupAverage}%</span>
                 </section>
+
+                <TabArtHeader
+                  art="attendance"
+                  tone="mint"
+                  overline="Посещаемость"
+                  title="Посещаемость группы"
+                  subtitle="Отметьте ребёнка в группе — родитель и директор увидят изменение сразу."
+                  badge={`Средняя ${groupAverage}% за месяц`}
+                />
 
                 <section className="panel att-list-panel">
                   <div className="att-list-head">
@@ -3845,6 +4123,15 @@ export default function App() {
                 <span className="report-complete"><i /> Средняя посещаемость садика · {overallPercent}%</span>
               </section>
 
+              <TabArtHeader
+                art="attendance"
+                tone="mint"
+                overline="Посещаемость"
+                title="Посещаемость садика"
+                subtitle="Средний процент по группам и календарь посещений каждого ребёнка."
+                badge={`Средняя ${overallPercent}% за месяц`}
+              />
+
               <div className="att-group-grid">
                 {groupCards.map(({ group, roster, presentToday, percent }) => (
                   <button type="button" className="att-group-card" key={group.id} onClick={() => setDirectorAttendanceGroup(group.id)}>
@@ -3927,6 +4214,14 @@ export default function App() {
                 <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика: воспитатели, помощники и смены по каждой группе. Нажмите на группу, чтобы открыть список детей.</p></div>
                 <span className="report-complete"><i /> 5 групп · 84 ребёнка</span>
               </section>
+              <TabArtHeader
+                art="groups"
+                tone="mint"
+                overline="Группы и персонал"
+                title="Пять групп «Радуги»"
+                subtitle="Воспитатели, помощники и смены — в одном списке, с составом каждой группы."
+                badge="5 групп · 84 ребёнка"
+              />
               <div className="staff-layout">
                 <section className="panel">
                   <div className="panel-heading"><div><p className="overline">Группы</p><h2>Группы и воспитатели</h2></div><span className="attendance-summary">Нажмите на группу — откроется список детей</span></div>
@@ -3963,6 +4258,14 @@ export default function App() {
               <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Объявления</h1><p>Опубликуйте новость для всех родителей садика или отдельной группы.</p></div>
               <span className="report-complete"><i /> {announcements.length} опубликовано</span>
             </section>
+            <TabArtHeader
+              art="notifications"
+              tone="peach"
+              overline="Объявления"
+              title="Новости для родителей"
+              subtitle="Объявление для всех групп или одной группы — сразу в кабинетах родителей."
+              badge={`${announcements.length} опубликовано`}
+            />
             <div className="announcements-grid">
               <section className="panel announcement-form-panel">
                 <div className="panel-heading"><div><p className="overline">Новая рассылка</p><h2>Объявление</h2></div></div>
@@ -4005,6 +4308,14 @@ export default function App() {
               <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Меню на неделю</h1><p>Выберите день, измените блюда и сохраните — родители увидят новое меню сразу.</p></div>
               <span className="report-complete"><i /> 14–18 апреля</span>
             </section>
+            <TabArtHeader
+              art="menu"
+              tone="peach"
+              overline="Меню"
+              title="Меню на неделю"
+              subtitle="Измените блюда дня и сохраните — родители увидят новое меню сразу."
+              badge="14–18 апреля"
+            />
             <div className="menu-editor-layout">
               <section className="panel menu-editor-days-panel">
                 <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>Апрель 2025</h2></div></div>
