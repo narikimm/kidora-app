@@ -356,7 +356,7 @@ export default function App() {
   const [menuDay, setMenuDay] = useState(0);
   const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
   const [conversations, setConversations] = useState(initialConversations);
-  const [selectedContact, setSelectedContact] = useState(0);
+  const [selectedContact, setSelectedContact] = useState<number | null>(null);
   const [chatDraft, setChatDraft] = useState("");
   const [modalDraft, setModalDraft] = useState("");
   const [albumDay, setAlbumDay] = useState(0);
@@ -431,8 +431,16 @@ export default function App() {
   ];
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
-  const activeConversation = conversations[selectedContact];
-  const activeChatDays = [...new Set(activeConversation.messages.map((item) => item.day))];
+  const activeConversation = selectedContact !== null ? conversations[selectedContact] : null;
+  const activeChatDays = activeConversation ? [...new Set(activeConversation.messages.map((item) => item.day))] : [];
+
+  const switchSection = (label: string) => {
+    setActive(label);
+    if (label === "Сообщения") {
+      setSelectedContact(null);
+      setEmojiOpen(false);
+    }
+  };
 
   const openConversation = (index: number) => {
     setSelectedContact(index);
@@ -841,7 +849,7 @@ export default function App() {
             <button
               className={`nav-item ${active === item.label ? "active" : ""}`}
               key={item.label}
-              onClick={() => setActive(item.label)}
+              onClick={() => switchSection(item.label)}
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
@@ -1092,7 +1100,7 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header">
               <div><p className="eyebrow">Группа «Солнышко»</p><h1>Сообщения</h1><p>Переписка с воспитателями и сотрудниками детского сада.</p></div>
-              <button className="month-button" onClick={() => { setMessageRecipient(activeConversation.name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
+              <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? conversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
             </section>
             <div className="messages-layout">
               <section className="contacts-panel">
@@ -1105,6 +1113,7 @@ export default function App() {
                   </button>
                 ))}
               </section>
+              {activeConversation ? (
               <section className="chat-panel panel" aria-label={`Переписка: ${activeConversation.name}`}>
                 <header className="chat-header">
                   <div className="chat-header-person">
@@ -1142,6 +1151,7 @@ export default function App() {
                   className="chat-composer"
                   onSubmit={(event) => {
                     event.preventDefault();
+                    if (selectedContact === null) return;
                     sendMessageToConversation(selectedContact, chatDraft);
                     setChatDraft("");
                     setEmojiOpen(false);
@@ -1200,6 +1210,15 @@ export default function App() {
                 </form>
                 <div className="chat-privacy-bar"><Icon name="heart" size={14} /><span>{activeConversation.hours} · {activeConversation.replyHint}. Личные номера скрыты.</span></div>
               </section>
+              ) : (
+              <section className="chat-panel panel chat-empty-panel" aria-label="Выберите диалог">
+                <div className="chat-empty-state">
+                  <span className="chat-empty-icon"><Icon name="message" size={26} /></span>
+                  <h2>Выберите диалог</h2>
+                  <p>Нажмите на воспитателя или сотрудника слева, чтобы открыть переписку и историю сообщений.</p>
+                </div>
+              </section>
+              )}
             </div>
           </div>
         )}
@@ -1314,7 +1333,7 @@ export default function App() {
         {active === "Альбомы" && (
           <div className="content section-view">
             <section className="section-header albums-header">
-              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Дни Сони в фотографиях</h1><p>Фото распределены по дням и дополнены заметками воспитателя.</p></div>
+              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Дни Сони в фотографиях</h1><p>Папки с фотографиями, рассортированные по дням.</p></div>
               <span className="album-total"><Icon name="gallery" />45 фотографий в апреле</span>
             </section>
             <div className="albums-layout">
@@ -1331,7 +1350,6 @@ export default function App() {
                       <div className="folder-info">
                         <p>{album.weekday}, {album.date}</p>
                         <h3>{album.title}</h3>
-                        <span>{album.summary}</span>
                       </div>
                     </button>
                   ))}
@@ -1340,7 +1358,7 @@ export default function App() {
 
               <aside className="day-story panel">
                 <div className="story-top">
-                  <div><p className="overline">{dayAlbums[albumDay].weekday}</p><h2>{dayAlbums[albumDay].date}</h2></div>
+                  <div><p className="overline">{dayAlbums[albumDay].weekday}, {dayAlbums[albumDay].date}</p><h2>{dayAlbums[albumDay].title}</h2></div>
                   <span>{dayAlbums[albumDay].photos} фото</span>
                 </div>
                 <div className="story-photo real-photo" onClick={() => setLightboxPhoto(dayAlbums[albumDay].cover)}>
@@ -1354,15 +1372,6 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-                <div className="teacher-story">
-                  <div className="story-author"><div className="avatar avatar-teacher">М</div><div><strong>Мария Сергеевна</strong><span>Воспитатель · 17:20</span></div></div>
-                  <p>{dayAlbums[albumDay].summary}</p>
-                </div>
-                <div className="story-facts">
-                  <div><span className="fact-icon yellow"><Icon name="food" /></span><p><small>Что ела</small><strong>{dayAlbums[albumDay].food}</strong></p></div>
-                  <div><span className="fact-icon mint"><Icon name="heart" /></span><p><small>Как себя вела</small><strong>{dayAlbums[albumDay].behavior}</strong></p></div>
-                  <div><span className="fact-icon lilac"><Icon name="book" /></span><p><small>Что нового узнала</small><strong>{dayAlbums[albumDay].learned}</strong></p></div>
-                </div>
               </aside>
             </div>
           </div>
@@ -1370,7 +1379,7 @@ export default function App() {
       </main>
 
       <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[5]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[5]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 
       {lightboxPhoto && (

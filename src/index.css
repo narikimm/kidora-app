@@ -1964,6 +1964,39 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.chat-empty-panel {
+  display: grid;
+  place-items: center;
+  min-height: 460px;
+}
+.chat-empty-state {
+  text-align: center;
+  max-width: 300px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: #6b6782;
+}
+.chat-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 20px;
+  background: #f5f2fb;
+  color: #7d68d6;
+  display: grid;
+  place-items: center;
+}
+.chat-empty-state h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #2d2a3d;
+}
+.chat-empty-state p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 
 
 
