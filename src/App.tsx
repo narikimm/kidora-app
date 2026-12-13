@@ -854,14 +854,11 @@ export default function App() {
                   <small>12:05</small>
                 </div>
               </div>
-              <div className="hero-illustration" aria-hidden="true">
-                <div className="cloud cloud-one" />
-                <div className="cloud cloud-two" />
-                <div className="rainbow"><span /><span /><span /><span /></div>
-                <div className="hill hill-back" />
-                <div className="hill hill-front" />
-                <div className="flower f-one">✦</div>
-                <div className="flower f-two">✦</div>
+              <div className="hero-illustration hero-house-art" aria-hidden="true">
+                <picture>
+                  <source srcSet="./hero-house.webp" type="image/webp" />
+                  <img src="./hero-house.png" alt="Пастельный домик Kidora" />
+                </picture>
               </div>
             </article>
 
@@ -899,6 +896,13 @@ export default function App() {
                 ))}
               </div>
               <button className="text-link" onClick={() => setActive("Отчёты")}>Посмотреть полный отчёт <Icon name="chevron" size={16} /></button>
+
+              <div className="day-art-banner" aria-hidden="true">
+                <picture>
+                  <source srcSet="./hero-play.webp" type="image/webp" />
+                  <img src="./hero-play.png" alt="Книги и развивающие занятия в группе" />
+                </picture>
+              </div>
             </article>
 
             <div className="right-column">
