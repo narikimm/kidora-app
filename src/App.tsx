@@ -67,9 +67,13 @@ const navItems: { label: string; icon: IconName }[] = [
 
 const timeline = [
   { time: "08:45", title: "Пришла в детский сад", text: "Температура 36,5 °C", icon: "sun" as IconName, color: "mint" },
-  { time: "09:30", title: "Завтрак", text: "Съела почти всё", icon: "food" as IconName, color: "yellow" },
-  { time: "10:20", title: "Творческое занятие", text: "Рисовали весенний сад", icon: "book" as IconName, color: "lilac" },
-  { time: "11:40", title: "Прогулка", text: "Играем на площадке", icon: "walk" as IconName, color: "blue" },
+  { time: "09:30", title: "Завтрак", text: "Овсяная каша с ягодами, съела почти всё", icon: "food" as IconName, color: "yellow" },
+  { time: "10:20", title: "Творческое занятие", text: "Рисовали весенний сад губкой и красками", icon: "book" as IconName, color: "lilac" },
+  { time: "11:40", title: "Утренняя прогулка", text: "Играли на площадке и наблюдали за птицами", icon: "walk" as IconName, color: "blue" },
+  { time: "12:45", title: "Обед", text: "Куриный суп и овощное пюре", icon: "food" as IconName, color: "yellow" },
+  { time: "13:20", title: "Дневной сон", text: "Спокойно уснула и хорошо отдохнула", icon: "moon" as IconName, color: "lilac" },
+  { time: "15:30", title: "Полдник и чтение", text: "Творожная запеканка и сказки в кругу", icon: "book" as IconName, color: "mint" },
+  { time: "16:40", title: "Игры и вечерняя прогулка", text: "Строили башню из кубиков, готовимся домой", icon: "heart" as IconName, color: "coral" },
 ];
 
 const weekMenu = [
@@ -884,12 +888,12 @@ export default function App() {
                 </div>
               </div>
               <div className="timeline">
-                {timeline.slice(0, period === "Сегодня" ? 4 : 3).map((item, index) => (
+                {timeline.slice(0, period === "Сегодня" ? timeline.length : 5).map((item, index, list) => (
                   <div className="timeline-item" key={item.time}>
-                    <time>{period === "Сегодня" ? item.time : ["Пн", "Вт", "Ср"][index]}</time>
+                    <time>{period === "Сегодня" ? item.time : ["Пн", "Вт", "Ср", "Чт", "Пт"][index]}</time>
                     <div className={`timeline-icon ${item.color}`}><Icon name={item.icon} /></div>
-                    <div className="timeline-copy"><strong>{period === "Сегодня" ? item.title : ["Отличное настроение", "Активный день", "Много творчества"][index]}</strong><span>{item.text}</span></div>
-                    {index === 3 && period === "Сегодня" && <span className="live-dot">Сейчас</span>}
+                    <div className="timeline-copy"><strong>{period === "Сегодня" ? item.title : ["Отличное настроение", "Активный день", "Много творчества", "Спортивные игры", "Итоги недели"][index]}</strong><span>{item.text}</span></div>
+                    {index === list.length - 1 && period === "Сегодня" && <span className="live-dot">Сейчас</span>}
                   </div>
                 ))}
               </div>
