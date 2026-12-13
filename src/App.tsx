@@ -2680,7 +2680,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <span>{visibleFeed.length} в одной ленте · события, объявления и напоминания</span>
+              <span>{visibleFeed.length > 0 ? `${visibleFeed.length} в одной ленте · события, объявления и напоминания` : "всё прочитано"}</span>
             </div>
 
             <section className="notification-history feed-unified">
