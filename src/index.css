@@ -3622,5 +3622,5 @@ body {
 @media (max-width: 560px) {
   .notif-extra-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
   .notif-extra-head h2 { font-size: 15.5px; }
-  .activity-pill { display: none; }
+  .activity-pill { padding: 3px 6px; font-size: 7px; letter-spacing: .2px; }
 }
