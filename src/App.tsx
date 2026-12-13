@@ -1205,44 +1205,49 @@ export default function App() {
             <div className="content section-view">
               <section className="section-header">
                 <div>
-                  <p className="eyebrow">{currentMonthObj.label}</p>
+                  <p className="eyebrow">Группа «Солнышко»</p>
                   <h1>Календарь активностей</h1>
                   <p>Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события.</p>
-                </div>
-                <div className="calendar-month-nav" role="group" aria-label="Переключение месяцев">
-                  <button
-                    type="button"
-                    className="month-nav-btn"
-                    disabled={calendarMonthIdx === 0}
-                    onClick={() => {
-                      const nextIdx = Math.max(0, calendarMonthIdx - 1);
-                      setCalendarMonthIdx(nextIdx);
-                      const m = calendarMonths[nextIdx];
-                      setSelectedCalDate(`${m.year}-${pad2(m.month + 1)}-01`);
-                    }}
-                    aria-label="Предыдущий месяц"
-                  >
-                    ←
-                  </button>
-                  <span className="month-button">{currentMonthObj.label}</span>
-                  <button
-                    type="button"
-                    className="month-nav-btn"
-                    disabled={calendarMonthIdx === calendarMonths.length - 1}
-                    onClick={() => {
-                      const nextIdx = Math.min(calendarMonths.length - 1, calendarMonthIdx + 1);
-                      setCalendarMonthIdx(nextIdx);
-                      const m = calendarMonths[nextIdx];
-                      setSelectedCalDate(`${m.year}-${pad2(m.month + 1)}-01`);
-                    }}
-                    aria-label="Следующий месяц"
-                  >
-                    →
-                  </button>
                 </div>
               </section>
               <div className="calendar-layout">
                 <article className="panel calendar-card">
+                  <div className="calendar-card-header">
+                    <div className="calendar-month-title">
+                      <p className="overline">Месяц и год</p>
+                      <h2>{currentMonthObj.label}</h2>
+                    </div>
+                    <div className="calendar-month-nav" role="group" aria-label="Переключение месяцев">
+                      <button
+                        type="button"
+                        className="month-nav-btn"
+                        disabled={calendarMonthIdx === 0}
+                        onClick={() => {
+                          const nextIdx = Math.max(0, calendarMonthIdx - 1);
+                          setCalendarMonthIdx(nextIdx);
+                          const m = calendarMonths[nextIdx];
+                          setSelectedCalDate(`${m.year}-${pad2(m.month + 1)}-01`);
+                        }}
+                        aria-label="Предыдущий месяц"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        className="month-nav-btn"
+                        disabled={calendarMonthIdx === calendarMonths.length - 1}
+                        onClick={() => {
+                          const nextIdx = Math.min(calendarMonths.length - 1, calendarMonthIdx + 1);
+                          setCalendarMonthIdx(nextIdx);
+                          const m = calendarMonths[nextIdx];
+                          setSelectedCalDate(`${m.year}-${pad2(m.month + 1)}-01`);
+                        }}
+                        aria-label="Следующий месяц"
+                      >
+                        →
+                      </button>
+                    </div>
+                  </div>
                   <div className="calendar-weekdays">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((day) => <span key={day}>{day}</span>)}</div>
                   <div className="calendar-grid">
                     {monthCells.map((cell) => {
@@ -1746,7 +1751,7 @@ export default function App() {
       </main>
 
       <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[4], navItems[5], navItems[6]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[5], navItems[6]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 
       {lightboxPhoto && (
