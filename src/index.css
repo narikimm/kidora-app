@@ -3529,6 +3529,8 @@ body {
 .notif-extra-head h2 { margin: 0; color: var(--ink); font-size: 17px; letter-spacing: -.5px; }
 .notif-extra-head .text-link { margin-top: 0; font-size: 10px; }
 .notif-extra-count { color: #9b90a2; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+.notif-extra .upcoming-list { grid-template-columns: minmax(0, 1fr); }
+.notif-extra .upcoming-item { min-width: 0; }
 .activity-pill {
   flex: none;
   padding: 4px 8px;
@@ -3575,12 +3577,13 @@ body {
 
 /* === Home aside beside the mini calendar: announcements / request alerts === */
 .home-aside { gap: 0; }
-.home-aside-list { display: grid; gap: 7px; }
+.home-aside-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
 .home-aside-item {
   display: flex;
   flex-direction: column;
   gap: 3px;
   width: 100%;
+  min-width: 0;
   padding: 9px 11px;
   text-align: left;
   border: 1px solid #efe9f6;
