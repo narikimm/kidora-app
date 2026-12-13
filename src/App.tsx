@@ -180,6 +180,15 @@ function requestCountLabel(count: number) {
   return "записей";
 }
 
+function pluralDays(count: number) {
+  const tail = count % 100;
+  if (tail >= 11 && tail <= 14) return "дней";
+  const last = count % 10;
+  if (last === 1) return "день";
+  if (last >= 2 && last <= 4) return "дня";
+  return "дней";
+}
+
 const weekMenu = [
   { day: "Пн", date: "14", meals: ["Каша овсяная с ягодами", "Суп куриный с лапшой", "Творожная запеканка"] },
   { day: "Вт", date: "15", meals: ["Омлет с зеленью", "Борщ со сметаной", "Йогурт и банан"] },
@@ -1157,7 +1166,7 @@ export default function App() {
       },
       ...current,
     ]);
-    setAnnouncementNotice(`Объявление опубликовано: ${announcementTarget.toLowerCase()}.`);
+    setAnnouncementNotice(`Объявление опубликовано: ${announcementTarget}.`);
     setAnnouncementTitle("");
     setAnnouncementText("");
   };
@@ -1165,8 +1174,8 @@ export default function App() {
   const addDemoAlbum = () => {
     setDayAlbums((current) => [
       {
-        date: "Сегодня, 14 апреля",
-        weekday: "Воскресенье",
+        date: "14 апреля",
+        weekday: "Сегодня",
         title: "Новые кадры группы",
         photos: 3,
         tone: "garden",
@@ -1745,10 +1754,10 @@ export default function App() {
             <article className="panel quick-panel">
               <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
               <div className="metrics metrics-four">
-                <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
-                <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
-                <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
-                <div><span className="metric-icon coral"><Icon name="thermometer" /></span><p>Температура</p><strong>36,5 °C</strong><i><b style={{ width: "88%" }} /></i></div>
+                <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>{reports[0].appetite}</strong><i><b style={{ width: "82%" }} /></i></div>
+                <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>{reports[0].sleep}</strong><i><b style={{ width: "90%" }} /></i></div>
+                <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>{reports[0].moodLevel}</strong><i><b style={{ width: "94%" }} /></i></div>
+                <div><span className="metric-icon coral"><Icon name="thermometer" /></span><p>Температура</p><strong>{reports[0].temperature}</strong><i><b style={{ width: "88%" }} /></i></div>
               </div>
             </article>
 
@@ -2233,10 +2242,10 @@ export default function App() {
             </section>
             <div className="albums-layout">
               <section className="album-folders">
-                <div className="folders-heading"><div><p className="overline">Апрель 2025</p><h2>Папки по дням</h2></div><span>{dayAlbums.length} дня</span></div>
+                <div className="folders-heading"><div><p className="overline">Апрель 2025</p><h2>Папки по дням</h2></div><span>{dayAlbums.length} {pluralDays(dayAlbums.length)}</span></div>
                 <div className="folder-grid">
                   {dayAlbums.map((album, index) => (
-                    <button className={`folder-card ${albumDay === index ? "selected" : ""}`} key={album.date} onClick={() => setAlbumDay(index)}>
+                    <button className={`folder-card ${albumDay === index ? "selected" : ""}`} key={`${album.date}-${index}`} onClick={() => setAlbumDay(index)}>
                       <div className="folder-cover real-photo">
                         <img src={album.cover} alt={album.title} />
                         <span><Icon name="gallery" size={14} />{album.photos}</span>
@@ -2457,7 +2466,7 @@ export default function App() {
             <section className="panel group-panel">
               <div className="panel-heading">
                 <div><p className="overline">Посещаемость</p><h2>Дети группы</h2></div>
-                <span className="attendance-summary">{presentChildrenCount} в группе · {groupChildren.length - presentChildrenCount} отсутствуют</span>
+                <span className="attendance-summary">{presentChildrenCount} в группе · {groupChildren.length - presentChildrenCount} {groupChildren.length - presentChildrenCount === 1 ? "отсутствует" : "отсутствуют"}</span>
               </div>
               <div className="group-children-grid">
                 {groupChildren.map((child) => (
