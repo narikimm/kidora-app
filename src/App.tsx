@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 
 type IconName =
   | "home"
@@ -22,7 +22,8 @@ type IconName =
   | "clock"
   | "pulse"
   | "phone"
-  | "camera";
+  | "camera"
+  | "check";
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -48,6 +49,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     pulse: <><path d="M3 12h4l2-7 4 14 2-7h6"/><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l7.8-7.5a5.5 5.5 0 0 0 1-8.9Z"/></>,
     phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>,
     camera: <><path d="M14.5 4 16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-3Z"/><circle cx="12" cy="13" r="3.5"/></>,
+    check: <path d="m20 6-11 11-5-5"/>,
   };
 
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
@@ -253,7 +255,98 @@ const notifications = [
   { id: 6, day: "Среда, 9 апреля", time: "09:10", category: "Здоровье", title: "Плановый осмотр", text: "Во вторник детей осмотрит медицинский работник. Дополнительная подготовка не требуется.", tone: "coral", icon: "pulse" as IconName },
 ];
 
+const STORAGE_KEY = "kidora_registration_v1";
+
+type AuthStage = "register" | "pending" | "rejected" | "app";
+
+interface RegistrationProfile {
+  parentName: string;
+  relation: string;
+  phone: string;
+  phoneVerified: boolean;
+  childName: string;
+  childAge: string;
+  kindergarten: string;
+  groupName: string;
+  note: string;
+}
+
+const defaultDemoProfile: RegistrationProfile = {
+  parentName: "Анна Ковалева",
+  relation: "Мама",
+  phone: "+7 999 123-45-67",
+  phoneVerified: true,
+  childName: "Соня Ковалева",
+  childAge: "4 года",
+  kindergarten: "Детский сад №12 «Радуга»",
+  groupName: "Группа «Солнышко»",
+  note: "",
+};
+
+const emptyProfile: RegistrationProfile = {
+  parentName: "",
+  relation: "Мама",
+  phone: "",
+  phoneVerified: false,
+  childName: "",
+  childAge: "4 года",
+  kindergarten: "Детский сад №12 «Радуга»",
+  groupName: "Группа «Солнышко»",
+  note: "",
+};
+
+const getInitials = (fullName: string, fallback: string) => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return fallback;
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+};
+
 export default function App() {
+  const [authStage, setAuthStage] = useState<AuthStage>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { stage?: AuthStage };
+        if (parsed.stage) return parsed.stage;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return "register";
+  });
+  const [profile, setProfile] = useState<RegistrationProfile>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { profile?: RegistrationProfile };
+        if (parsed.profile) return parsed.profile;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return emptyProfile;
+  });
+  const [regStep, setRegStep] = useState<1 | 2>(1);
+  const [sentCode, setSentCode] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [codeTimer, setCodeTimer] = useState(0);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stage: authStage, profile }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [authStage, profile]);
+
+  useEffect(() => {
+    if (codeTimer <= 0) return;
+    const id = window.setTimeout(() => setCodeTimer((t) => t - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [codeTimer]);
+
   const [active, setActive] = useState("Главная");
   const [period, setPeriod] = useState<"Сегодня" | "Неделя">("Сегодня");
   const [messageOpen, setMessageOpen] = useState(false);
@@ -325,6 +418,332 @@ export default function App() {
     setReportEditing(false);
   };
 
+  const activeFirstName = profile.parentName.trim().split(/\s+/)[0] || "Анна";
+  const parentInitials = getInitials(profile.parentName, "АК");
+  const childInitial = (profile.childName.trim()[0] || "С").toUpperCase();
+  const displayChildName = profile.childName.trim() || "Соня Ковалева";
+  const displayChildAge = profile.childAge.trim() || "4 года";
+  const displayGroup = profile.groupName.trim() || "Группа «Солнышко»";
+  const displayParentName = profile.parentName.trim() || "Анна Ковалева";
+
+  const sendVerificationCode = () => {
+    setAuthError("");
+    if (profile.parentName.trim().length < 2) {
+      setAuthError("Укажите, пожалуйста, ваше имя и фамилию.");
+      return;
+    }
+    const digits = profile.phone.replace(/\D/g, "");
+    if (digits.length < 8) {
+      setAuthError("Введите корректный номер телефона для получения кода.");
+      return;
+    }
+    const generated = String(Math.floor(1000 + Math.random() * 9000));
+    setSentCode(generated);
+    setCodeInput("");
+    setCodeTimer(60);
+  };
+
+  const verifyPhoneCode = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthError("");
+    if (!sentCode) {
+      setAuthError("Сначала запросите идентификационный код на ваш номер.");
+      return;
+    }
+    if (codeInput.trim() !== sentCode) {
+      setAuthError("Неверный код. Проверьте цифры из SMS и попробуйте снова.");
+      return;
+    }
+    setProfile((current) => ({ ...current, phoneVerified: true }));
+    setRegStep(2);
+  };
+
+  const submitRegistration = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthError("");
+    if (profile.childName.trim().length < 2) {
+      setAuthError("Укажите имя и фамилию ребёнка.");
+      return;
+    }
+    if (!profile.kindergarten.trim() || !profile.groupName.trim()) {
+      setAuthError("Укажите детский сад и группу.");
+      return;
+    }
+    setAuthStage("pending");
+  };
+
+  const enterDemoAccount = () => {
+    setProfile(defaultDemoProfile);
+    setAuthError("");
+    setAuthStage("app");
+  };
+
+  const startNewRegistration = () => {
+    setProfile(emptyProfile);
+    setSentCode(null);
+    setCodeInput("");
+    setCodeTimer(0);
+    setRegStep(1);
+    setAuthError("");
+    setAuthStage("register");
+  };
+
+  if (authStage !== "app") {
+    return (
+      <div className="auth-shell">
+        <div className="auth-card">
+          <div className="auth-brand-row">
+            <div className="brand">
+              <div className="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 100 100" fill="none">
+                  <rect x="4" y="4" width="92" height="92" rx="28" fill="#FAD05A"/>
+                  <ellipse cx="32" cy="24" rx="6.5" ry="15" transform="rotate(-10 32 24)" fill="#FFFFFF"/>
+                  <ellipse cx="46" cy="24" rx="6.5" ry="15" transform="rotate(10 46 24)" fill="#FFFFFF"/>
+                  <ellipse cx="32.5" cy="24.5" rx="3" ry="8.5" transform="rotate(-10 32.5 24.5)" fill="#F9C5B4"/>
+                  <ellipse cx="45.5" cy="24.5" rx="3" ry="8.5" transform="rotate(10 45.5 24.5)" fill="#F9C5B4"/>
+                  <path d="M39 39V76" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round"/>
+                  <path d="M62 41L41 58L63 75" stroke="#FFFFFF" strokeWidth="12.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <span>Kidora</span>
+            </div>
+            <button type="button" className="demo-enter-link" onClick={enterDemoAccount}>
+              Демо-вход (Анна Ковалева) →
+            </button>
+          </div>
+
+          {authStage === "register" && (
+            <>
+              <div className="auth-steps" role="tablist" aria-label="Шаги регистрации">
+                <button
+                  type="button"
+                  className={`auth-step-pill ${regStep === 1 ? "active" : ""} ${profile.phoneVerified ? "done" : ""}`}
+                  onClick={() => setRegStep(1)}
+                >
+                  <b>1</b> Личность и телефон {profile.phoneVerified && "✓"}
+                </button>
+                <button
+                  type="button"
+                  className={`auth-step-pill ${regStep === 2 ? "active" : ""}`}
+                  disabled={!profile.phoneVerified}
+                  onClick={() => profile.phoneVerified && setRegStep(2)}
+                >
+                  <b>2</b> Данные о ребёнке
+                </button>
+                <span className="auth-step-pill">
+                  <b>3</b> Проверка садика
+                </span>
+              </div>
+
+              {regStep === 1 ? (
+                <form className="auth-form" onSubmit={verifyPhoneCode}>
+                  <h1>Регистрация родителя</h1>
+                  <p className="auth-subtitle">Подтвердите личность по идентификационному коду на ваш номер телефона — доступ к дневнику и фото открывается только после проверки.</p>
+
+                  <div className="auth-fields-grid">
+                    <label className="auth-field">
+                      <span>Имя и фамилия родителя</span>
+                      <input
+                        type="text"
+                        placeholder="Например, Анна Ковалева"
+                        value={profile.parentName}
+                        onChange={(e) => setProfile({ ...profile, parentName: e.target.value })}
+                      />
+                    </label>
+                    <label className="auth-field">
+                      <span>Кем приходитесь ребёнку</span>
+                      <select
+                        value={profile.relation}
+                        onChange={(e) => setProfile({ ...profile, relation: e.target.value })}
+                      >
+                        <option value="Мама">Мама</option>
+                        <option value="Папа">Папа</option>
+                        <option value="Опекун">Опекун</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="auth-phone-row">
+                    <label className="auth-field">
+                      <span>Номер телефона</span>
+                      <input
+                        type="tel"
+                        placeholder="+7 999 123-45-67"
+                        value={profile.phone}
+                        onChange={(e) => setProfile({ ...profile, phone: e.target.value, phoneVerified: false })}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="auth-secondary-btn"
+                      onClick={sendVerificationCode}
+                      disabled={codeTimer > 0}
+                    >
+                      {codeTimer > 0 ? `Повторить (${codeTimer} с)` : sentCode ? "Отправить снова" : "Получить код"}
+                    </button>
+                  </div>
+
+                  {sentCode && (
+                    <div className="sms-preview-box" role="status">
+                      <Icon name="message" size={16} />
+                      <div>
+                        <strong>SMS от Kidora (демо-имитация)</strong>
+                        <span>Ваш идентификационный код для подтверждения личности: <b>{sentCode}</b></span>
+                      </div>
+                    </div>
+                  )}
+
+                  {sentCode && (
+                    <label className="auth-field">
+                      <span>Идентификационный код из SMS (4 цифры)</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        className="code-input"
+                        placeholder="• • • •"
+                        value={codeInput}
+                        onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, ""))}
+                      />
+                    </label>
+                  )}
+
+                  {authError && <p className="auth-error">{authError}</p>}
+
+                  <div className="auth-actions">
+                    <button type="submit" className="auth-primary-btn" disabled={!sentCode}>
+                      Подтвердить номер и перейти к анкете ребёнка
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form className="auth-form" onSubmit={submitRegistration}>
+                  <div className="verified-phone-banner">
+                    <Icon name="check" size={15} />
+                    <span>Телефон <strong>{profile.phone}</strong> подтверждён</span>
+                  </div>
+                  <h1>Информация о ребёнке</h1>
+                  <p className="auth-subtitle">Администрация детского сада сверит эти данные со списком воспитанников и откроет доступ к группе.</p>
+
+                  <div className="auth-fields-grid">
+                    <label className="auth-field">
+                      <span>Имя и фамилия ребёнка</span>
+                      <input
+                        type="text"
+                        placeholder="Например, Соня Ковалева"
+                        value={profile.childName}
+                        onChange={(e) => setProfile({ ...profile, childName: e.target.value })}
+                      />
+                    </label>
+                    <label className="auth-field">
+                      <span>Возраст ребёнка</span>
+                      <input
+                        type="text"
+                        placeholder="Например, 4 года"
+                        value={profile.childAge}
+                        onChange={(e) => setProfile({ ...profile, childAge: e.target.value })}
+                      />
+                    </label>
+                    <label className="auth-field">
+                      <span>Детский сад</span>
+                      <input
+                        type="text"
+                        placeholder="Детский сад №12 «Радуга»"
+                        value={profile.kindergarten}
+                        onChange={(e) => setProfile({ ...profile, kindergarten: e.target.value })}
+                      />
+                    </label>
+                    <label className="auth-field">
+                      <span>Группа</span>
+                      <select
+                        value={profile.groupName}
+                        onChange={(e) => setProfile({ ...profile, groupName: e.target.value })}
+                      >
+                        <option value="Группа «Солнышко»">Группа «Солнышко»</option>
+                        <option value="Группа «Звёздочка»">Группа «Звёздочка»</option>
+                        <option value="Группа «Ромашка»">Группа «Ромашка»</option>
+                        <option value="Ясельная группа «Капелька»">Ясельная группа «Капелька»</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label className="auth-field">
+                    <span>Комментарий для администрации (необязательно)</span>
+                    <input
+                      type="text"
+                      placeholder="Например: посещаем группу с сентября, аллергия на цитрусовые"
+                      value={profile.note}
+                      onChange={(e) => setProfile({ ...profile, note: e.target.value })}
+                    />
+                  </label>
+
+                  {authError && <p className="auth-error">{authError}</p>}
+
+                  <div className="auth-actions split">
+                    <button type="button" className="auth-secondary-btn" onClick={() => setRegStep(1)}>
+                      ← Назад
+                    </button>
+                    <button type="submit" className="auth-primary-btn">
+                      Отправить заявку в детский сад
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+
+          {authStage === "pending" && (
+            <div className="auth-status-view">
+              <span className="pending-badge">На проверке у садика</span>
+              <h1>Заявка отправлена</h1>
+              <p className="auth-subtitle">Мы передали данные в <strong>{profile.kindergarten}</strong>. Как только администрация подтвердит, что <strong>{displayChildName}</strong> действительно числится в группе, личный кабинет откроется.</p>
+
+              <div className="auth-summary-card">
+                <div><span>Родитель</span><strong>{displayParentName} ({profile.relation})</strong></div>
+                <div><span>Телефон</span><strong>{profile.phone} · подтверждён ✓</strong></div>
+                <div><span>Ребёнок</span><strong>{displayChildName}, {displayChildAge}</strong></div>
+                <div><span>Садик и группа</span><strong>{profile.kindergarten} · {displayGroup}</strong></div>
+              </div>
+
+              <div className="kindergarten-demo-panel">
+                <p className="overline">Демо-панель детского сада (для проверки)</p>
+                <p>В прототипе без сервера вы можете прямо сейчас проверить оба решения со стороны администрации садика:</p>
+                <div className="demo-decision-buttons">
+                  <button type="button" className="approve-btn" onClick={() => setAuthStage("app")}>
+                    ✓ Подтвердить: ребёнок в группе
+                  </button>
+                  <button type="button" className="reject-btn" onClick={() => setAuthStage("rejected")}>
+                    ✕ Отклонить: не найден в списке
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {authStage === "rejected" && (
+            <div className="auth-status-view">
+              <span className="rejected-badge">Заявка отклонена садиком</span>
+              <h1>Ребёнок не найден в списке группы</h1>
+              <p className="auth-subtitle">Администрация <strong>{profile.kindergarten}</strong> не нашла воспитанника <strong>{displayChildName}</strong> в группе <strong>{displayGroup}</strong>. Проверьте написание имени или выбранную группу и отправьте заявку повторно.</p>
+              <div className="auth-actions">
+                <button
+                  type="button"
+                  className="auth-primary-btn"
+                  onClick={() => {
+                    setRegStep(2);
+                    setAuthStage("register");
+                  }}
+                >
+                  Исправить данные о ребёнке
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -370,9 +789,9 @@ export default function App() {
         </div>
 
         <div className="user-mini">
-          <div className="avatar avatar-parent">АК</div>
-          <div><strong>Анна Ковалева</strong><span>Родитель</span></div>
-          <button aria-label="Открыть профиль"><Icon name="chevron" size={17} /></button>
+          <div className="avatar avatar-parent">{parentInitials}</div>
+          <div><strong>{displayParentName}</strong><span>{profile.relation}</span></div>
+          <button onClick={startNewRegistration} title="Выйти / новая регистрация" aria-label="Выйти и перейти к регистрации"><Icon name="chevron" size={17} /></button>
         </div>
       </aside>
 
@@ -396,14 +815,14 @@ export default function App() {
             <label className="child-photo-upload" title="Добавить фото ребёнка">
               <input type="file" accept="image/*" onChange={handleChildPhoto} aria-label="Добавить фото ребёнка" />
               <span className="avatar avatar-child">
-                {childPhoto ? <img src={childPhoto} alt="Соня Ковалева" /> : "С"}
+                {childPhoto ? <img src={childPhoto} alt={displayChildName} /> : childInitial}
                 <i className="photo-edit"><Icon name="camera" size={11} /></i>
               </span>
             </label>
             <div className="child-profile-copy">
               <span className="child-label">Мой ребёнок</span>
-              <strong>Соня Ковалева</strong>
-              <small>4 года <i /> Группа «Солнышко»</small>
+              <strong>{displayChildName}</strong>
+              <small>{displayChildAge} <i /> {displayGroup}</small>
             </div>
             <button aria-label="Выбрать ребёнка"><Icon name="chevron" size={16} /></button>
           </div>
@@ -417,7 +836,7 @@ export default function App() {
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
-              <h1>Доброе утро, Анна!</h1>
+              <h1>Доброе утро, {activeFirstName}!</h1>
               <p>У Сони всё хорошо — вот как проходит её день.</p>
             </div>
             <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
