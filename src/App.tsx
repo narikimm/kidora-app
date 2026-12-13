@@ -63,7 +63,6 @@ const navItems: { label: string; icon: IconName }[] = [
   { label: "Здоровье", icon: "pulse" },
   { label: "Альбомы", icon: "gallery" },
   { label: "Отчёты", icon: "document" },
-  { label: "Магазин", icon: "shop" },
 ];
 
 const timeline = [
@@ -86,13 +85,6 @@ const activities = [
   { date: "22", month: "апр", title: "Кукольный театр", time: "11:00–12:30", note: "Спектакль «Маленький принц»", color: "lilac", icon: "book" as IconName },
   { date: "29", month: "апр", title: "Музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", icon: "map" as IconName },
   { date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "yellow", icon: "heart" as IconName },
-];
-
-const products = [
-  { name: "Комплект формы Kidora", category: "Одежда", price: "2 490 ₽", color: "sage", art: "uniform" },
-  { name: "Рюкзак «Маленький кит»", category: "Аксессуары", price: "1 890 ₽", color: "sky", art: "backpack" },
-  { name: "Набор юного художника", category: "Творчество", price: "1 250 ₽", color: "peach", art: "pencils" },
-  { name: "Карточки «Мир вокруг»", category: "Развитие", price: "690 ₽", color: "sunny", art: "cards" },
 ];
 
 const healthDays = [
@@ -364,7 +356,6 @@ export default function App() {
   const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
   const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
   const [menuDay, setMenuDay] = useState(0);
-  const [cartCount, setCartCount] = useState(0);
   const [healthDay, setHealthDay] = useState(0);
   const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
   const [conversations, setConversations] = useState(initialConversations);
@@ -377,8 +368,6 @@ export default function App() {
   const [reportDay, setReportDay] = useState(0);
   const [reportEditing, setReportEditing] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
-  const [sleepQuality, setSleepQuality] = useState<"Плохой" | "Нормальный" | "Хороший">("Хороший");
-  const sleepWidth = sleepQuality === "Плохой" ? "32%" : sleepQuality === "Нормальный" ? "66%" : "92%";
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = conversations[selectedContact];
@@ -846,7 +835,7 @@ export default function App() {
           </div>
         </header>
 
-        {!["Календарь", "Магазин", "Здоровье", "Сообщения", "Альбомы", "Отчёты", "Оповещения"].includes(active) && <div className="content">
+        {!["Календарь", "Здоровье", "Сообщения", "Альбомы", "Отчёты", "Оповещения"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
@@ -860,13 +849,8 @@ export default function App() {
             <article className="hero-card">
               <div className="hero-copy">
                 <span className="status-pill"><i /> {profile.kindergarten || "Детский сад №12 «Радуга»"}</span>
-                <h2>Растём с теплом, играем с любовью</h2>
+                <h2>Счастливый ребёнок — спокойные родители</h2>
                 <p>Бережная забота, яркие открытия и счастливое детство каждый день.</p>
-                <div className="teacher-line">
-                  <div className="avatar avatar-teacher">К</div>
-                  <div><span>Наш девиз</span><strong>Счастливый ребёнок — спокойные родители</strong></div>
-                  <small>{displayGroup}</small>
-                </div>
               </div>
               <div className="hero-illustration hero-house-art" aria-hidden="true">
                 <picture>
@@ -917,44 +901,6 @@ export default function App() {
                   <img src="./hero-play.png" alt="Книги и развивающие занятия в группе" />
                 </picture>
               </div>
-
-              <div className="diary-shop-box">
-                <div className="diary-shop-head">
-                  <div>
-                    <p className="overline">Kidora Shop</p>
-                    <h3>Товары из магазина</h3>
-                  </div>
-                  <button type="button" className="text-link" onClick={() => setActive("Магазин")}>
-                    Все товары <Icon name="chevron" size={15} />
-                  </button>
-                </div>
-                <div className="diary-shop-scroll" role="region" aria-label="Товары из магазина">
-                  {products.map((product) => (
-                    <article className="diary-shop-card" key={product.name} onClick={() => setActive("Магазин")}>
-                      <div className={`diary-shop-art product-art ${product.color}`}>
-                        <div className={product.art} />
-                      </div>
-                      <div className="diary-shop-info">
-                        <span>{product.category}</span>
-                        <strong>{product.name}</strong>
-                        <div className="diary-shop-foot">
-                          <b>{product.price}</b>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCartCount((count) => count + 1);
-                            }}
-                            aria-label={`Добавить ${product.name} в корзину`}
-                          >
-                            <Icon name="plus" size={15} />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
             </article>
 
             <div className="right-column">
@@ -962,24 +908,7 @@ export default function App() {
                 <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
                 <div className="metrics">
                   <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
-                  <div>
-                    <span className="metric-icon lilac"><Icon name="moon" /></span>
-                    <p>Дневной сон</p>
-                    <strong>{sleepQuality}</strong>
-                    <i><b style={{ width: sleepWidth }} /></i>
-                    <div className="sleep-pills" role="group" aria-label="Оценка дневного сна">
-                      {(["Плохой", "Нормальный", "Хороший"] as const).map((level) => (
-                        <button
-                          key={level}
-                          type="button"
-                          className={sleepQuality === level ? "active" : ""}
-                          onClick={() => setSleepQuality(level)}
-                        >
-                          {level}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
                   <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
                 </div>
                 <div className="today-menu">
@@ -1111,33 +1040,6 @@ export default function App() {
                 ))}
               </div>
             </div>
-          </div>
-        )}
-
-        {active === "Магазин" && (
-          <div className="content section-view">
-            <section className="shop-header">
-              <div><p className="eyebrow">Kidora shop</p><h1>Всё нужное для маленьких открытий</h1><p>Проверенные товары для сада, творчества и развития.</p></div>
-              <button className="cart-button"><Icon name="shop" />Корзина {cartCount > 0 && <span>{cartCount}</span>}</button>
-            </section>
-            <div className="category-row">
-              {["Все товары", "Форма", "Рюкзаки", "Творчество", "Развитие"].map((category, index) => <button className={index === 0 ? "selected" : ""} key={category}>{category}</button>)}
-            </div>
-            <section className="products-grid">
-              {products.map((product) => (
-                <article className="product-card" key={product.name}>
-                  <div className={`product-art ${product.color}`}>
-                    <div className={product.art} />
-                    {product.art === "uniform" && <span className="product-tag">Выбор сада</span>}
-                  </div>
-                  <div className="product-info"><span>{product.category}</span><h3>{product.name}</h3><div><strong>{product.price}</strong><button onClick={() => setCartCount((count) => count + 1)} aria-label={`Добавить ${product.name} в корзину`}><Icon name="plus" size={18} /></button></div></div>
-                </article>
-              ))}
-            </section>
-            <section className="shop-note">
-              <span className="card-icon mint"><Icon name="heart" /></span>
-              <div><strong>Подобрано вместе с педагогами</strong><p>Все материалы соответствуют возрасту группы и программе вашего детского сада.</p></div>
-            </section>
           </div>
         )}
 
@@ -1399,7 +1301,7 @@ export default function App() {
       </main>
 
       <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[7]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+        {[navItems[0], navItems[1], navItems[3], navItems[5], navItems[6]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 
       {lightboxPhoto && (

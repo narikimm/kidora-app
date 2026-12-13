@@ -115,12 +115,13 @@ button { border: 0; }
   object-position: center bottom;
 }
 .day-art-banner {
-  margin-top: 20px;
+  margin-top: auto;
+  margin-bottom: 0;
   border-radius: 20px;
   overflow: hidden;
   background: linear-gradient(135deg, #fff2f6, #eef5ff);
   box-shadow: 0 6px 20px rgba(71, 61, 97, .05);
-  max-height: 260px;
+  max-height: 290px;
 }
 .day-art-banner picture, .day-art-banner img {
   width: 100%;
@@ -128,7 +129,7 @@ button { border: 0; }
   display: block;
 }
 .day-art-banner img {
-  max-height: 260px;
+  max-height: 290px;
   object-fit: cover;
   object-position: center 78%;
 }
@@ -1546,9 +1547,6 @@ body {
   margin-top: auto;
   padding-top: 16px;
   border-top: 1px solid #f0eaf5;
-}
-.day-art-banner {
-  margin-bottom: 16px;
 }
 .diary-shop-head {
   display: flex;
