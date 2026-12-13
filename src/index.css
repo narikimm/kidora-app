@@ -3640,14 +3640,15 @@ body {
 
 /* === Director: кнопка «+ Добавить событие» === */
 .event-add-toggle {
-  color: #6a4f96;
-  background: #fff;
-  border-color: #ded1f2;
-  box-shadow: 0 8px 18px rgba(106, 79, 150, .10);
+  color: #fff;
+  background: linear-gradient(135deg, #9a7bcd 0%, #7b5fa6 100%);
+  border-color: transparent;
+  box-shadow: 0 10px 22px rgba(106, 79, 150, .26);
 }
-.event-add-toggle:hover { background: #f7f2ff; border-color: #cdbce9; }
+.event-add-toggle:hover { background: linear-gradient(135deg, #a98dd7 0%, #866bb0 100%); }
 .event-add-toggle svg { transition: transform .2s ease; }
-.event-add-toggle.is-open { color: #fff; background: #7b5fa6; border-color: #7b5fa6; box-shadow: 0 8px 18px rgba(106, 79, 150, .22); }
+.event-add-toggle.is-open { color: #6a4f96; background: #fff; border-color: #ded1f2; box-shadow: none; }
+.event-add-toggle.is-open:hover { background: #f7f2ff; }
 .event-add-toggle.is-open svg { transform: rotate(45deg); }
 .event-form-panel { animation: eventFormIn .24s ease both; }
 @keyframes eventFormIn {

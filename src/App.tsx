@@ -2754,7 +2754,7 @@ export default function App() {
                     aria-expanded={eventFormOpen}
                     aria-controls="director-event-form"
                   >
-                    <Icon name="plus" size={16} /> Добавить событие
+                    <Icon name="plus" size={16} /> {eventFormOpen ? "Скрыть форму" : "Добавить событие"}
                   </button>
                 )}
               </section>
