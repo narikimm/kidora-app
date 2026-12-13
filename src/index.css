@@ -2652,3 +2652,188 @@ body {
   .child-card-head strong { font-size: 11px; line-height: 1.25; white-space: normal; }
   .child-card-head > div > span { white-space: normal; line-height: 1.3; }
 }
+
+/* === Teacher: child folders in requests === */
+.kid-folder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.kid-folder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  text-align: left;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  transition: .18s ease;
+}
+.kid-folder-card:hover { transform: translateY(-2px); border-color: #bcd8ca; box-shadow: 0 12px 26px rgba(45, 68, 58, .08); }
+.kid-folder-top { display: flex; align-items: center; gap: 10px; }
+.kid-folder-top > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kid-folder-top strong { font-size: 13px; color: var(--ink); }
+.kid-folder-top > div > span { margin-top: 2px; color: #98a19d; font-size: 10px; }
+.kid-folder-top > svg { flex: none; color: #a9b3ad; transform: rotate(-90deg); }
+.kid-folder-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kid-folder-count { padding: 5px 9px; color: #3f4d47; background: #f2f5f1; border-radius: 8px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.kid-folder-badge { padding: 5px 9px; color: #a8792a; background: #fbf0cd; border-radius: 8px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.kid-folder-badge.none { color: #8d9792; background: #f4f5f1; font-weight: 700; }
+.kid-folder-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #7f8b85;
+  font-size: 11px;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.kid-folder-preview strong { color: #52605a; }
+.kid-folder-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  color: #4a7f68;
+  background: #eef6f1;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.kid-folder-back:hover { background: #e2f1e9; }
+.kid-folder-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  background: #fafbf8;
+  border: 1px solid #eef0ec;
+  border-radius: 14px;
+}
+.kid-folder-detail-head > div { flex: 1; min-width: 0; }
+.kid-folder-detail-head h2 { margin: 0; font-size: 16px; }
+.kid-folder-detail-head p { margin: 3px 0 0; color: #8d9792; font-size: 10px; }
+.kid-folder-empty {
+  margin: 0;
+  padding: 18px;
+  color: #8d9792;
+  background: #fafbf8;
+  border: 1px dashed #dde3dd;
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+/* === Teacher: new day folder & photo upload === */
+.album-new-button { cursor: pointer; }
+.album-create-panel { margin-bottom: 18px; }
+.album-form-close { width: 30px; height: 30px; display: grid; place-items: center; color: #8d9792; background: #f4f5f1; border-radius: 9px; }
+.album-form-close:hover { color: var(--ink); background: #ebeee8; }
+.album-create-form { display: grid; gap: 12px; margin-top: 16px; }
+.album-create-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.album-create-form label { display: block; }
+.album-create-form label > span { display: block; margin-bottom: 5px; color: #68756f; font-size: 9px; font-weight: 800; }
+.album-create-form input[type="text"] {
+  width: 100%;
+  padding: 10px 11px;
+  color: var(--ink);
+  background: #f8f9f6;
+  border: 1px solid #e4e8e3;
+  border-radius: 10px;
+  font-size: 11px;
+  outline: none;
+  font-family: inherit;
+}
+.album-create-form input[type="text"]:focus { border-color: #7bb49f; box-shadow: 0 0 0 3px #e8f4ef; }
+.album-file-input {
+  width: 100%;
+  padding: 10px;
+  color: #5d6b65;
+  background: #f6faf7;
+  border: 1.5px dashed #c9dcd1;
+  border-radius: 11px;
+  font-size: 10.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.album-file-input::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 11px;
+  color: #fff;
+  background: var(--green);
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.album-draft-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.album-draft-thumb {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.album-draft-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.album-draft-thumb span {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(41, 58, 50, .68);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.album-sample-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.album-sample-row > span { color: #9aa39f; font-size: 9.5px; }
+.album-sample-thumb { width: 38px; height: 38px; padding: 0; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 9px; }
+.album-sample-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.album-sample-thumb:hover { border-color: #7bb49f; }
+.album-form-actions { display: flex; gap: 9px; }
+.album-form-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 16px;
+  color: #fff;
+  background: var(--green);
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.album-form-submit:disabled { opacity: .45; }
+.album-form-cancel { padding: 11px 16px; color: #77847e; background: #eef1ed; border-radius: 11px; font-size: 11px; font-weight: 700; }
+.album-add-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px;
+  color: #4a7f68;
+  background: #f1f8f4;
+  border: 1.5px dashed #c6ddd0;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.album-add-photo:hover { background: #e8f4ee; border-color: #a9d0bd; }
+.album-add-photo input { display: none; }
+
+@media (max-width: 760px) {
+  .kid-folder-grid { grid-template-columns: 1fr; }
+  .album-create-row { grid-template-columns: 1fr; }
+  .album-form-actions { flex-wrap: wrap; }
+}

@@ -84,7 +84,7 @@ const parentNav: NavItem[] = [
 ];
 
 const teacherNav: NavItem[] = [
-  { label: "Группа", icon: "home" },
+  { label: "Главная", icon: "home" },
   { label: "Просьбы", icon: "clipboard" },
   { label: "Отчёты", icon: "document" },
   { label: "Сообщения", icon: "message" },
@@ -178,6 +178,15 @@ function requestCountLabel(count: number) {
   if (last === 1) return "запись";
   if (last >= 2 && last <= 4) return "записи";
   return "записей";
+}
+
+function pluralRequests(count: number) {
+  const tail = count % 100;
+  if (tail >= 11 && tail <= 14) return "просьб";
+  const last = count % 10;
+  if (last === 1) return "просьба";
+  if (last >= 2 && last <= 4) return "просьбы";
+  return "просьб";
 }
 
 function pluralDays(count: number) {
@@ -756,6 +765,18 @@ const getInitials = (fullName: string, fallback: string) => {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 };
 
+const readImageFiles = async (files: FileList | null) => {
+  if (!files || files.length === 0) return [] as string[];
+  const images = Array.from(files).filter((file) => file.type.startsWith("image/"));
+  const urls = await Promise.all(images.map((file) => new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  })));
+  return urls.filter(Boolean);
+};
+
 function TeacherRequestCard({ item, onStatus, onNote }: {
   item: ParentRequestItem;
   onStatus: (id: number, status: "Принято" | "Выполнено") => void;
@@ -983,6 +1004,12 @@ export default function App() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiCategory, setEmojiCategory] = useState(0);
   const [parentRequests, setParentRequests] = useState<ParentRequestItem[]>(initialParentRequests);
+  const [selectedReqChild, setSelectedReqChild] = useState<string | null>(null);
+  const [albumFormOpen, setAlbumFormOpen] = useState(false);
+  const [albumNewDate, setAlbumNewDate] = useState("");
+  const [albumNewWeekday, setAlbumNewWeekday] = useState("");
+  const [albumNewTitle, setAlbumNewTitle] = useState("");
+  const [albumNewPhotos, setAlbumNewPhotos] = useState<string[]>([]);
   const [reqCategory, setReqCategory] = useState<"Лекарства" | "Прогулка" | "Кто заберёт" | "Другое">("Лекарства");
   const [reqCustomCategory, setReqCustomCategory] = useState("");
   const [reqWhen, setReqWhen] = useState("Сегодня, после обеда");
@@ -1063,6 +1090,9 @@ export default function App() {
   const switchSection = (label: string) => {
     if (!navForRole.some((item) => item.label === label)) return;
     setActive(label);
+    if (label === "Просьбы" && roleMode === "teacher") {
+      setSelectedReqChild(null);
+    }
     if (label === "Сообщения") {
       setSelectedContact(null);
       setEmojiOpen(false);
@@ -1074,6 +1104,7 @@ export default function App() {
     setRoleMode(mode);
     const nextNav = mode === "parent" ? parentNav : mode === "teacher" ? teacherNav : directorNav;
     setActive(nextNav[0].label);
+    setSelectedReqChild(null);
     setSelectedContact(null);
     setEmojiOpen(false);
     setMessageOpen(false);
@@ -1171,17 +1202,30 @@ export default function App() {
     setAnnouncementText("");
   };
 
-  const addDemoAlbum = () => {
+  const albumSamplePhotos = ["./photo-walk.webp", "./photo-storytime.webp", "./photo-painting.webp"];
+
+  const handleAlbumNewFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const urls = await readImageFiles(event.target.files);
+    event.target.value = "";
+    if (urls.length) setAlbumNewPhotos((current) => [...current, ...urls]);
+  };
+
+  const createDayAlbum = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const date = albumNewDate.trim();
+    const title = albumNewTitle.trim();
+    if (!date || !title) return;
+    const photos = albumNewPhotos.length ? albumNewPhotos : albumSamplePhotos;
     setDayAlbums((current) => [
       {
-        date: "14 апреля",
-        weekday: "Сегодня",
-        title: "Новые кадры группы",
-        photos: 3,
+        date,
+        weekday: albumNewWeekday.trim() || "Сегодня",
+        title,
+        photos: photos.length,
         tone: "garden",
-        cover: "./photo-storytime.webp",
-        gallery: ["./photo-storytime.webp", "./photo-painting.webp", "./photo-walk.webp"],
-        summary: "Свежие фотографии из группы «Солнышко» за сегодня.",
+        cover: photos[0],
+        gallery: photos,
+        summary: `Новый день в группе «Солнышко»: ${title}.`,
         food: "",
         behavior: "",
         learned: "",
@@ -1189,6 +1233,22 @@ export default function App() {
       ...current,
     ]);
     setAlbumDay(0);
+    setAlbumFormOpen(false);
+    setAlbumNewDate("");
+    setAlbumNewWeekday("");
+    setAlbumNewTitle("");
+    setAlbumNewPhotos([]);
+  };
+
+  const addPhotosToSelectedAlbum = async (event: ChangeEvent<HTMLInputElement>) => {
+    const urls = await readImageFiles(event.target.files);
+    event.target.value = "";
+    if (!urls.length) return;
+    setDayAlbums((current) => current.map((album, index) => index === albumDay ? {
+      ...album,
+      photos: album.photos + urls.length,
+      gallery: [...album.gallery, ...urls],
+    } : album));
   };
   const remindersRead = [1, 2].every((id) => readNotifications.includes(id));
   const visibleNotifications = notifications.filter((item) => notificationFilter === "Все" || !readNotifications.includes(item.id));
@@ -2234,12 +2294,55 @@ export default function App() {
                 <p>{roleMode === "teacher" ? "Папки с фотографиями группы, рассортированные по дням." : "Папки с фотографиями, рассортированные по дням."}</p>
               </div>
               <div className="albums-header-actions">
-                <span className="album-total"><Icon name="gallery" />{45 + (dayAlbums.length - initialDayAlbums.length) * 3} фотографий в апреле</span>
+                <span className="album-total"><Icon name="gallery" />{dayAlbums.reduce((sum, album) => sum + album.photos, 0)} фотографий в апреле</span>
                 {roleMode === "teacher" && (
-                  <button className="month-button" onClick={addDemoAlbum}><Icon name="plus" size={16} /> Добавить фото (демо)</button>
+                  <button className="month-button album-new-button" onClick={() => setAlbumFormOpen((open) => !open)}><Icon name="plus" size={16} /> Новая папка дня</button>
                 )}
               </div>
             </section>
+
+            {roleMode === "teacher" && albumFormOpen && (
+              <section className="panel album-create-panel">
+                <div className="panel-heading">
+                  <div><p className="overline">Новый день</p><h2>Новая папка дня</h2></div>
+                  <button type="button" className="album-form-close" onClick={() => setAlbumFormOpen(false)} aria-label="Закрыть форму"><Icon name="close" size={16} /></button>
+                </div>
+                <form className="album-create-form" onSubmit={createDayAlbum}>
+                  <div className="album-create-row">
+                    <label><span>Дата</span><input type="text" value={albumNewDate} onChange={(event) => setAlbumNewDate(event.target.value)} placeholder="15 апреля" required /></label>
+                    <label><span>День недели</span><input type="text" value={albumNewWeekday} onChange={(event) => setAlbumNewWeekday(event.target.value)} placeholder="Вторник" /></label>
+                  </div>
+                  <label><span>Название дня</span><input type="text" value={albumNewTitle} onChange={(event) => setAlbumNewTitle(event.target.value)} placeholder="Утренняя зарядка и лепка" required /></label>
+                  <label className="album-upload-field">
+                    <span>Фотографии дня</span>
+                    <input className="album-file-input" type="file" accept="image/*" multiple onChange={handleAlbumNewFiles} />
+                  </label>
+                  {albumNewPhotos.length > 0 && (
+                    <div className="album-draft-thumbs">
+                      {albumNewPhotos.map((src, index) => (
+                        <button type="button" className="album-draft-thumb" key={`${index}-${src.slice(-24)}`} onClick={() => setAlbumNewPhotos((current) => current.filter((_, i) => i !== index))} title="Убрать фото">
+                          <img src={src} alt={`Новое фото ${index + 1}`} />
+                          <span>×</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="album-sample-row">
+                    <span>Без своих фото? Подставьте примеры:</span>
+                    {albumSamplePhotos.map((src) => (
+                      <button type="button" key={src} className="album-sample-thumb" onClick={() => setAlbumNewPhotos((current) => current.includes(src) ? current : [...current, src])}>
+                        <img src={src} alt="Пример фото" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="album-form-actions">
+                    <button type="submit" className="album-form-submit" disabled={!albumNewDate.trim() || !albumNewTitle.trim()}><Icon name="plus" size={15} /> Создать папку</button>
+                    <button type="button" className="album-form-cancel" onClick={() => setAlbumFormOpen(false)}>Отмена</button>
+                  </div>
+                </form>
+              </section>
+            )}
+
             <div className="albums-layout">
               <section className="album-folders">
                 <div className="folders-heading"><div><p className="overline">Апрель 2025</p><h2>Папки по дням</h2></div><span>{dayAlbums.length} {pluralDays(dayAlbums.length)}</span></div>
@@ -2271,11 +2374,17 @@ export default function App() {
                 </div>
                 <div className="story-gallery-strip">
                   {dayAlbums[albumDay].gallery.map((imgSrc, i) => (
-                    <button type="button" key={imgSrc} className="story-thumb" onClick={() => setLightboxPhoto(imgSrc)}>
+                    <button type="button" key={`${imgSrc}-${i}`} className="story-thumb" onClick={() => setLightboxPhoto(imgSrc)}>
                       <img src={imgSrc} alt={`${dayAlbums[albumDay].title} ${i + 1}`} />
                     </button>
                   ))}
                 </div>
+                {roleMode === "teacher" && (
+                  <label className="album-add-photo">
+                    <input type="file" accept="image/*" multiple onChange={addPhotosToSelectedAlbum} />
+                    <Icon name="plus" size={15} /> Добавить фото в эту папку
+                  </label>
+                )}
               </aside>
             </div>
           </div>
@@ -2431,7 +2540,7 @@ export default function App() {
           </div>
         )}
 
-        {roleMode === "teacher" && active === "Группа" && (
+        {roleMode === "teacher" && active === "Главная" && (
           <div className="content section-view">
             <section className="welcome-row teacher-welcome">
               <div>
@@ -2509,49 +2618,93 @@ export default function App() {
           </div>
         )}
 
-        {roleMode === "teacher" && active === "Просьбы" && (
-          <div className="content section-view">
-            <section className="section-header">
-              <div>
-                <p className="eyebrow">Группа «Солнышко»</p>
-                <h1>Просьбы родителей</h1>
-                <p>Все обращения родителей группы. Примите просьбу в работу или оставьте комментарий — родитель увидит изменения сразу.</p>
-              </div>
-              <span className="report-complete"><i /> {pendingRequestsCount} новых</span>
-            </section>
-
-            <div className="teacher-requests-layout">
-              <section className="request-list-panel">
-                <div className="folders-heading">
-                  <div><p className="overline">Журнал поручений</p><h2>Все просьбы</h2></div>
-                  <span>{parentRequests.length} {requestCountLabel(parentRequests.length)}</span>
+        {roleMode === "teacher" && active === "Просьбы" && (() => {
+          const selectedChild = selectedReqChild ? groupChildren.find((child) => child.name === selectedReqChild) ?? null : null;
+          const scopeRequests = selectedChild
+            ? parentRequests.filter((item) => (item.childName ?? "Соня Ковалева") === selectedChild.name)
+            : parentRequests;
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">Группа «Солнышко»</p>
+                  <h1>{selectedChild ? `Просьбы: ${selectedChild.name}` : "Просьбы родителей"}</h1>
+                  <p>{selectedChild ? `Обращения родителя ${selectedChild.parent}. Примите просьбу в работу или оставьте комментарий — родитель увидит изменения сразу.` : "Выберите ребёнка, чтобы открыть просьбы его родителя. Внутри — все обращения с ответами воспитателя."}</p>
                 </div>
-                <div className="request-cards">
-                  {parentRequests.map((item) => (
-                    <TeacherRequestCard key={item.id} item={item} onStatus={updateRequestStatus} onNote={updateRequestNote} />
-                  ))}
-                </div>
+                <span className="report-complete"><i /> {pendingRequestsCount} новых</span>
               </section>
 
-              <aside className="teacher-requests-aside">
-                <article className="panel status-summary-panel">
-                  <p className="overline">Сводка</p>
-                  <h2>Статусы просьб</h2>
-                  <div className="status-summary">
-                    <div><span>Ожидают</span><strong>{parentRequests.filter((item) => item.status === "Ожидает").length}</strong></div>
-                    <div><span>В работе</span><strong>{parentRequests.filter((item) => item.status === "Принято").length}</strong></div>
-                    <div><span>Выполнено</span><strong>{parentRequests.filter((item) => item.status === "Выполнено").length}</strong></div>
-                  </div>
-                </article>
-                <article className="panel teacher-hint-card">
-                  <span className="card-icon mint"><Icon name="heart" /></span>
-                  <h3>Родитель видит ответ сразу</h3>
-                  <p>Когда вы принимаете просьбу или добавляете комментарий, это сразу появляется в кабинете родителя.</p>
-                </article>
-              </aside>
+              <div className="teacher-requests-layout">
+                <section className="request-list-panel">
+                  {selectedChild ? (
+                    <>
+                      <button type="button" className="kid-folder-back" onClick={() => setSelectedReqChild(null)}>← Все дети</button>
+                      <div className="kid-folder-detail-head">
+                        <span className={`child-avatar small ${selectedChild.tone}`}>{getInitials(selectedChild.name, "?")}</span>
+                        <div><h2>{selectedChild.name}</h2><p>{selectedChild.age} · родитель: {selectedChild.parent}</p></div>
+                        <span className="kid-folder-count">{scopeRequests.length} {pluralRequests(scopeRequests.length)}</span>
+                      </div>
+                      <div className="request-cards">
+                        {scopeRequests.length > 0
+                          ? scopeRequests.map((item) => (
+                            <TeacherRequestCard key={item.id} item={item} onStatus={updateRequestStatus} onNote={updateRequestNote} />
+                          ))
+                          : <p className="kid-folder-empty">Пока нет просьб — родитель ещё ничего не передавал.</p>}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="folders-heading">
+                        <div><p className="overline">Журнал поручений</p><h2>Папки по детям</h2></div>
+                        <span>{groupChildren.length} детей · {parentRequests.length} {requestCountLabel(parentRequests.length)}</span>
+                      </div>
+                      <div className="kid-folder-grid">
+                        {groupChildren.map((child) => {
+                          const childRequests = parentRequests.filter((item) => (item.childName ?? "Соня Ковалева") === child.name);
+                          const childPending = childRequests.filter((item) => item.status === "Ожидает").length;
+                          const latest = childRequests[0];
+                          return (
+                            <button type="button" className="kid-folder-card" key={child.name} onClick={() => setSelectedReqChild(child.name)}>
+                              <div className="kid-folder-top">
+                                <span className={`child-avatar small ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                                <div><strong>{child.name}</strong><span>{child.parent}</span></div>
+                                <Icon name="chevron" size={16} />
+                              </div>
+                              <div className="kid-folder-meta">
+                                <span className="kid-folder-count">{childRequests.length} {pluralRequests(childRequests.length)}</span>
+                                {childPending > 0
+                                  ? <span className="kid-folder-badge">{childPending} {childPending === 1 ? "новая" : childPending < 5 ? "новые" : "новых"}</span>
+                                  : <span className="kid-folder-badge none">нет новых</span>}
+                              </div>
+                              <p className="kid-folder-preview">{latest ? <><strong>{latest.category}:</strong> {latest.text}</> : "Пока нет просьб"}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </section>
+
+                <aside className="teacher-requests-aside">
+                  <article className="panel status-summary-panel">
+                    <p className="overline">Сводка</p>
+                    <h2>{selectedChild ? "Статусы просьб ребёнка" : "Статусы просьб"}</h2>
+                    <div className="status-summary">
+                      <div><span>Ожидают</span><strong>{scopeRequests.filter((item) => item.status === "Ожидает").length}</strong></div>
+                      <div><span>В работе</span><strong>{scopeRequests.filter((item) => item.status === "Принято").length}</strong></div>
+                      <div><span>Выполнено</span><strong>{scopeRequests.filter((item) => item.status === "Выполнено").length}</strong></div>
+                    </div>
+                  </article>
+                  <article className="panel teacher-hint-card">
+                    <span className="card-icon mint"><Icon name="heart" /></span>
+                    <h3>Родитель видит ответ сразу</h3>
+                    <p>Когда вы принимаете просьбу или добавляете комментарий, это сразу появляется в кабинете родителя.</p>
+                  </article>
+                </aside>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {roleMode === "teacher" && active === "Отчёты" && (() => {
           const selected = groupChildren.find((child) => child.name === selectedReportChild) ?? groupChildren[0];
