@@ -21,10 +21,13 @@ type IconName =
   | "map"
   | "clock"
   | "pulse"
+  | "thermometer"
   | "phone"
   | "camera"
   | "check"
-  | "clipboard";
+  | "clipboard"
+  | "users"
+  | "megaphone";
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -48,16 +51,29 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     map: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
     clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
     pulse: <><path d="M3 12h4l2-7 4 14 2-7h6"/><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l7.8-7.5a5.5 5.5 0 0 0 1-8.9Z"/></>,
+    thermometer: <><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4.5 4.5 0 1 0 4 0Z"/><circle cx="12" cy="17" r="1.5"/></>,
     phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>,
     camera: <><path d="M14.5 4 16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-3Z"/><circle cx="12" cy="13" r="3.5"/></>,
     check: <path d="m20 6-11 11-5-5"/>,
     clipboard: <><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></>,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></>,
+    megaphone: <><path d="m3 11 18-5v12L3 14v-3Z"/><path d="M11.6 16.2a3 3 0 0 1-5.8-1.4"/></>,
   };
 
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
 
-const navItems: { label: string; icon: IconName }[] = [
+type NavItem = { label: string; icon: IconName };
+
+type RoleMode = "parent" | "teacher" | "director";
+
+const roleMeta: { id: RoleMode; short: string; name: string; role: string; initials: string }[] = [
+  { id: "parent", short: "Родитель", name: "Анна Ковалева", role: "Мама", initials: "АК" },
+  { id: "teacher", short: "Воспитатель", name: "Мария Сергеевна", role: "Воспитатель · «Солнышко»", initials: "МС" },
+  { id: "director", short: "Директор", name: "Елена Викторовна", role: "Директор · №12 «Радуга»", initials: "ЕВ" },
+];
+
+const parentNav: NavItem[] = [
   { label: "Главная", icon: "home" },
   { label: "Сообщения", icon: "message" },
   { label: "Оповещения", icon: "bell" },
@@ -67,6 +83,23 @@ const navItems: { label: string; icon: IconName }[] = [
   { label: "Просьбы", icon: "clipboard" },
 ];
 
+const teacherNav: NavItem[] = [
+  { label: "Группа", icon: "home" },
+  { label: "Просьбы", icon: "clipboard" },
+  { label: "Отчёты", icon: "document" },
+  { label: "Сообщения", icon: "message" },
+  { label: "Альбомы", icon: "gallery" },
+  { label: "Календарь", icon: "calendar" },
+];
+
+const directorNav: NavItem[] = [
+  { label: "Обзор садика", icon: "home" },
+  { label: "Заявки", icon: "clipboard" },
+  { label: "Группы и персонал", icon: "users" },
+  { label: "Объявления", icon: "megaphone" },
+  { label: "Календарь", icon: "calendar" },
+];
+
 type ParentRequestItem = {
   id: number;
   category: string;
@@ -74,6 +107,8 @@ type ParentRequestItem = {
   text: string;
   status: "Ожидает" | "Принято" | "Выполнено";
   staffNote?: string;
+  childName?: string;
+  parentName?: string;
 };
 
 const initialParentRequests: ParentRequestItem[] = [
@@ -84,6 +119,8 @@ const initialParentRequests: ParentRequestItem[] = [
     text: "Положили сироп от кашля в верхний карман рюкзака, пожалуйста, не забудьте дать 1 мерную ложку после обеда.",
     status: "Принято",
     staffNote: "Мария Сергеевна: записала в журнал, обязательно дам в 13:00.",
+    childName: "Соня Ковалева",
+    parentName: "Анна Ковалева",
   },
   {
     id: 2,
@@ -92,6 +129,8 @@ const initialParentRequests: ParentRequestItem[] = [
     text: "На прогулку, пожалуйста, наденьте Соне шапку и шарфик — сегодня прохладный ветер.",
     status: "Выполнено",
     staffNote: "Ольга Андреевна: шапку и шарф надели, всё в порядке.",
+    childName: "Соня Ковалева",
+    parentName: "Анна Ковалева",
   },
   {
     id: 3,
@@ -99,6 +138,36 @@ const initialParentRequests: ParentRequestItem[] = [
     when: "Завтра, 17:15",
     text: "Завтра Соню заберёт бабушка (Елена Петровна), предупредим на проходной.",
     status: "Ожидает",
+    childName: "Соня Ковалева",
+    parentName: "Анна Ковалева",
+  },
+  {
+    id: 4,
+    category: "Аллергия",
+    when: "Сегодня, до полдника",
+    text: "У Миши аллергия на орехи — проверьте, пожалуйста, полдник и предупредите кухню.",
+    status: "Ожидает",
+    childName: "Миша Орлов",
+    parentName: "Дмитрий Орлов",
+  },
+  {
+    id: 5,
+    category: "Кто заберёт",
+    when: "Сегодня, 17:30",
+    text: "Алису сегодня заберёт дедушка, он будет с синей папкой на проходной.",
+    status: "Принято",
+    staffNote: "Мария Сергеевна: передала информацию на пост охраны.",
+    childName: "Алиса Ли",
+    parentName: "Светлана Ли",
+  },
+  {
+    id: 6,
+    category: "Одежда",
+    when: "Завтра, к прогулке",
+    text: "Даня сегодня без второй пары обуви — положили запасные кроссовки в нижний отсек шкафчика.",
+    status: "Ожидает",
+    childName: "Даня Волков",
+    parentName: "Ирина Волкова",
   },
 ];
 
@@ -251,7 +320,60 @@ const initialConversations = [
   },
 ];
 
-const dayAlbums = [
+const initialTeacherConversations = [
+  {
+    name: "Анна Ковалева",
+    role: "Мама Сони · группа «Солнышко»",
+    initials: "АК",
+    tone: "peach",
+    status: "В сети",
+    hours: "Пн–Пт, 08:00–19:00",
+    replyHint: "Обычно отвечает в течение 10 минут",
+    preview: "Спасибо! Сапожки положили в шкафчик.",
+    time: "12:40",
+    unread: 1,
+    messages: [
+      { id: 1, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "09:12", text: "Мария Сергеевна, добрый день! Соня сегодня будет после обеда, заберём в 15:30." },
+      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:20", text: "Доброе утро, Анна! Хорошо, запишу. Соня уже играет с ребятами, чувствует себя отлично." },
+      { id: 3, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "12:40", text: "Спасибо! Сапожки положили в шкафчик." },
+    ],
+  },
+  {
+    name: "Дмитрий Орлов",
+    role: "Папа Миши · группа «Солнышко»",
+    initials: "ДО",
+    tone: "blue",
+    status: "Был(а) 15 минут назад",
+    hours: "Пн–Пт, 08:00–19:00",
+    replyHint: "Обычно отвечает в течение 20 минут",
+    preview: "Мишу сегодня заберёт бабушка в 16:00.",
+    time: "11:05",
+    unread: 2,
+    messages: [
+      { id: 1, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "08:45", text: "Здравствуйте! Миша утром немного кашлял, но температуры нет. Понаблюдайте, пожалуйста." },
+      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "08:55", text: "Доброе утро! Хорошо, буду следить за самочувствием и напишу вам после прогулки." },
+      { id: 3, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "11:05", text: "Мишу сегодня заберёт бабушка в 16:00, перед ужином." },
+    ],
+  },
+  {
+    name: "Светлана Ли",
+    role: "Мама Алисы · группа «Солнышко»",
+    initials: "СЛ",
+    tone: "sage",
+    status: "В сети",
+    hours: "Пн–Пт, 08:00–18:00",
+    replyHint: "Обычно отвечает в течение 15 минут",
+    preview: "Подскажите, во сколько завтра утренник?",
+    time: "Вчера",
+    unread: 0,
+    messages: [
+      { id: 1, day: "Вчера, 13 апреля", sender: "parent" as const, time: "16:20", text: "Мария Сергеевна, Алиса вчера была в восторге от рисования! Спасибо большое." },
+      { id: 2, day: "Вчера, 13 апреля", sender: "teacher" as const, time: "16:35", text: "Очень рада! Алиса сама придумала сюжет и очень старалась. Фотографии уже в альбоме группы." },
+    ],
+  },
+];
+
+const initialDayAlbums = [
   {
     date: "14 апреля",
     weekday: "Понедельник",
@@ -363,6 +485,212 @@ const initialReports = [
   },
 ];
 
+type GroupChild = {
+  name: string;
+  age: string;
+  parent: string;
+  present: boolean;
+  tone: "yellow" | "blue" | "lilac" | "mint" | "coral";
+};
+
+const initialGroupChildren: GroupChild[] = [
+  { name: "Соня Ковалева", age: "4 года", parent: "Анна Ковалева", present: true, tone: "yellow" },
+  { name: "Миша Орлов", age: "4 года", parent: "Дмитрий Орлов", present: true, tone: "blue" },
+  { name: "Алиса Ли", age: "4 года", parent: "Светлана Ли", present: true, tone: "lilac" },
+  { name: "Даня Волков", age: "5 лет", parent: "Ирина Волкова", present: false, tone: "mint" },
+  { name: "Ева Ким", age: "4 года", parent: "Ольга Ким", present: true, tone: "coral" },
+];
+
+type ChildReport = {
+  appetite: string;
+  sleep: string;
+  moodLevel: string;
+  temperature: string;
+  daySummary: string;
+  filled: boolean;
+};
+
+const initialChildReports: Record<string, ChildReport> = {
+  "Соня Ковалева": {
+    appetite: initialReports[0].appetite,
+    sleep: initialReports[0].sleep,
+    moodLevel: initialReports[0].moodLevel,
+    temperature: initialReports[0].temperature,
+    daySummary: initialReports[0].daySummary,
+    filled: true,
+  },
+  "Миша Орлов": {
+    appetite: "Хороший",
+    sleep: "Нормальный",
+    moodLevel: "Отличное",
+    temperature: "36,6 °C",
+    daySummary: "Миша сегодня был очень активным: на зарядке выполнял все упражнения, на прогулке играл в футбол с ребятами. Кашель за день не появился, чувствует себя хорошо.",
+    filled: true,
+  },
+  "Алиса Ли": {
+    appetite: "Хороший",
+    sleep: "Хороший",
+    moodLevel: "Отличное",
+    temperature: "36,5 °C",
+    daySummary: "Алиса помогала готовить материалы к занятию, уверенно отвечала на вопросы и нарисовала радугу для группы. День прошёл спокойно и творчески.",
+    filled: true,
+  },
+  "Даня Волков": {
+    appetite: "Нормальный",
+    sleep: "Нормальный",
+    moodLevel: "Нормальное",
+    temperature: "36,7 °C",
+    daySummary: "",
+    filled: false,
+  },
+  "Ева Ким": {
+    appetite: "Хороший",
+    sleep: "Хороший",
+    moodLevel: "Отличное",
+    temperature: "36,4 °C",
+    daySummary: "Ева выучила новую песенку и с удовольствием выступала перед группой. Аппетит хороший, на прогулке много двигалась.",
+    filled: true,
+  },
+};
+
+type RegistrationStatus = "На проверке" | "Подтверждено · Доступ открыт" | "Отклонено";
+
+type PendingRegistration = {
+  id: number;
+  parentName: string;
+  childName: string;
+  childAge: string;
+  group: string;
+  phone: string;
+  phoneVerified: boolean;
+  received: string;
+  note: string;
+  status: RegistrationStatus;
+};
+
+const initialPendingRegistrations: PendingRegistration[] = [
+  {
+    id: 1,
+    parentName: "Наталья Смирнова",
+    childName: "Тимофей Смирнов",
+    childAge: "3 года",
+    group: "Группа «Ромашка»",
+    phone: "+7 916 244-18-03",
+    phoneVerified: true,
+    received: "Сегодня, 08:42",
+    note: "Мальчик впервые идёт в садик, просят мягкую адаптацию.",
+    status: "На проверке",
+  },
+  {
+    id: 2,
+    parentName: "Алексей Морозов",
+    childName: "Полина Морозова",
+    childAge: "5 лет",
+    group: "Группа «Звёздочки»",
+    phone: "+7 925 701-56-90",
+    phoneVerified: true,
+    received: "Вчера, 19:10",
+    note: "Переходят из другого садика, справка о здоровье приложена.",
+    status: "На проверке",
+  },
+  {
+    id: 3,
+    parentName: "Ирина Волкова",
+    childName: "Артём Волков",
+    childAge: "4 года",
+    group: "Группа «Капелька»",
+    phone: "+7 903 880-14-27",
+    phoneVerified: true,
+    received: "Вчера, 16:35",
+    note: "",
+    status: "На проверке",
+  },
+  {
+    id: 4,
+    parentName: "Ольга Ким",
+    childName: "Ева Ким",
+    childAge: "4 года",
+    group: "Группа «Солнышко»",
+    phone: "+7 903 118-77-42",
+    phoneVerified: false,
+    received: "Сегодня, 12:05",
+    note: "Код из SMS ещё не введён — телефон не подтверждён.",
+    status: "На проверке",
+  },
+];
+
+type KindergartenGroup = {
+  id: string;
+  name: string;
+  teacher: string;
+  assistant: string;
+  age: string;
+  children: number;
+  present: number;
+  reports: number;
+  requests: number;
+  tone: "yellow" | "blue" | "lilac" | "mint" | "coral";
+};
+
+const kindergartenGroups: KindergartenGroup[] = [
+  { id: "sun", name: "Солнышко", teacher: "Мария Сергеевна", assistant: "Ольга Андреевна", age: "3–4 года", children: 18, present: 16, reports: 80, requests: 3, tone: "yellow" },
+  { id: "romashka", name: "Ромашка", teacher: "Анна Викторовна", assistant: "Галина Петровна", age: "4–5 лет", children: 17, present: 16, reports: 94, requests: 2, tone: "lilac" },
+  { id: "zvezda", name: "Звёздочки", teacher: "Наталья Игоревна", assistant: "Мария Алексеевна", age: "5–6 лет", children: 18, present: 17, reports: 89, requests: 1, tone: "blue" },
+  { id: "kapelka", name: "Капелька", teacher: "Татьяна Петровна", assistant: "Оксана Юрьевна", age: "2–3 года", children: 14, present: 13, reports: 93, requests: 0, tone: "mint" },
+  { id: "raduga", name: "Радуга", teacher: "Ирина Васильевна", assistant: "Светлана Николаевна", age: "6–7 лет", children: 17, present: 16, reports: 100, requests: 3, tone: "coral" },
+];
+
+type StaffMember = {
+  name: string;
+  initials: string;
+  role: string;
+  group: string;
+  status: string;
+  hours: string;
+  tone: string;
+};
+
+const staffMembers: StaffMember[] = [
+  { name: "Елена Викторовна", initials: "ЕВ", role: "Директор садика", group: "Весь садик · 5 групп", status: "На месте", hours: "Пн–Чт 09:00–18:00 · Пт 09:00–16:45", tone: "sage" },
+  { name: "Мария Сергеевна", initials: "МС", role: "Воспитатель", group: "Группа «Солнышко» · 18 детей", status: "В группе", hours: "Пн–Пт 08:00–18:00", tone: "blue" },
+  { name: "Ольга Андреевна", initials: "ОА", role: "Помощник воспитателя", group: "Группа «Солнышко» · 18 детей", status: "В группе", hours: "Пн–Пт 08:00–17:30", tone: "peach" },
+  { name: "Анна Викторовна", initials: "АВ", role: "Воспитатель", group: "Группа «Ромашка» · 17 детей", status: "В группе", hours: "Пн–Пт 08:00–18:00", tone: "sage" },
+  { name: "Наталья Игоревна", initials: "НИ", role: "Воспитатель", group: "Группа «Звёздочки» · 18 детей", status: "На прогулке", hours: "Пн–Пт 08:00–18:00", tone: "blue" },
+  { name: "Татьяна Петровна", initials: "ТП", role: "Воспитатель", group: "Группа «Капелька» · 14 детей", status: "В группе", hours: "Пн–Пт 07:30–17:30", tone: "peach" },
+  { name: "Ирина Васильевна", initials: "ИВ", role: "Воспитатель", group: "Группа «Радуга» · 17 детей", status: "В группе", hours: "Пн–Пт 08:00–18:00", tone: "sage" },
+  { name: "Светлана Юрьевна", initials: "СЮ", role: "Медицинская сестра", group: "Весь садик", status: "На месте", hours: "Пн–Пт 08:00–16:00", tone: "blue" },
+  { name: "Павел Андреевич", initials: "ПА", role: "Музыкальный руководитель", group: "Все группы", status: "На занятии", hours: "Пн, Ср, Пт 09:00–13:00", tone: "peach" },
+  { name: "Марина Олеговна", initials: "МО", role: "Педагог-психолог", group: "Все группы", status: "На консультации", hours: "Вт, Чт 10:00–17:00", tone: "sage" },
+];
+
+type Announcement = {
+  id: number;
+  title: string;
+  target: string;
+  text: string;
+  date: string;
+  author: string;
+};
+
+const initialAnnouncements: Announcement[] = [
+  {
+    id: 1,
+    title: "Родительское собрание",
+    target: "Все группы",
+    text: "В четверг, 17 апреля, в 18:30 состоится общее родительское собрание в музыкальном зале. Обсудим майские мероприятия и летний режим работы садика.",
+    date: "Сегодня, 09:15",
+    author: "Елена Викторовна",
+  },
+  {
+    id: 2,
+    title: "Весенний субботник",
+    target: "Группа «Солнышко»",
+    text: "В субботу, 19 апреля, приглашаем родителей помочь с посадкой цветов на участке группы. Начало в 10:00, перчатки и инвентарь выдадим на месте.",
+    date: "Вчера, 17:40",
+    author: "Елена Викторовна",
+  },
+];
+
 const notifications = [
   { id: 1, day: "Сегодня, 14 апреля", time: "14:20", category: "Подготовка", title: "Одежда для завтрашней прогулки", text: "Положите в шкафчик резиновые сапоги и запасные варежки. После дождя группа пойдёт исследовать весенние лужи.", tone: "yellow", icon: "walk" as IconName },
   { id: 2, day: "Сегодня, 14 апреля", time: "10:15", category: "Встреча", title: "Родительское собрание", text: "В четверг, 17 апреля, в 18:30 состоится встреча в музыкальном зале. Обсудим майские мероприятия.", tone: "coral", icon: "calendar" as IconName },
@@ -419,6 +747,153 @@ const getInitials = (fullName: string, fallback: string) => {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 };
 
+function TeacherRequestCard({ item, onStatus, onNote }: {
+  item: ParentRequestItem;
+  onStatus: (id: number, status: "Принято" | "Выполнено") => void;
+  onNote: (id: number, note: string) => void;
+}) {
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  const saveNote = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    onNote(item.id, `Мария Сергеевна: ${trimmed}`);
+    setDraft("");
+    setNoteOpen(false);
+  };
+
+  return (
+    <article className="panel request-card teacher-request-card">
+      <div className="request-card-top">
+        <div className="request-card-meta">
+          <span className="request-cat-pill">{item.category}</span>
+          <small>{item.when}</small>
+        </div>
+        <span className={`request-status ${item.status === "Выполнено" ? "done" : item.status === "Принято" ? "accepted" : "pending"}`}>
+          {item.status}
+        </span>
+      </div>
+      <div className="request-child-line">
+        <i />
+        <strong>{item.childName ?? "Соня Ковалева"}</strong>
+        <span>· {item.parentName ?? "Анна Ковалева"}</span>
+      </div>
+      <p className="request-card-text">{item.text}</p>
+      {item.staffNote && <p className="request-staff-note">{item.staffNote}</p>}
+      {noteOpen && (
+        <div className="request-comment-form">
+          <input
+            type="text"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Например: дала сироп в 13:00, всё в порядке"
+            autoFocus
+          />
+          <div>
+            <button type="button" className="request-comment-save" onClick={saveNote} disabled={!draft.trim()}>Сохранить</button>
+            <button type="button" className="request-comment-cancel" onClick={() => { setNoteOpen(false); setDraft(""); }}>Отмена</button>
+          </div>
+        </div>
+      )}
+      <div className="request-card-actions teacher-request-actions">
+        {item.status === "Ожидает" && (
+          <button type="button" className="request-action-btn accept" onClick={() => onStatus(item.id, "Принято")}>
+            <Icon name="check" size={14} /> Принять в работу
+          </button>
+        )}
+        {item.status !== "Выполнено" && (
+          <button type="button" className="request-action-btn" onClick={() => onStatus(item.id, "Выполнено")}>
+            <Icon name="check" size={14} /> Отметить выполненным
+          </button>
+        )}
+        {item.status === "Выполнено" && <span className="request-done-label">Просьба выполнена</span>}
+        <button type="button" className="request-note-btn" onClick={() => setNoteOpen((open) => !open)}>
+          <Icon name="message" size={14} /> {item.staffNote ? "Изменить комментарий" : "Добавить комментарий воспитателя"}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function ChildReportEditor({ child, report, onSave }: {
+  child: string;
+  report: ChildReport;
+  onSave: (report: ChildReport) => void;
+}) {
+  const [appetite, setAppetite] = useState(report.appetite);
+  const [sleep, setSleep] = useState(report.sleep);
+  const [moodLevel, setMoodLevel] = useState(report.moodLevel);
+  const [temperature, setTemperature] = useState(report.temperature);
+  const [summary, setSummary] = useState(report.daySummary);
+  const canSave = summary.trim().length > 3;
+
+  return (
+    <form
+      className="report-form child-report-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!canSave) return;
+        onSave({ appetite, sleep, moodLevel, temperature, daySummary: summary.trim(), filled: true });
+      }}
+    >
+      <div className="report-form-heading">
+        <div className="avatar avatar-teacher">М</div>
+        <p><strong>Отчёт о дне · {child}</strong><span>Мария Сергеевна · воспитатель группы «Солнышко»</span></p>
+      </div>
+
+      <div className="report-degree-grid">
+        <div className="degree-group">
+          <span>Аппетит</span>
+          <div className="degree-pills">
+            {["Плохой", "Нормальный", "Хороший"].map((opt) => (
+              <button type="button" key={opt} className={appetite === opt ? "selected" : ""} onClick={() => setAppetite(opt)}>{opt}</button>
+            ))}
+          </div>
+        </div>
+        <div className="degree-group">
+          <span>Дневной сон</span>
+          <div className="degree-pills">
+            {["Плохой", "Нормальный", "Хороший"].map((opt) => (
+              <button type="button" key={opt} className={sleep === opt ? "selected" : ""} onClick={() => setSleep(opt)}>{opt}</button>
+            ))}
+          </div>
+        </div>
+        <div className="degree-group">
+          <span>Настроение</span>
+          <div className="degree-pills">
+            {["Плохое", "Нормальное", "Отличное"].map((opt) => (
+              <button type="button" key={opt} className={moodLevel === opt ? "selected" : ""} onClick={() => setMoodLevel(opt)}>{opt}</button>
+            ))}
+          </div>
+        </div>
+        <div className="degree-group">
+          <span>Температура</span>
+          <div className="degree-pills">
+            {["36,4 °C", "36,5 °C", "36,6 °C", "36,7 °C", "36,8 °C", "37,0+ °C"].map((opt) => (
+              <button type="button" key={opt} className={temperature === opt ? "selected" : ""} onClick={() => setTemperature(opt)}>{opt}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <label>
+        <span>Итоги дня (единый текст отчёта)</span>
+        <textarea
+          className="report-single-textarea"
+          value={summary}
+          onChange={(event) => setSummary(event.target.value)}
+          placeholder="Напишите, как прошёл день ребёнка: занятия, прогулка, аппетит, сон и настроение..."
+          required
+        />
+      </label>
+      <div className="report-form-actions">
+        <button type="submit" disabled={!canSave}>Сохранить отчёт</button>
+      </div>
+    </form>
+  );
+}
+
 export default function App() {
   const [authStage, setAuthStage] = useState<AuthStage>(() => {
     try {
@@ -465,6 +940,18 @@ export default function App() {
   }, [codeTimer]);
 
   const [active, setActive] = useState("Главная");
+  const [roleMode, setRoleMode] = useState<RoleMode>("parent");
+  const [groupChildren, setGroupChildren] = useState(initialGroupChildren);
+  const [childReports, setChildReports] = useState(initialChildReports);
+  const [selectedReportChild, setSelectedReportChild] = useState("Соня Ковалева");
+  const [pendingRegistrations, setPendingRegistrations] = useState(initialPendingRegistrations);
+  const [announcements, setAnnouncements] = useState(initialAnnouncements);
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementTarget, setAnnouncementTarget] = useState("Все группы");
+  const [announcementText, setAnnouncementText] = useState("");
+  const [announcementNotice, setAnnouncementNotice] = useState("");
+  const [teacherConversations, setTeacherConversations] = useState(initialTeacherConversations);
+  const [dayAlbums, setDayAlbums] = useState(initialDayAlbums);
   const [messageOpen, setMessageOpen] = useState(false);
   const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
   const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
@@ -551,12 +1038,21 @@ export default function App() {
       ],
     },
   ];
+  const roleProfile = roleMeta.find((item) => item.id === roleMode) ?? roleMeta[0];
+  const navForRole = roleMode === "parent" ? parentNav : roleMode === "teacher" ? teacherNav : directorNav;
+  const mobileNavItems = roleMode === "parent" ? parentNav.filter((item) => item.label !== "Оповещения") : navForRole;
+  const visibleConversations = roleMode === "teacher" ? teacherConversations : conversations;
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
-  const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
-  const activeConversation = selectedContact !== null ? conversations[selectedContact] : null;
+  const unreadMessagesCount = visibleConversations.reduce((sum, item) => sum + item.unread, 0);
+  const activeConversation = selectedContact !== null ? visibleConversations[selectedContact] ?? null : null;
   const activeChatDays = activeConversation ? [...new Set(activeConversation.messages.map((item) => item.day))] : [];
+  const pendingRequestsCount = parentRequests.filter((item) => item.status === "Ожидает").length;
+  const pendingRegistrationsCount = pendingRegistrations.filter((item) => item.status === "На проверке").length;
+  const filledReportsCount = groupChildren.filter((child) => childReports[child.name]?.filled).length;
+  const presentChildrenCount = groupChildren.filter((child) => child.present).length;
 
   const switchSection = (label: string) => {
+    if (!navForRole.some((item) => item.label === label)) return;
     setActive(label);
     if (label === "Сообщения") {
       setSelectedContact(null);
@@ -564,14 +1060,42 @@ export default function App() {
     }
   };
 
+  const switchRole = (mode: RoleMode) => {
+    if (mode === roleMode) return;
+    setRoleMode(mode);
+    const nextNav = mode === "parent" ? parentNav : mode === "teacher" ? teacherNav : directorNav;
+    setActive(nextNav[0].label);
+    setSelectedContact(null);
+    setEmojiOpen(false);
+    setMessageOpen(false);
+    setLightboxPhoto(null);
+  };
+
   const openConversation = (index: number) => {
     setSelectedContact(index);
-    setConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
+    if (roleMode === "teacher") {
+      setTeacherConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
+    } else {
+      setConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
+    }
   };
 
   const sendMessageToConversation = (index: number, text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (roleMode === "teacher") {
+      setTeacherConversations((current) => current.map((item, i) => i === index ? {
+        ...item,
+        unread: 0,
+        preview: trimmed,
+        time: "Сейчас",
+        messages: [
+          ...item.messages,
+          { id: Date.now(), day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "Сейчас", text: trimmed },
+        ],
+      } : item));
+      return;
+    }
     setConversations((current) => current.map((item, i) => i === index ? {
       ...item,
       unread: 0,
@@ -582,6 +1106,80 @@ export default function App() {
         { id: Date.now(), day: "Сегодня, 14 апреля", sender: "parent" as const, time: "Сейчас", text: trimmed },
       ],
     } : item));
+  };
+
+  const updateRequestStatus = (id: number, status: "Принято" | "Выполнено") => {
+    setParentRequests((current) => current.map((item) => item.id === id ? { ...item, status } : item));
+  };
+
+  const updateRequestNote = (id: number, note: string) => {
+    setParentRequests((current) => current.map((item) => item.id === id ? { ...item, staffNote: note } : item));
+  };
+
+  const toggleChildAttendance = (name: string) => {
+    setGroupChildren((current) => current.map((child) => child.name === name ? { ...child, present: !child.present } : child));
+  };
+
+  const saveChildReport = (name: string, report: ChildReport) => {
+    setChildReports((current) => ({ ...current, [name]: report }));
+    if (name === "Соня Ковалева") {
+      setReports((current) => current.map((item, index) => index === 0 ? {
+        ...item,
+        appetite: report.appetite,
+        sleep: report.sleep,
+        moodLevel: report.moodLevel,
+        temperature: report.temperature,
+        daySummary: report.daySummary,
+      } : item));
+    }
+  };
+
+  const openChildReport = (name: string) => {
+    setSelectedReportChild(name);
+    setActive("Отчёты");
+  };
+
+  const decideRegistration = (id: number, status: RegistrationStatus) => {
+    setPendingRegistrations((current) => current.map((item) => item.id === id ? { ...item, status } : item));
+  };
+
+  const publishAnnouncement = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!announcementTitle.trim() || !announcementText.trim()) return;
+    setAnnouncements((current) => [
+      {
+        id: Date.now(),
+        title: announcementTitle.trim(),
+        target: announcementTarget,
+        text: announcementText.trim(),
+        date: "Сегодня, сейчас",
+        author: "Елена Викторовна",
+      },
+      ...current,
+    ]);
+    setAnnouncementNotice(`Объявление опубликовано: ${announcementTarget.toLowerCase()}.`);
+    setAnnouncementTitle("");
+    setAnnouncementText("");
+  };
+
+  const addDemoAlbum = () => {
+    setDayAlbums((current) => [
+      {
+        date: "Сегодня, 14 апреля",
+        weekday: "Воскресенье",
+        title: "Новые кадры группы",
+        photos: 3,
+        tone: "garden",
+        cover: "./photo-storytime.webp",
+        gallery: ["./photo-storytime.webp", "./photo-painting.webp", "./photo-walk.webp"],
+        summary: "Свежие фотографии из группы «Солнышко» за сегодня.",
+        food: "",
+        behavior: "",
+        learned: "",
+      },
+      ...current,
+    ]);
+    setAlbumDay(0);
   };
   const remindersRead = [1, 2].every((id) => readNotifications.includes(id));
   const visibleNotifications = notifications.filter((item) => notificationFilter === "Все" || !readNotifications.includes(item.id));
@@ -610,14 +1208,29 @@ export default function App() {
   const saveReport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const summary = String(form.get("daySummary"));
     setReports((current) => current.map((report, index) => index === reportDay ? {
       ...report,
       appetite: editAppetite,
       sleep: editSleep,
       moodLevel: editMoodLevel,
       temperature: editTemperature,
-      daySummary: String(form.get("daySummary")),
+      daySummary: summary,
     } : report));
+    if (reportDay === 0) {
+      const childKey = profile.childName.trim() || "Соня Ковалева";
+      setChildReports((current) => ({
+        ...current,
+        [childKey]: {
+          appetite: editAppetite,
+          sleep: editSleep,
+          moodLevel: editMoodLevel,
+          temperature: editTemperature,
+          daySummary: summary,
+          filled: true,
+        },
+      }));
+    }
     setReportEditing(false);
   };
 
@@ -628,6 +1241,7 @@ export default function App() {
   const displayChildAge = profile.childAge.trim() || "4 года";
   const displayGroup = profile.groupName.trim() || "Группа «Солнышко»";
   const displayParentName = profile.parentName.trim() || "Анна Ковалева";
+  const myParentRequests = parentRequests.filter((item) => (item.childName ?? "Соня Ковалева") === displayChildName);
 
   const sendVerificationCode = () => {
     setAuthError("");
@@ -966,19 +1580,26 @@ export default function App() {
         </div>
 
         <nav className="main-nav" aria-label="Основная навигация">
-          <p className="nav-caption">Меню</p>
-          {navItems.map((item) => (
-            <button
-              className={`nav-item ${active === item.label ? "active" : ""}`}
-              key={item.label}
-              onClick={() => switchSection(item.label)}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-              {item.label === "Сообщения" && unreadMessagesCount > 0 && <b className="nav-badge">{unreadMessagesCount}</b>}
-              {item.label === "Оповещения" && unreadCount > 0 && <b className="nav-badge">{unreadCount}</b>}
-            </button>
-          ))}
+          <p className="nav-caption">Меню · {roleProfile.short}</p>
+          {navForRole.map((item) => {
+            const badge =
+              item.label === "Просьбы" && roleMode === "teacher" ? pendingRequestsCount
+                : item.label === "Заявки" ? pendingRegistrationsCount
+                  : item.label === "Сообщения" ? unreadMessagesCount
+                    : item.label === "Оповещения" ? unreadCount
+                      : 0;
+            return (
+              <button
+                className={`nav-item ${active === item.label ? "active" : ""}`}
+                key={item.label}
+                onClick={() => switchSection(item.label)}
+              >
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+                {badge > 0 && <b className="nav-badge">{badge}</b>}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="sidebar-help">
@@ -991,9 +1612,11 @@ export default function App() {
         </div>
 
         <div className="user-mini">
-          <div className="avatar avatar-parent">{parentInitials}</div>
-          <div><strong>{displayParentName}</strong><span>{profile.relation}</span></div>
-          <button onClick={startNewRegistration} title="Выйти / новая регистрация" aria-label="Выйти и перейти к регистрации"><Icon name="chevron" size={17} /></button>
+          <div className={`avatar avatar-${roleMode}`}>{roleMode === "parent" ? parentInitials : roleProfile.initials}</div>
+          <div><strong>{roleMode === "parent" ? displayParentName : roleProfile.name}</strong><span>{roleMode === "parent" ? profile.relation : roleProfile.role}</span></div>
+          {roleMode === "parent" && (
+            <button onClick={startNewRegistration} title="Выйти / новая регистрация" aria-label="Выйти и перейти к регистрации"><Icon name="chevron" size={17} /></button>
+          )}
         </div>
       </aside>
 
@@ -1013,28 +1636,72 @@ export default function App() {
             </div>
             <span>Kidora</span>
           </div>
-          <div className="child-switcher">
-            <label className="child-photo-upload" title="Добавить фото ребёнка">
-              <input type="file" accept="image/*" onChange={handleChildPhoto} aria-label="Добавить фото ребёнка" />
-              <span className="avatar avatar-child">
-                {childPhoto ? <img src={childPhoto} alt={displayChildName} /> : childInitial}
-                <i className="photo-edit"><Icon name="camera" size={11} /></i>
-              </span>
-            </label>
-            <div className="child-profile-copy">
-              <span className="child-label">Мой ребёнок</span>
-              <strong>{displayChildName}</strong>
-              <small>{displayChildAge} <i /> {displayGroup}</small>
+          {roleMode === "parent" ? (
+            <div className="child-switcher">
+              <label className="child-photo-upload" title="Добавить фото ребёнка">
+                <input type="file" accept="image/*" onChange={handleChildPhoto} aria-label="Добавить фото ребёнка" />
+                <span className="avatar avatar-child">
+                  {childPhoto ? <img src={childPhoto} alt={displayChildName} /> : childInitial}
+                  <i className="photo-edit"><Icon name="camera" size={11} /></i>
+                </span>
+              </label>
+              <div className="child-profile-copy">
+                <span className="child-label">Мой ребёнок</span>
+                <strong>{displayChildName}</strong>
+                <small>{displayChildAge} <i /> {displayGroup}</small>
+              </div>
+              <button aria-label="Выбрать ребёнка"><Icon name="chevron" size={16} /></button>
             </div>
-            <button aria-label="Выбрать ребёнка"><Icon name="chevron" size={16} /></button>
+          ) : (
+            <div className="staff-context">
+              <span className={`avatar staff-avatar ${roleMode}`}>{roleProfile.initials}</span>
+              <div className="child-profile-copy">
+                <span className="child-label">{roleMode === "teacher" ? "Воспитатель группы" : "Директор садика"}</span>
+                <strong>{roleMode === "teacher" ? "Группа «Солнышко»" : "Детский сад №12 «Радуга»"}</strong>
+                <small>{roleMode === "teacher" ? `18 детей · сегодня ${12 + presentChildrenCount}` : "5 групп · 84 ребёнка"}</small>
+              </div>
+            </div>
+          )}
+          <div className="role-switcher" role="group" aria-label="Переключение роли">
+            {roleMeta.map((role) => (
+              <button
+                key={role.id}
+                type="button"
+                className={roleMode === role.id ? "active" : ""}
+                onClick={() => switchRole(role.id)}
+                aria-pressed={roleMode === role.id}
+                title={`${role.name} · ${role.role}`}
+              >
+                <i className={`role-dot ${role.id}`} />
+                <span>{role.short}</span>
+              </button>
+            ))}
           </div>
           <div className="top-actions">
-            <button className="icon-button" aria-label="Оповещения" onClick={() => setActive("Оповещения")}><Icon name="bell" />{unreadCount > 0 && <span />}</button>
-            <button className="write-button" onClick={() => { setMessageRecipient("Марии Сергеевне"); setMessageOpen(true); }}><Icon name="plus" size={18} />Написать воспитателю</button>
+            {roleMode === "parent" && <button className="icon-button" aria-label="Оповещения" onClick={() => setActive("Оповещения")}><Icon name="bell" />{unreadCount > 0 && <span />}</button>}
+            {roleMode === "parent" && <button className="write-button" onClick={() => { setMessageRecipient("Марии Сергеевне"); setMessageOpen(true); }}><Icon name="plus" size={18} />Написать воспитателю</button>}
+            {roleMode === "teacher" && <button className="write-button" onClick={() => switchSection("Сообщения")}><Icon name="message" size={17} />Написать родителю</button>}
+            {roleMode === "director" && <button className="write-button" onClick={() => switchSection("Объявления")}><Icon name="megaphone" size={17} />Объявление</button>}
           </div>
         </header>
 
-        {!["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы"].includes(active) && <div className="content">
+        <div className="mobile-role-bar">
+          <div className="role-switcher compact" role="group" aria-label="Переключение роли">
+            {roleMeta.map((role) => (
+              <button
+                key={role.id}
+                type="button"
+                className={roleMode === role.id ? "active" : ""}
+                onClick={() => switchRole(role.id)}
+                aria-pressed={roleMode === role.id}
+              >
+                {role.short}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {roleMode === "parent" && !["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
@@ -1081,7 +1748,7 @@ export default function App() {
                 <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
                 <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
                 <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
-                <div><span className="metric-icon coral"><Icon name="pulse" /></span><p>Температура</p><strong>36,5 °C</strong><i><b style={{ width: "88%" }} /></i></div>
+                <div><span className="metric-icon coral"><Icon name="thermometer" /></span><p>Температура</p><strong>36,5 °C</strong><i><b style={{ width: "88%" }} /></i></div>
               </div>
             </article>
 
@@ -1127,7 +1794,7 @@ export default function App() {
           </section>
         </div>}
 
-        {active === "Оповещения" && (
+        {roleMode === "parent" && active === "Оповещения" && (
           <div className="content section-view">
             <section className="section-header notifications-header">
               <div><p className="eyebrow">История публикаций</p><h1>Оповещения</h1><p>Все сообщения детского сада, напоминания и важные события по дням.</p></div>
@@ -1199,9 +1866,9 @@ export default function App() {
             <div className="content section-view">
               <section className="section-header">
                 <div>
-                  <p className="eyebrow">Группа «Солнышко»</p>
-                  <h1>Календарь активностей</h1>
-                  <p>Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события.</p>
+                  <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
+                  <h1>{roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "Календарь активностей"}</h1>
+                  <p>{roleMode === "director" ? "Все события детского сада: праздники, выезды и общие встречи." : "Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события."}</p>
                 </div>
               </section>
               <div className="calendar-layout">
@@ -1315,13 +1982,17 @@ export default function App() {
         {active === "Сообщения" && (
           <div className="content section-view">
             <section className="section-header">
-              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Сообщения</h1><p>Переписка с воспитателями и сотрудниками детского сада.</p></div>
-              <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? conversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
+              <div>
+                <p className="eyebrow">{roleMode === "teacher" ? "Группа «Солнышко»" : "Группа «Солнышко»"}</p>
+                <h1>Сообщения</h1>
+                <p>{roleMode === "teacher" ? "Переписка с родителями детей группы." : "Переписка с воспитателями и сотрудниками детского сада."}</p>
+              </div>
+              <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? visibleConversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
             </section>
             <div className="messages-layout">
               <section className="contacts-panel">
-                <div className="contacts-title"><p className="overline">Официальные контакты</p><h2>Команда группы</h2><span>{conversations.length} диалога</span></div>
-                {conversations.map((contact, index) => (
+                <div className="contacts-title"><p className="overline">{roleMode === "teacher" ? "Родители группы" : "Официальные контакты"}</p><h2>{roleMode === "teacher" ? "Семьи «Солнышка»" : "Команда группы"}</h2><span>{visibleConversations.length} диалога</span></div>
+                {visibleConversations.map((contact, index) => (
                   <button className={`contact-card ${selectedContact === index ? "selected" : ""}`} key={contact.name} onClick={() => openConversation(index)}>
                     <div className={`contact-avatar ${contact.tone}`}>{contact.initials}<i /></div>
                     <div className="contact-main"><div><strong>{contact.name}</strong><span>{contact.time}</span></div><p>{contact.role}</p><small>{contact.preview}</small></div>
@@ -1348,17 +2019,20 @@ export default function App() {
                   {activeChatDays.map((day) => (
                     <div className="chat-day-group" key={day}>
                       <div className="chat-date-divider"><span>{day}</span></div>
-                      {activeConversation.messages.filter((msg) => msg.day === day).map((msg) => (
-                        <div className={`chat-row ${msg.sender === "parent" ? "outgoing" : "incoming"}`} key={msg.id}>
-                          {msg.sender === "teacher" && (
-                            <div className={`chat-mini-avatar ${activeConversation.tone}`}>{activeConversation.initials}</div>
-                          )}
-                          <div className="chat-bubble">
-                            <p>{msg.text}</p>
-                            <span>{msg.time}</span>
+                      {activeConversation.messages.filter((msg) => msg.day === day).map((msg) => {
+                        const outgoing = roleMode === "teacher" ? msg.sender === "teacher" : msg.sender === "parent";
+                        return (
+                          <div className={`chat-row ${outgoing ? "outgoing" : "incoming"}`} key={msg.id}>
+                            {!outgoing && (
+                              <div className={`chat-mini-avatar ${activeConversation.tone}`}>{activeConversation.initials}</div>
+                            )}
+                            <div className="chat-bubble">
+                              <p>{msg.text}</p>
+                              <span>{msg.time}</span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ))}
                 </div>
@@ -1417,7 +2091,7 @@ export default function App() {
                     type="text"
                     value={chatDraft}
                     onChange={(event) => setChatDraft(event.target.value)}
-                    placeholder={`Написать ${activeConversation.name}...`}
+                    placeholder={roleMode === "teacher" ? "Написать сообщение..." : `Написать ${activeConversation.name}...`}
                     aria-label="Текст сообщения"
                   />
                   <button type="submit" disabled={!chatDraft.trim()}>
@@ -1431,7 +2105,7 @@ export default function App() {
                 <div className="chat-empty-state">
                   <span className="chat-empty-icon"><Icon name="message" size={26} /></span>
                   <h2>Выберите диалог</h2>
-                  <p>Нажмите на воспитателя или сотрудника слева, чтобы открыть переписку и историю сообщений.</p>
+                  <p>{roleMode === "teacher" ? "Нажмите на родителя слева, чтобы открыть переписку и историю сообщений." : "Нажмите на воспитателя или сотрудника слева, чтобы открыть переписку и историю сообщений."}</p>
                 </div>
               </section>
               )}
@@ -1439,7 +2113,7 @@ export default function App() {
           </div>
         )}
 
-        {active === "Отчёты" && (
+        {roleMode === "parent" && active === "Отчёты" && (
           <div className="content section-view">
             <section className="section-header reports-header">
               <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях Сони</h1><p>Наблюдения воспитателя, прогресс и фотографии за каждый день.</p></div>
@@ -1530,7 +2204,7 @@ export default function App() {
                       <div><span className="metric-icon mint"><Icon name="food" /></span><small>Аппетит</small><strong>{reports[reportDay].appetite}</strong></div>
                       <div><span className="metric-icon lilac"><Icon name="moon" /></span><small>Дневной сон</small><strong>{reports[reportDay].sleep}</strong></div>
                       <div><span className="metric-icon yellow"><Icon name="heart" /></span><small>Настроение</small><strong>{reports[reportDay].moodLevel}</strong></div>
-                      <div><span className="metric-icon coral"><Icon name="pulse" /></span><small>Температура</small><strong>{reports[reportDay].temperature}</strong></div>
+                      <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{reports[reportDay].temperature}</strong></div>
                     </div>
 
                     <div className="report-author"><div className="avatar avatar-teacher">М</div><p><strong>Мария Сергеевна</strong><span>Воспитатель · заполнено в 17:20</span></p></div>
@@ -1549,8 +2223,17 @@ export default function App() {
         {active === "Альбомы" && (
           <div className="content section-view">
             <section className="section-header albums-header">
-              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Дни Сони в фотографиях</h1><p>Папки с фотографиями, рассортированные по дням.</p></div>
-              <span className="album-total"><Icon name="gallery" />45 фотографий в апреле</span>
+              <div>
+                <p className="eyebrow">Группа «Солнышко»</p>
+                <h1>{roleMode === "teacher" ? "Фотоальбомы группы" : "Дни Сони в фотографиях"}</h1>
+                <p>{roleMode === "teacher" ? "Папки с фотографиями группы, рассортированные по дням." : "Папки с фотографиями, рассортированные по дням."}</p>
+              </div>
+              <div className="albums-header-actions">
+                <span className="album-total"><Icon name="gallery" />{45 + (dayAlbums.length - initialDayAlbums.length) * 3} фотографий в апреле</span>
+                {roleMode === "teacher" && (
+                  <button className="month-button" onClick={addDemoAlbum}><Icon name="plus" size={16} /> Добавить фото (демо)</button>
+                )}
+              </div>
             </section>
             <div className="albums-layout">
               <section className="album-folders">
@@ -1593,7 +2276,7 @@ export default function App() {
           </div>
         )}
 
-        {active === "Просьбы" && (
+        {roleMode === "parent" && active === "Просьбы" && (
           <div className="content section-view">
             <section className="section-header">
               <div>
@@ -1602,7 +2285,7 @@ export default function App() {
                 <p>Напишите важные напоминания на день: лекарства, одежду на прогулку или кто заберёт ребёнка.</p>
               </div>
               <span className="report-complete">
-                <i /> {parentRequests.filter((item) => item.status !== "Выполнено").length} активных
+                <i /> {myParentRequests.filter((item) => item.status !== "Выполнено").length} активных
               </span>
             </section>
 
@@ -1627,6 +2310,8 @@ export default function App() {
                         when: reqWhen.trim() || "Сегодня",
                         text: reqText.trim(),
                         status: "Ожидает",
+                        childName: displayChildName,
+                        parentName: displayParentName,
                       },
                       ...current,
                     ]);
@@ -1696,11 +2381,11 @@ export default function App() {
                     <p className="overline">Журнал поручений</p>
                     <h2>Все просьбы</h2>
                   </div>
-                  <span>{parentRequests.length} {requestCountLabel(parentRequests.length)}</span>
+                  <span>{myParentRequests.length} {requestCountLabel(myParentRequests.length)}</span>
                 </div>
 
                 <div className="request-cards">
-                  {parentRequests.map((item) => (
+                  {myParentRequests.map((item) => (
                     <article className="panel request-card" key={item.id}>
                       <div className="request-card-top">
                         <div className="request-card-meta">
@@ -1740,10 +2425,389 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {roleMode === "teacher" && active === "Группа" && (
+          <div className="content section-view">
+            <section className="welcome-row teacher-welcome">
+              <div>
+                <p className="eyebrow">Группа «Солнышко» · 18 детей</p>
+                <h1>Добрый день, Мария Сергеевна!</h1>
+                <p>Вот как проходит день в группе «Солнышко» и что ждёт вашего внимания.</p>
+              </div>
+              <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
+            </section>
+
+            <section className="staff-kpi-grid">
+              <article className="panel staff-kpi">
+                <span className="metric-icon mint"><Icon name="users" /></span>
+                <p>Детей сегодня</p>
+                <strong>{12 + presentChildrenCount} из 18</strong>
+                <small>{presentChildrenCount} из 5 карточек отмечены «В группе»</small>
+              </article>
+              <article className="panel staff-kpi">
+                <span className="metric-icon coral"><Icon name="clipboard" /></span>
+                <p>Новых просьб</p>
+                <strong>{pendingRequestsCount}</strong>
+                <small>из {parentRequests.length} обращений родителей</small>
+              </article>
+              <article className="panel staff-kpi">
+                <span className="metric-icon lilac"><Icon name="document" /></span>
+                <p>Отчётов заполнено</p>
+                <strong>{filledReportsCount} из {groupChildren.length}</strong>
+                <small>за сегодня, 14 апреля</small>
+              </article>
+            </section>
+
+            <section className="panel group-panel">
+              <div className="panel-heading">
+                <div><p className="overline">Посещаемость</p><h2>Дети группы</h2></div>
+                <span className="attendance-summary">{presentChildrenCount} в группе · {groupChildren.length - presentChildrenCount} отсутствуют</span>
+              </div>
+              <div className="group-children-grid">
+                {groupChildren.map((child) => (
+                  <article className={`child-card ${child.present ? "present" : "absent"}`} key={child.name}>
+                    <div className="child-card-head">
+                      <span className={`child-avatar ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                      <div><strong>{child.name}</strong><span>{child.age} · {child.parent}</span></div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`attendance-toggle ${child.present ? "present" : "absent"}`}
+                      onClick={() => toggleChildAttendance(child.name)}
+                      aria-pressed={child.present}
+                    >
+                      <i /> {child.present ? "В группе" : "Отсутствует"}
+                    </button>
+                    <button type="button" className="child-report-btn" onClick={() => openChildReport(child.name)}>
+                      <Icon name="document" size={14} /> {childReports[child.name]?.filled ? "Отчёт заполнен" : "Заполнить отчёт"}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section className="panel teacher-requests-preview">
+              <div className="panel-heading">
+                <div><p className="overline">Входящие</p><h2>Просьбы родителей</h2></div>
+                <button type="button" className="text-link" onClick={() => switchSection("Просьбы")}>Все просьбы <Icon name="chevron" size={14} /></button>
+              </div>
+              <div className="teacher-request-mini-list">
+                {parentRequests.filter((item) => item.status !== "Выполнено").slice(0, 3).map((item) => (
+                  <button type="button" className="teacher-request-mini" key={item.id} onClick={() => switchSection("Просьбы")}>
+                    <span className="request-cat-pill">{item.category}</span>
+                    <span className="teacher-request-mini-copy"><strong>{item.childName}</strong><small>{item.text}</small></span>
+                    <span className={`request-status ${item.status === "Принято" ? "accepted" : "pending"}`}>{item.status}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {roleMode === "teacher" && active === "Просьбы" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div>
+                <p className="eyebrow">Группа «Солнышко»</p>
+                <h1>Просьбы родителей</h1>
+                <p>Все обращения родителей группы. Примите просьбу в работу или оставьте комментарий — родитель увидит изменения сразу.</p>
+              </div>
+              <span className="report-complete"><i /> {pendingRequestsCount} новых</span>
+            </section>
+
+            <div className="teacher-requests-layout">
+              <section className="request-list-panel">
+                <div className="folders-heading">
+                  <div><p className="overline">Журнал поручений</p><h2>Все просьбы</h2></div>
+                  <span>{parentRequests.length} {requestCountLabel(parentRequests.length)}</span>
+                </div>
+                <div className="request-cards">
+                  {parentRequests.map((item) => (
+                    <TeacherRequestCard key={item.id} item={item} onStatus={updateRequestStatus} onNote={updateRequestNote} />
+                  ))}
+                </div>
+              </section>
+
+              <aside className="teacher-requests-aside">
+                <article className="panel status-summary-panel">
+                  <p className="overline">Сводка</p>
+                  <h2>Статусы просьб</h2>
+                  <div className="status-summary">
+                    <div><span>Ожидают</span><strong>{parentRequests.filter((item) => item.status === "Ожидает").length}</strong></div>
+                    <div><span>В работе</span><strong>{parentRequests.filter((item) => item.status === "Принято").length}</strong></div>
+                    <div><span>Выполнено</span><strong>{parentRequests.filter((item) => item.status === "Выполнено").length}</strong></div>
+                  </div>
+                </article>
+                <article className="panel teacher-hint-card">
+                  <span className="card-icon mint"><Icon name="heart" /></span>
+                  <h3>Родитель видит ответ сразу</h3>
+                  <p>Когда вы принимаете просьбу или добавляете комментарий, это сразу появляется в кабинете родителя.</p>
+                </article>
+              </aside>
+            </div>
+          </div>
+        )}
+
+        {roleMode === "teacher" && active === "Отчёты" && (() => {
+          const selected = groupChildren.find((child) => child.name === selectedReportChild) ?? groupChildren[0];
+          const report = childReports[selected.name] ?? {
+            appetite: "Нормальный",
+            sleep: "Нормальный",
+            moodLevel: "Нормальное",
+            temperature: "36,6 °C",
+            daySummary: "",
+            filled: false,
+          };
+          return (
+            <div className="content section-view">
+              <section className="section-header reports-header">
+                <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях</h1><p>Выберите ребёнка и заполните отчёт за сегодня — он сразу появится у родителя.</p></div>
+                <span className="report-complete"><i /> Заполнено {filledReportsCount} из {groupChildren.length}</span>
+              </section>
+              <div className="reports-layout teacher-reports-layout">
+                <aside className="report-dates">
+                  <div className="report-dates-heading"><p className="overline">Сегодня, 14 апреля</p><h2>Дети группы</h2></div>
+                  {groupChildren.map((child) => {
+                    const childReport = childReports[child.name];
+                    return (
+                      <button
+                        type="button"
+                        className={`report-date-card child-report-pick ${selectedReportChild === child.name ? "selected" : ""}`}
+                        key={child.name}
+                        onClick={() => setSelectedReportChild(child.name)}
+                      >
+                        <span className={`child-avatar small ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                        <span className="report-date-copy"><small>{child.age}</small><strong>{child.name}</strong><em>{childReport?.filled ? "Отчёт заполнен" : "Не заполнен"}</em></span>
+                        <span className={`child-report-status ${childReport?.filled ? "done" : "pending"}`}>{childReport?.filled ? "✓" : "!"}</span>
+                      </button>
+                    );
+                  })}
+                </aside>
+                <section className="panel report-detail">
+                  <div className="report-detail-top">
+                    <div><p className="overline">Сегодня, 14 апреля</p><h2>{selected.name}</h2><span>{selected.age} · {selected.parent}</span></div>
+                    <span className={`report-complete ${report.filled ? "" : "muted"}`}><i />{report.filled ? "Отчёт заполнен" : "Отчёт не заполнен"}</span>
+                  </div>
+                  <div className="report-vitals-grid teacher-vitals">
+                    <div><span className="metric-icon mint"><Icon name="food" /></span><small>Аппетит</small><strong>{report.appetite}</strong></div>
+                    <div><span className="metric-icon lilac"><Icon name="moon" /></span><small>Дневной сон</small><strong>{report.sleep}</strong></div>
+                    <div><span className="metric-icon yellow"><Icon name="heart" /></span><small>Настроение</small><strong>{report.moodLevel}</strong></div>
+                    <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{report.temperature}</strong></div>
+                  </div>
+                  <ChildReportEditor key={selected.name} child={selected.name} report={report} onSave={(next) => saveChildReport(selected.name, next)} />
+                </section>
+              </div>
+            </div>
+          );
+        })()}
+
+        {roleMode === "director" && active === "Обзор садика" && (() => {
+          const groups = kindergartenGroups.map((group) => group.id === "sun" ? {
+            ...group,
+            present: 12 + presentChildrenCount,
+            reports: Math.round((filledReportsCount / groupChildren.length) * 100),
+            requests: parentRequests.filter((item) => item.status !== "Выполнено").length,
+          } : group);
+          const totalPresent = groups.reduce((sum, group) => sum + group.present, 0);
+          const reportCompletion = Math.round(groups.reduce((sum, group) => sum + group.reports * group.children, 0) / 84);
+          return (
+            <div className="content section-view">
+              <section className="welcome-row director-welcome">
+                <div>
+                  <p className="eyebrow">Детский сад №12 «Радуга» · 5 групп</p>
+                  <h1>Добрый день, Елена Викторовна!</h1>
+                  <p>Сводка по всем группам садика на сегодня.</p>
+                </div>
+                <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
+              </section>
+
+              <section className="director-kpi-grid">
+                <article className="panel staff-kpi">
+                  <span className="metric-icon mint"><Icon name="users" /></span>
+                  <p>Всего детей</p>
+                  <strong>84</strong>
+                  <small>в пяти группах садика</small>
+                </article>
+                <article className="panel staff-kpi">
+                  <span className="metric-icon blue"><Icon name="walk" /></span>
+                  <p>Сегодня в садике</p>
+                  <strong>{totalPresent} · {Math.round((totalPresent / 84) * 100)}%</strong>
+                  <small>от всей численности детей</small>
+                </article>
+                <article className="panel staff-kpi">
+                  <span className="metric-icon coral"><Icon name="clipboard" /></span>
+                  <p>Новых заявок</p>
+                  <strong>{pendingRegistrationsCount}</strong>
+                  <small>ожидают проверки директора</small>
+                </article>
+                <article className="panel staff-kpi">
+                  <span className="metric-icon lilac"><Icon name="document" /></span>
+                  <p>Заполнено отчётов</p>
+                  <strong>{reportCompletion}%</strong>
+                  <small>по всем группам за сегодня</small>
+                </article>
+              </section>
+
+              <section className="panel group-overview-panel">
+                <div className="panel-heading">
+                  <div><p className="overline">Все группы</p><h2>Группы садика</h2></div>
+                  <span className="attendance-summary">84 ребёнка · {totalPresent} сегодня</span>
+                </div>
+                <div className="group-table">
+                  <div className="group-table-head">
+                    <span>Группа</span><span>Воспитатель</span><span>Дети</span><span>Посещение</span><span>Отчёты</span><span>Просьбы</span>
+                  </div>
+                  {groups.map((group) => (
+                    <div className="group-table-row" key={group.id}>
+                      <div className="group-name-cell">
+                        <span className={`group-dot ${group.tone}`} />
+                        <div><strong>«{group.name}»</strong><small>{group.age}</small></div>
+                      </div>
+                      <div className="group-teacher-cell"><strong>{group.teacher}</strong><small>+ {group.assistant}</small></div>
+                      <div><strong>{group.children}</strong></div>
+                      <div><strong>{group.present}</strong><small>{Math.round((group.present / group.children) * 100)}%</small></div>
+                      <div><strong>{group.reports}%</strong><div className="mini-progress"><i style={{ width: `${group.reports}%` }} /></div></div>
+                      <div>{group.requests > 0 ? <span className="requests-badge">{group.requests}</span> : <span className="requests-zero">0</span>}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          );
+        })()}
+
+        {roleMode === "director" && active === "Заявки" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div>
+                <p className="eyebrow">Детский сад №12 «Радуга»</p>
+                <h1>Заявки родителей</h1>
+                <p>Проверьте данные ребёнка и подтвердите доступ к кабинету детского сада.</p>
+              </div>
+              <span className="report-complete"><i /> {pendingRegistrationsCount} на проверке</span>
+            </section>
+            <div className="registration-list">
+              {pendingRegistrations.map((registration) => (
+                <article className={`panel registration-card ${registration.status !== "На проверке" ? "decided" : ""}`} key={registration.id}>
+                  <div className="registration-card-top">
+                    <div className="registration-person">
+                      <span className="avatar avatar-parent">{getInitials(registration.parentName, "Р")}</span>
+                      <div><strong>{registration.parentName}</strong><span>родитель · {registration.received}</span></div>
+                    </div>
+                    <span className={`registration-status ${registration.status === "Подтверждено · Доступ открыт" ? "approved" : registration.status === "Отклонено" ? "rejected" : "pending"}`}>
+                      {registration.status}
+                    </span>
+                  </div>
+                  <div className="registration-child">
+                    <div><span>Ребёнок</span><strong>{registration.childName}, {registration.childAge}</strong></div>
+                    <div><span>Группа</span><strong>{registration.group}</strong></div>
+                    <div><span>Телефон</span><strong>{registration.phone} {registration.phoneVerified ? "· подтверждён по SMS ✓" : "· не подтверждён"}</strong></div>
+                  </div>
+                  {registration.note && <p className="registration-note">{registration.note}</p>}
+                  {registration.status === "На проверке" ? (
+                    <div className="registration-actions">
+                      <button type="button" className="approve-btn" onClick={() => decideRegistration(registration.id, "Подтверждено · Доступ открыт")}>
+                        ✓ Подтвердить
+                      </button>
+                      <button type="button" className="reject-btn" onClick={() => decideRegistration(registration.id, "Отклонено")}>
+                        ✕ Отклонить
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="registration-decided">Решение сохранено · родитель получит уведомление</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {roleMode === "director" && active === "Группы и персонал" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика, воспитатели, помощники и смены сотрудников.</p></div>
+              <span className="report-complete"><i /> 5 групп · 10 сотрудников</span>
+            </section>
+            <div className="staff-layout">
+              <section className="panel">
+                <div className="panel-heading"><div><p className="overline">Группы</p><h2>Группы и воспитатели</h2></div></div>
+                <div className="staff-groups-grid">
+                  {kindergartenGroups.map((group) => (
+                    <article className="staff-group-card" key={group.id}>
+                      <div className="group-name-cell">
+                        <span className={`group-dot ${group.tone}`} />
+                        <div><strong>Группа «{group.name}»</strong><small>{group.age} · {group.children} детей</small></div>
+                      </div>
+                      <div className="staff-group-people">
+                        <p><span>Воспитатель</span><strong>{group.teacher}</strong></p>
+                        <p><span>Помощник</span><strong>{group.assistant}</strong></p>
+                        <p><span>Смена</span><strong>08:00–18:00</strong></p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+              <section className="panel">
+                <div className="panel-heading"><div><p className="overline">Сотрудники</p><h2>Персонал садика</h2></div></div>
+                <div className="staff-list">
+                  {staffMembers.map((staff) => (
+                    <article className="staff-row" key={`${staff.name}-${staff.role}`}>
+                      <span className={`avatar staff-avatar ${staff.tone}`}>{staff.initials}</span>
+                      <div className="staff-row-copy"><strong>{staff.name}</strong><span>{staff.role} · {staff.group}</span><small>{staff.hours}</small></div>
+                      <span className="staff-status">{staff.status}</span>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {roleMode === "director" && active === "Объявления" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Объявления</h1><p>Опубликуйте новость для всех родителей садика или отдельной группы.</p></div>
+              <span className="report-complete"><i /> {announcements.length} опубликовано</span>
+            </section>
+            <div className="announcements-grid">
+              <section className="panel announcement-form-panel">
+                <div className="panel-heading"><div><p className="overline">Новая рассылка</p><h2>Объявление</h2></div></div>
+                <form className="announcement-form" onSubmit={publishAnnouncement}>
+                  <label><span>Заголовок</span><input type="text" value={announcementTitle} onChange={(event) => setAnnouncementTitle(event.target.value)} placeholder="Например: Родительское собрание" required /></label>
+                  <label>
+                    <span>Кому</span>
+                    <select value={announcementTarget} onChange={(event) => setAnnouncementTarget(event.target.value)}>
+                      <option value="Все группы">Все группы</option>
+                      {kindergartenGroups.map((group) => <option key={group.id} value={`Группа «${group.name}»`}>Группа «{group.name}»</option>)}
+                    </select>
+                  </label>
+                  <label><span>Текст объявления</span><textarea value={announcementText} onChange={(event) => setAnnouncementText(event.target.value)} placeholder="Что нужно сообщить родителям..." required /></label>
+                  <button type="submit" className="request-submit-btn" disabled={!announcementTitle.trim() || !announcementText.trim()}>
+                    <Icon name="megaphone" size={15} /> Опубликовать
+                  </button>
+                  {announcementNotice && <p className="announcement-notice">{announcementNotice}</p>}
+                </form>
+              </section>
+              <section className="announcement-list-panel">
+                <div className="folders-heading"><div><p className="overline">Опубликовано</p><h2>Все объявления</h2></div><span>{announcements.length}</span></div>
+                <div className="announcement-list">
+                  {announcements.map((announcement) => (
+                    <article className="panel announcement-card" key={announcement.id}>
+                      <div className="announcement-top"><span className="request-cat-pill">{announcement.target}</span><small>{announcement.date}</small></div>
+                      <h3>{announcement.title}</h3>
+                      <p>{announcement.text}</p>
+                      <span className="announcement-author">{announcement.author} · администрация</span>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
       </main>
 
-      <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[5], navItems[6]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+      <nav className="mobile-nav" style={{ gridTemplateColumns: `repeat(${mobileNavItems.length}, minmax(0, 1fr))` }}>
+        {mobileNavItems.map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 
       {lightboxPhoto && (
