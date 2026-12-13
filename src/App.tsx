@@ -860,9 +860,8 @@ export default function App() {
         </nav>
 
         <div className="sidebar-help">
-          <div className="help-art">
-            <span className="help-sun" />
-            <span className="help-hill" />
+          <div className="help-art help-art-img">
+            <img src="./help-bubbles.webp" alt="Центр помощи Kidora" />
           </div>
           <strong>Есть вопросы?</strong>
           <p>Мы всегда рядом и готовы помочь</p>
