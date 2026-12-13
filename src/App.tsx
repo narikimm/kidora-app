@@ -915,6 +915,44 @@ export default function App() {
                   <img src="./hero-play.png" alt="Книги и развивающие занятия в группе" />
                 </picture>
               </div>
+
+              <div className="diary-shop-box">
+                <div className="diary-shop-head">
+                  <div>
+                    <p className="overline">Kidora Shop</p>
+                    <h3>Товары из магазина</h3>
+                  </div>
+                  <button type="button" className="text-link" onClick={() => setActive("Магазин")}>
+                    Все товары <Icon name="chevron" size={15} />
+                  </button>
+                </div>
+                <div className="diary-shop-scroll" role="region" aria-label="Товары из магазина">
+                  {products.map((product) => (
+                    <article className="diary-shop-card" key={product.name} onClick={() => setActive("Магазин")}>
+                      <div className={`diary-shop-art product-art ${product.color}`}>
+                        <div className={product.art} />
+                      </div>
+                      <div className="diary-shop-info">
+                        <span>{product.category}</span>
+                        <strong>{product.name}</strong>
+                        <div className="diary-shop-foot">
+                          <b>{product.price}</b>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCartCount((count) => count + 1);
+                            }}
+                            aria-label={`Добавить ${product.name} в корзину`}
+                          >
+                            <Icon name="plus" size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
             </article>
 
             <div className="right-column">
