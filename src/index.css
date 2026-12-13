@@ -2602,12 +2602,19 @@ body {
   .topbar .role-switcher { display: none; }
   .mobile-role-bar { display: block; position: sticky; top: 64px; z-index: 4; padding: 8px 14px; background: rgba(247, 246, 240, .95); border-bottom: 1px solid var(--line); backdrop-filter: blur(10px); }
   .role-switcher.compact { width: 100%; gap: 3px; }
-  .role-switcher.compact button { flex: 1; justify-content: center; padding: 8px 4px; font-size: 10.5px; }
+  .role-switcher.compact button { flex: 1; justify-content: center; min-height: 34px; padding: 8px 4px; font-size: 10.5px; }
   .staff-context { display: none; }
-  .staff-kpi-grid { grid-template-columns: 1fr; gap: 10px; }
+  .staff-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .staff-kpi { padding: 12px 10px; }
+  .staff-kpi .metric-icon { width: 30px; height: 30px; margin-bottom: 8px; }
+  .staff-kpi .metric-icon svg { width: 14px; height: 14px; }
+  .staff-kpi p { font-size: 9px; line-height: 1.3; }
+  .staff-kpi strong { font-size: 15px; letter-spacing: -.4px; }
+  .staff-kpi small { display: none; }
+  .director-kpi-grid .staff-kpi small { display: block; }
   .director-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .staff-kpi { padding: 16px; }
-  .staff-kpi strong { font-size: 20px; }
+  .director-kpi-grid .staff-kpi { padding: 14px 12px; }
+  .director-kpi-grid .staff-kpi strong { font-size: 18px; }
   .group-children-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .child-card { padding: 11px; }
   .teacher-requests-aside { grid-template-columns: 1fr; }
@@ -2625,8 +2632,9 @@ body {
 @media (max-width: 430px) {
   .director-kpi-grid { grid-template-columns: 1fr 1fr; }
   .role-switcher.compact button { font-size: 9.5px; }
-  .staff-kpi strong { font-size: 19px; }
-  .staff-kpi small { font-size: 9px; }
+  .staff-kpi strong { font-size: 15px; }
+  .director-kpi-grid .staff-kpi strong { font-size: 17px; }
+  .staff-kpi small { display: none; }
   .teacher-request-mini { grid-template-columns: auto 1fr; }
   .teacher-request-mini .request-status { display: none; }
   .announcement-card { padding: 15px; }
