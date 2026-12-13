@@ -69,7 +69,7 @@ const navItems: { label: string; icon: IconName }[] = [
 
 type ParentRequestItem = {
   id: number;
-  category: "Лекарства" | "Прогулка" | "Питание" | "Кто заберёт" | "Другое";
+  category: "Лекарства" | "Прогулка" | "Кто заберёт" | "Другое";
   when: string;
   text: string;
   status: "Ожидает" | "Принято" | "Выполнено";
@@ -110,13 +110,6 @@ function requestCountLabel(count: number) {
   if (last >= 2 && last <= 4) return "записи";
   return "записей";
 }
-
-const requestTemplates = [
-  { label: "💊 Лекарства", category: "Лекарства" as const, when: "Сегодня, после обеда", text: "Положили лекарство в рюкзак, пожалуйста, не забудьте дать ребёнку." },
-  { label: "🧣 Прогулка", category: "Прогулка" as const, when: "Сегодня, на прогулку", text: "На прогулку, пожалуйста, наденьте ребёнку шапку и шарфик." },
-  { label: "🍽️ Питание", category: "Питание" as const, when: "Сегодня, обед", text: "Пожалуйста, сегодня не давайте сладкое и цитрусовые." },
-  { label: "👋 Кто заберёт", category: "Кто заберёт" as const, when: "Сегодня, 17:30", text: "Сегодня ребёнка заберёт бабушка, паспорт с собой." },
-];
 
 const weekMenu = [
   { day: "Пн", date: "14", meals: ["Каша овсяная с ягодами", "Суп куриный с лапшой", "Творожная запеканка"] },
@@ -1605,7 +1598,7 @@ export default function App() {
               <div>
                 <p className="eyebrow">{displayGroup}</p>
                 <h1>Просьбы воспитателю</h1>
-                <p>Напишите важные напоминания на день: лекарства, одежду на прогулку, питание или кто заберёт ребёнка.</p>
+                <p>Напишите важные напоминания на день: лекарства, одежду на прогулку или кто заберёт ребёнка.</p>
               </div>
               <span className="report-complete">
                 <i /> {parentRequests.filter((item) => item.status !== "Выполнено").length} активных
@@ -1619,23 +1612,6 @@ export default function App() {
                     <p className="overline">Быстрая отправка</p>
                     <h2>Новая просьба</h2>
                   </div>
-                </div>
-
-                <div className="request-templates" aria-label="Быстрые шаблоны">
-                  {requestTemplates.map((tpl) => (
-                    <button
-                      type="button"
-                      key={tpl.label}
-                      className="request-template-chip"
-                      onClick={() => {
-                        setReqCategory(tpl.category);
-                        setReqWhen(tpl.when);
-                        setReqText(tpl.text);
-                      }}
-                    >
-                      {tpl.label}
-                    </button>
-                  ))}
                 </div>
 
                 <form
@@ -1659,7 +1635,7 @@ export default function App() {
                   <label>
                     <span>Категория</span>
                     <div className="degree-pills">
-                      {(["Лекарства", "Прогулка", "Питание", "Кто заберёт", "Другое"] as const).map((cat) => (
+                      {(["Лекарства", "Прогулка", "Кто заберёт", "Другое"] as const).map((cat) => (
                         <button
                           type="button"
                           key={cat}
