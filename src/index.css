@@ -1761,6 +1761,58 @@ body {
   transform: scale(1.1);
 }
 
+/* Balanced 2x2 home grid without Diary, keeping Book illustration card */
+.dashboard-grid.home-cards-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.home-cards-grid .quick-panel,
+.home-cards-grid .menu-panel,
+.home-cards-grid .album-panel,
+.home-cards-grid .home-book-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.home-cards-grid .today-menu,
+.home-cards-grid .allergy-note,
+.home-cards-grid .photo-strip {
+  margin-top: auto;
+}
+.home-book-card {
+  padding: 0 !important;
+  overflow: hidden;
+  cursor: pointer;
+  aspect-ratio: 16 / 9;
+}
+.home-book-art,
+.home-book-art picture,
+.home-book-art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.home-book-art {
+  min-height: 220px;
+  background: linear-gradient(135deg, #fff2f6, #eef5ff);
+}
+.home-cards-grid .album-panel .photo-strip {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 140px;
+  margin-bottom: 0;
+}
+.home-book-art img {
+  object-fit: cover;
+  object-position: center 68%;
+}
+@media (max-width: 1050px) {
+  .dashboard-grid.home-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 

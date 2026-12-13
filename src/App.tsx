@@ -65,17 +65,6 @@ const navItems: { label: string; icon: IconName }[] = [
   { label: "Отчёты", icon: "document" },
 ];
 
-const timeline = [
-  { time: "08:45", title: "Пришла в детский сад", text: "Температура 36,5 °C", icon: "sun" as IconName, color: "mint" },
-  { time: "09:30", title: "Завтрак", text: "Овсяная каша с ягодами, съела почти всё", icon: "food" as IconName, color: "yellow" },
-  { time: "10:20", title: "Творческое занятие", text: "Рисовали весенний сад губкой и красками", icon: "book" as IconName, color: "lilac" },
-  { time: "11:40", title: "Утренняя прогулка", text: "Играли на площадке и наблюдали за птицами", icon: "walk" as IconName, color: "blue" },
-  { time: "12:45", title: "Обед", text: "Куриный суп и овощное пюре", icon: "food" as IconName, color: "yellow" },
-  { time: "13:20", title: "Дневной сон", text: "Спокойно уснула и хорошо отдохнула", icon: "moon" as IconName, color: "lilac" },
-  { time: "15:30", title: "Полдник и чтение", text: "Творожная запеканка и сказки в кругу", icon: "book" as IconName, color: "mint" },
-  { time: "16:40", title: "Игры и вечерняя прогулка", text: "Строили башню из кубиков, готовимся домой", icon: "heart" as IconName, color: "coral" },
-];
-
 const weekMenu = [
   { day: "Пн", date: "14", meals: ["Каша овсяная с ягодами", "Суп куриный с лапшой", "Творожная запеканка"] },
   { day: "Вт", date: "15", meals: ["Омлет с зеленью", "Борщ со сметаной", "Йогурт и банан"] },
@@ -355,7 +344,6 @@ export default function App() {
   }, [codeTimer]);
 
   const [active, setActive] = useState("Главная");
-  const [period, setPeriod] = useState<"Сегодня" | "Неделя">("Сегодня");
   const [messageOpen, setMessageOpen] = useState(false);
   const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
   const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
@@ -881,27 +869,43 @@ export default function App() {
             </article>
           </section>
 
-          <section className="dashboard-grid">
-            <article className="panel day-panel">
-              <div className="panel-heading">
-                <div><p className="overline">Дневник</p><h2>День Сони</h2></div>
-                <div className="segmented">
-                  {(["Сегодня", "Неделя"] as const).map((item) => <button key={item} className={period === item ? "selected" : ""} onClick={() => setPeriod(item)}>{item}</button>)}
-                </div>
+          <section className="dashboard-grid home-cards-grid">
+            <article className="panel quick-panel">
+              <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
+              <div className="metrics">
+                <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
+                <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
+                <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
               </div>
-              <div className="timeline">
-                {timeline.slice(0, period === "Сегодня" ? timeline.length : 5).map((item, index, list) => (
-                  <div className="timeline-item" key={item.time}>
-                    <time>{period === "Сегодня" ? item.time : ["Пн", "Вт", "Ср", "Чт", "Пт"][index]}</time>
-                    <div className={`timeline-icon ${item.color}`}><Icon name={item.icon} /></div>
-                    <div className="timeline-copy"><strong>{period === "Сегодня" ? item.title : ["Отличное настроение", "Активный день", "Много творчества", "Спортивные игры", "Итоги недели"][index]}</strong><span>{item.text}</span></div>
-                    {index === list.length - 1 && period === "Сегодня" && <span className="live-dot">Сейчас</span>}
-                  </div>
+              <div className="today-menu">
+                <span className="metric-icon coral"><Icon name="food" /></span>
+                <div><p>Меню на сегодня</p><strong>Куриный суп, овощное пюре и запеканка</strong></div>
+                <button aria-label="Посмотреть меню"><Icon name="chevron" size={16} /></button>
+              </div>
+            </article>
+
+            <article className="panel menu-panel">
+              <div className="panel-heading">
+                <div><p className="overline">Питание</p><h2>Меню на неделю</h2></div>
+                <span className="menu-week">14–18 апреля</span>
+              </div>
+              <div className="menu-days">
+                {weekMenu.map((item, index) => (
+                  <button key={item.day} className={menuDay === index ? "selected" : ""} onClick={() => setMenuDay(index)}>
+                    <span>{item.day}</span><strong>{item.date}</strong>
+                  </button>
                 ))}
               </div>
-              <button className="text-link" onClick={() => setActive("Отчёты")}>Посмотреть полный отчёт <Icon name="chevron" size={16} /></button>
+              <div className="meal-list">
+                {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
+                  <div key={meal}><span>{meal}</span><strong>{weekMenu[menuDay].meals[index]}</strong></div>
+                ))}
+              </div>
+              <p className="allergy-note">Меню составлено с учётом пищевых особенностей Сони</p>
+            </article>
 
-              <div className="day-art-banner" aria-hidden="true">
+            <article className="panel home-book-card" onClick={() => setActive("Отчёты")}>
+              <div className="home-book-art">
                 <picture>
                   <source srcSet="./hero-play.webp" type="image/webp" />
                   <img src="./hero-play.png" alt="Книги и развивающие занятия в группе" />
@@ -909,53 +913,17 @@ export default function App() {
               </div>
             </article>
 
-            <div className="right-column">
-              <article className="panel quick-panel">
-                <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
-                <div className="metrics">
-                  <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
-                  <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
-                  <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
-                </div>
-                <div className="today-menu">
-                  <span className="metric-icon coral"><Icon name="food" /></span>
-                  <div><p>Меню на сегодня</p><strong>Куриный суп, овощное пюре и запеканка</strong></div>
-                  <button aria-label="Посмотреть меню"><Icon name="chevron" size={16} /></button>
-                </div>
-              </article>
-
-              <article className="panel menu-panel">
-                <div className="panel-heading">
-                  <div><p className="overline">Питание</p><h2>Меню на неделю</h2></div>
-                  <span className="menu-week">14–18 апреля</span>
-                </div>
-                <div className="menu-days">
-                  {weekMenu.map((item, index) => (
-                    <button key={item.day} className={menuDay === index ? "selected" : ""} onClick={() => setMenuDay(index)}>
-                      <span>{item.day}</span><strong>{item.date}</strong>
-                    </button>
-                  ))}
-                </div>
-                <div className="meal-list">
-                  {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
-                    <div key={meal}><span>{meal}</span><strong>{weekMenu[menuDay].meals[index]}</strong></div>
-                  ))}
-                </div>
-                <p className="allergy-note">Меню составлено с учётом пищевых особенностей Сони</p>
-              </article>
-
-              <article className="panel album-panel">
-                <div className="album-copy">
-                  <div><p className="overline">Новый альбом</p><h2>Весенние прогулки</h2><span>8 новых фотографий</span></div>
-                  <button aria-label="Открыть альбом" onClick={() => setActive("Альбомы")}><Icon name="chevron" size={18} /></button>
-                </div>
-                <div className="photo-strip" aria-label="Предпросмотр фотографий">
-                  <div className="photo photo-1 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-walk.webp" alt="Весенняя прогулка" /><span>8</span></div>
-                  <div className="photo photo-2 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-painting.webp" alt="Рисование в группе" /></div>
-                  <div className="photo photo-3 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-storytime.webp" alt="Чтение сказок" /></div>
-                </div>
-              </article>
-            </div>
+            <article className="panel album-panel">
+              <div className="album-copy">
+                <div><p className="overline">Новый альбом</p><h2>Весенние прогулки</h2><span>8 новых фотографий</span></div>
+                <button aria-label="Открыть альбом" onClick={() => setActive("Альбомы")}><Icon name="chevron" size={18} /></button>
+              </div>
+              <div className="photo-strip" aria-label="Предпросмотр фотографий">
+                <div className="photo photo-1 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-walk.webp" alt="Весенняя прогулка" /><span>8</span></div>
+                <div className="photo photo-2 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-painting.webp" alt="Рисование в группе" /></div>
+                <div className="photo photo-3 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-storytime.webp" alt="Чтение сказок" /></div>
+              </div>
+            </article>
           </section>
         </div>}
 
