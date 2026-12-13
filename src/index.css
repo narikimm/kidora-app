@@ -1780,12 +1780,14 @@ body {
   gap: 4px;
   max-height: 190px;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: #dcd3e8 transparent;
 }
 .emoji-grid button {
-  width: 34px;
-  height: 34px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-height: 30px;
   border-radius: 10px;
   background: transparent;
   font-size: 19px;
