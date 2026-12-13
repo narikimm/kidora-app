@@ -167,6 +167,8 @@ const dayAlbums = [
     title: "Весенний сад",
     photos: 12,
     tone: "garden",
+    cover: "./photo-walk.webp",
+    gallery: ["./photo-walk.webp", "./photo-storytime.webp", "./photo-painting.webp"],
     summary: "Соня была в отличном настроении, много общалась с друзьями и с интересом участвовала в занятиях.",
     food: "Овсяная каша, куриный суп, овощное пюре",
     behavior: "Активная, внимательная, помогала другим",
@@ -178,6 +180,8 @@ const dayAlbums = [
     title: "Маленькие художники",
     photos: 8,
     tone: "art",
+    cover: "./photo-painting.webp",
+    gallery: ["./photo-painting.webp", "./photo-blocks.webp", "./photo-walk.webp"],
     summary: "День прошёл спокойно и творчески. Соня впервые попробовала рисовать губкой и смешивала новые цвета.",
     food: "Омлет, борщ со сметаной, творожная запеканка",
     behavior: "Спокойная, увлечённая, аккуратная",
@@ -189,6 +193,8 @@ const dayAlbums = [
     title: "Прогулка после дождя",
     photos: 15,
     tone: "rain",
+    cover: "./photo-blocks.webp",
+    gallery: ["./photo-blocks.webp", "./photo-walk.webp", "./photo-storytime.webp"],
     summary: "На прогулке Соня исследовала лужи, собирала веточки для поделок и играла в командные игры.",
     food: "Рисовая каша, рыбные котлеты с пюре, йогурт",
     behavior: "Любознательная, весёлая, очень подвижная",
@@ -200,6 +206,8 @@ const dayAlbums = [
     title: "Музыка и движение",
     photos: 10,
     tone: "music",
+    cover: "./photo-storytime.webp",
+    gallery: ["./photo-storytime.webp", "./photo-painting.webp", "./photo-blocks.webp"],
     summary: "Соня с удовольствием разучивала новый танец и уверенно повторяла движения за педагогом.",
     food: "Гречневая каша, овощной суп, фруктовый салат",
     behavior: "Общительная, уверенная, поддерживала друзей",
@@ -214,6 +222,7 @@ const initialReports = [
     title: "Весенний сад",
     tone: "garden",
     photos: 12,
+    gallery: ["./photo-walk.webp", "./photo-storytime.webp", "./photo-painting.webp"],
     learned: "Изучали, как из семечка появляется растение, и повторяли названия частей цветка.",
     progress: "Соня уверенно пересказала последовательность роста растения и сама выполнила аппликацию.",
     mood: "Отличное — была активной, много общалась и с удовольствием участвовала в занятиях.",
@@ -226,6 +235,7 @@ const initialReports = [
     title: "Маленькие художники",
     tone: "art",
     photos: 8,
+    gallery: ["./photo-painting.webp", "./photo-blocks.webp", "./photo-walk.webp"],
     learned: "Смешивали основные цвета и пробовали рисовать губкой, кистью и ладошками.",
     progress: "Соня самостоятельно получила зелёный и оранжевый цвета, стала увереннее объяснять свой замысел.",
     mood: "Спокойное и увлечённое — долго сохраняла внимание и бережно работала с материалами.",
@@ -238,6 +248,7 @@ const initialReports = [
     title: "Исследуем природу",
     tone: "rain",
     photos: 15,
+    gallery: ["./photo-blocks.webp", "./photo-walk.webp", "./photo-storytime.webp"],
     learned: "Наблюдали за погодой после дождя и обсуждали, откуда появляются лужи.",
     progress: "Соня задавала много уточняющих вопросов и смогла сделать простой вывод по наблюдениям.",
     mood: "Весёлое — была очень подвижной, охотно включалась в командные игры.",
@@ -365,6 +376,7 @@ export default function App() {
   const [reports, setReports] = useState(initialReports);
   const [reportDay, setReportDay] = useState(0);
   const [reportEditing, setReportEditing] = useState(false);
+  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = conversations[selectedContact];
@@ -943,12 +955,12 @@ export default function App() {
               <article className="panel album-panel">
                 <div className="album-copy">
                   <div><p className="overline">Новый альбом</p><h2>Весенние прогулки</h2><span>8 новых фотографий</span></div>
-                  <button aria-label="Открыть альбом"><Icon name="chevron" size={18} /></button>
+                  <button aria-label="Открыть альбом" onClick={() => setActive("Альбомы")}><Icon name="chevron" size={18} /></button>
                 </div>
                 <div className="photo-strip" aria-label="Предпросмотр фотографий">
-                  <div className="photo photo-1"><span>8</span></div>
-                  <div className="photo photo-2" />
-                  <div className="photo photo-3" />
+                  <div className="photo photo-1 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-walk.webp" alt="Весенняя прогулка" /><span>8</span></div>
+                  <div className="photo photo-2 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-painting.webp" alt="Рисование в группе" /></div>
+                  <div className="photo photo-3 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-storytime.webp" alt="Чтение сказок" /></div>
                 </div>
               </article>
             </div>
@@ -1234,10 +1246,10 @@ export default function App() {
                 </div>
 
                 <div className="report-photos">
-                  {[0, 1, 2].map((photo) => (
-                    <div className={`report-photo ${reports[reportDay].tone} report-image-${photo + 1}`} key={photo}>
-                      <span className="mini-person" />
-                      {photo === 2 && <button><Icon name="gallery" size={15} />Ещё {Math.max(reports[reportDay].photos - 3, 0)}</button>}
+                  {reports[reportDay].gallery.map((photoSrc, idx) => (
+                    <div className={`report-photo real-photo report-image-${idx + 1}`} key={photoSrc} onClick={() => setLightboxPhoto(photoSrc)}>
+                      <img src={photoSrc} alt={`${reports[reportDay].title} — фото ${idx + 1}`} />
+                      {idx === 2 && <button type="button" onClick={(e) => { e.stopPropagation(); setAlbumDay(reportDay); setActive("Альбомы"); }}><Icon name="gallery" size={15} />Ещё {Math.max(reports[reportDay].photos - 3, 0)}</button>}
                     </div>
                   ))}
                 </div>
@@ -1284,9 +1296,8 @@ export default function App() {
                 <div className="folder-grid">
                   {dayAlbums.map((album, index) => (
                     <button className={`folder-card ${albumDay === index ? "selected" : ""}`} key={album.date} onClick={() => setAlbumDay(index)}>
-                      <div className={`folder-cover ${album.tone}`}>
-                        <div className="scene-person" />
-                        <div className="scene-detail" />
+                      <div className="folder-cover real-photo">
+                        <img src={album.cover} alt={album.title} />
                         <span><Icon name="gallery" size={14} />{album.photos}</span>
                       </div>
                       <div className="folder-tab" />
@@ -1305,10 +1316,16 @@ export default function App() {
                   <div><p className="overline">{dayAlbums[albumDay].weekday}</p><h2>{dayAlbums[albumDay].date}</h2></div>
                   <span>{dayAlbums[albumDay].photos} фото</span>
                 </div>
-                <div className={`story-photo ${dayAlbums[albumDay].tone}`}>
-                  <div className="scene-person" />
-                  <div className="scene-detail" />
-                  <button aria-label="Открыть фотографии"><Icon name="gallery" />Смотреть все</button>
+                <div className="story-photo real-photo" onClick={() => setLightboxPhoto(dayAlbums[albumDay].cover)}>
+                  <img src={dayAlbums[albumDay].cover} alt={dayAlbums[albumDay].title} />
+                  <button type="button" aria-label="Открыть фотографию"><Icon name="gallery" />Увеличить</button>
+                </div>
+                <div className="story-gallery-strip">
+                  {dayAlbums[albumDay].gallery.map((imgSrc, i) => (
+                    <button type="button" key={imgSrc} className="story-thumb" onClick={() => setLightboxPhoto(imgSrc)}>
+                      <img src={imgSrc} alt={`${dayAlbums[albumDay].title} ${i + 1}`} />
+                    </button>
+                  ))}
                 </div>
                 <div className="teacher-story">
                   <div className="story-author"><div className="avatar avatar-teacher">М</div><div><strong>Мария Сергеевна</strong><span>Воспитатель · 17:20</span></div></div>
@@ -1328,6 +1345,15 @@ export default function App() {
       <nav className="mobile-nav">
         {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[7]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
+
+      {lightboxPhoto && (
+        <div className="modal-backdrop" onMouseDown={() => setLightboxPhoto(null)}>
+          <div className="lightbox-modal" onMouseDown={(event) => event.stopPropagation()}>
+            <button className="modal-close" onClick={() => setLightboxPhoto(null)} aria-label="Закрыть"><Icon name="close" /></button>
+            <img src={lightboxPhoto} alt="Фотография из детского сада" />
+          </div>
+        </div>
+      )}
 
       {messageOpen && (
         <div className="modal-backdrop" onMouseDown={() => setMessageOpen(false)}>
