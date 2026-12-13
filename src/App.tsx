@@ -126,12 +126,72 @@ const weekMenu = [
   { day: "Пт", date: "18", meals: ["Пшённая каша", "Тефтели с макаронами", "Фруктовый салат"] },
 ];
 
-const activities = [
-  { date: "16", month: "апр", title: "Поход в весенний парк", time: "10:30–12:00", note: "Нужны удобная обувь и панама", color: "green", icon: "walk" as IconName },
-  { date: "22", month: "апр", title: "Кукольный театр", time: "11:00–12:30", note: "Спектакль «Маленький принц»", color: "lilac", icon: "book" as IconName },
-  { date: "29", month: "апр", title: "Музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", icon: "map" as IconName },
-  { date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "yellow", icon: "heart" as IconName },
+type CalendarEventItem = {
+  isoDate: string;
+  date: string;
+  month: string;
+  title: string;
+  time: string;
+  note: string;
+  color: "green" | "lilac" | "coral";
+  categoryLabel: string;
+  icon: IconName;
+};
+
+const calendarMonths = [
+  { year: 2025, month: 1, label: "Февраль 2025", genitive: "февраля" },
+  { year: 2025, month: 2, label: "Март 2025", genitive: "марта" },
+  { year: 2025, month: 3, label: "Апрель 2025", genitive: "апреля" },
+  { year: 2025, month: 4, label: "Май 2025", genitive: "мая" },
 ];
+
+const calendarEvents: CalendarEventItem[] = [
+  { isoDate: "2025-02-14", date: "14", month: "фев", title: "День дружбы и открыток", time: "10:00–11:30", note: "Делали бумажные сердечки для родителей", color: "lilac", categoryLabel: "Культура", icon: "heart" },
+  { isoDate: "2025-02-26", date: "26", month: "фев", title: "Зимняя прогулка и кормушки", time: "10:30–12:00", note: "Развешивали кормушки для птиц в парке", color: "green", categoryLabel: "Выезды", icon: "walk" },
+  { isoDate: "2025-03-07", date: "07", month: "мар", title: "Весенний утренник", time: "10:00–11:30", note: "Праздничный концерт для мам и бабушек", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2025-03-20", date: "20", month: "мар", title: "Планетарий «Звёзды»", time: "10:15–12:30", note: "Выездная экскурсия в малый зал", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
+  { isoDate: "2025-04-16", date: "16", month: "апр", title: "Поход в весенний парк", time: "10:30–12:00", note: "Нужны удобная обувь и панама", color: "green", categoryLabel: "Выезды", icon: "walk" },
+  { isoDate: "2025-04-22", date: "22", month: "апр", title: "Кукольный театр", time: "11:00–12:30", note: "Спектакль «Маленький принц»", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2025-04-29", date: "29", month: "апр", title: "Музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
+  { isoDate: "2025-05-07", date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "coral", categoryLabel: "Экскурсии", icon: "heart" },
+];
+
+const buildMonthCells = (year: number, month: number) => {
+  const firstDay = new Date(year, month, 1);
+  const offset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
+  const cells: { day: number; isoDate: string; outside: boolean }[] = [];
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  for (let i = offset - 1; i >= 0; i--) {
+    const d = prevMonthDays - i;
+    const prevDate = new Date(year, month - 1, d);
+    cells.push({
+      day: d,
+      isoDate: `${prevDate.getFullYear()}-${pad(prevDate.getMonth() + 1)}-${pad(d)}`,
+      outside: true,
+    });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({
+      day: d,
+      isoDate: `${year}-${pad(month + 1)}-${pad(d)}`,
+      outside: false,
+    });
+  }
+  let nextDay = 1;
+  while (cells.length % 7 !== 0) {
+    const nextDate = new Date(year, month + 1, nextDay);
+    cells.push({
+      day: nextDay,
+      isoDate: `${nextDate.getFullYear()}-${pad(nextDate.getMonth() + 1)}-${pad(nextDay)}`,
+      outside: true,
+    });
+    nextDay++;
+  }
+  return cells;
+};
 
 const initialConversations = [
   {
@@ -429,6 +489,8 @@ export default function App() {
   const [reqCategory, setReqCategory] = useState<ParentRequestItem["category"]>("Лекарства");
   const [reqWhen, setReqWhen] = useState("Сегодня, после обеда");
   const [reqText, setReqText] = useState("");
+  const [calendarMonthIdx, setCalendarMonthIdx] = useState(2);
+  const [selectedCalDate, setSelectedCalDate] = useState("2025-04-16");
   const emojiCategories = [
     {
       label: "Эмоции",
@@ -1121,37 +1183,127 @@ export default function App() {
           </div>
         )}
 
-        {active === "Календарь" && (
-          <div className="content section-view">
-            <section className="section-header">
-              <div><p className="eyebrow">Апрель — май 2025</p><h1>Календарь активностей</h1><p>Все особенные события группы «Солнышко» в одном месте.</p></div>
-              <button className="month-button">Апрель 2025 <Icon name="chevron" size={16} /></button>
-            </section>
-            <div className="calendar-layout">
-              <article className="panel calendar-card">
-                <div className="calendar-weekdays">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((day) => <span key={day}>{day}</span>)}</div>
-                <div className="calendar-grid">
-                  {[31,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,1,2,3,4].map((day, index) => {
-                    const event = [16, 22, 29].includes(day) && index > 10;
-                    return <button key={`${day}-${index}`} className={`${index === 0 || index > 30 ? "outside" : ""} ${day === 14 ? "today" : ""} ${event ? "has-event" : ""}`}><span>{day}</span>{event && <i />}</button>;
-                  })}
+        {active === "Календарь" && (() => {
+          const currentMonthObj = calendarMonths[calendarMonthIdx];
+          const monthCells = buildMonthCells(currentMonthObj.year, currentMonthObj.month);
+          const pad2 = (n: number) => String(n).padStart(2, "0");
+          const monthPrefix = `${currentMonthObj.year}-${pad2(currentMonthObj.month + 1)}-`;
+          const monthEvents = calendarEvents.filter((ev) => ev.isoDate.startsWith(monthPrefix));
+          const selectedDayEvents = calendarEvents.filter((ev) => ev.isoDate === selectedCalDate);
+          const [, selM, selD] = selectedCalDate.split("-");
+          const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня"][Number(selM) - 1] || "";
+
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">{currentMonthObj.label}</p>
+                  <h1>Календарь активностей</h1>
+                  <p>Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события.</p>
                 </div>
-                <div className="calendar-legend"><span><i className="green" />Выезды</span><span><i className="lilac" />Культура</span><span><i className="coral" />Экскурсии</span></div>
-              </article>
-              <div className="activity-list">
-                <div className="activity-heading"><div><p className="overline">Ближайшее</p><h2>Специальные активности</h2></div><span>4 события</span></div>
-                {activities.map((item) => (
-                  <article className="activity-card" key={item.title}>
-                    <div className="activity-date"><strong>{item.date}</strong><span>{item.month}</span></div>
-                    <span className={`activity-icon ${item.color}`}><Icon name={item.icon} /></span>
-                    <div className="activity-copy"><h3>{item.title}</h3><p><Icon name="clock" size={14} />{item.time}</p><span>{item.note}</span></div>
-                    <button aria-label={`Открыть ${item.title}`}><Icon name="chevron" size={17} /></button>
-                  </article>
-                ))}
+                <div className="calendar-month-nav" role="group" aria-label="Переключение месяцев">
+                  <button
+                    type="button"
+                    className="month-nav-btn"
+                    disabled={calendarMonthIdx === 0}
+                    onClick={() => {
+                      const nextIdx = Math.max(0, calendarMonthIdx - 1);
+                      setCalendarMonthIdx(nextIdx);
+                      const m = calendarMonths[nextIdx];
+                      setSelectedCalDate(`${m.year}-${pad2(m.month + 1)}-01`);
+                    }}
+                    aria-label="Предыдущий месяц"
+                  >
+                    ←
+                  </button>
+                  <span className="month-button">{currentMonthObj.label}</span>
+                  <button
+                    type="button"
+                    className="month-nav-btn"
+                    disabled={calendarMonthIdx === calendarMonths.length - 1}
+                    onClick={() => {
+                      const nextIdx = Math.min(calendarMonths.length - 1, calendarMonthIdx + 1);
+                      setCalendarMonthIdx(nextIdx);
+                      const m = calendarMonths[nextIdx];
+                      setSelectedCalDate(`${m.year}-${pad2(m.month + 1)}-01`);
+                    }}
+                    aria-label="Следующий месяц"
+                  >
+                    →
+                  </button>
+                </div>
+              </section>
+              <div className="calendar-layout">
+                <article className="panel calendar-card">
+                  <div className="calendar-weekdays">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((day) => <span key={day}>{day}</span>)}</div>
+                  <div className="calendar-grid">
+                    {monthCells.map((cell) => {
+                      const dayEvent = calendarEvents.find((ev) => ev.isoDate === cell.isoDate);
+                      const isToday = cell.isoDate === "2025-04-14";
+                      const isSelected = cell.isoDate === selectedCalDate;
+                      return (
+                        <button
+                          type="button"
+                          key={cell.isoDate}
+                          onClick={() => {
+                            setSelectedCalDate(cell.isoDate);
+                            const [y, m] = cell.isoDate.split("-").map(Number);
+                            const foundIdx = calendarMonths.findIndex((cm) => cm.year === y && cm.month === m - 1);
+                            if (foundIdx !== -1) setCalendarMonthIdx(foundIdx);
+                          }}
+                          className={`${cell.outside ? "outside" : ""} ${isToday ? "today" : ""} ${isSelected ? "selected" : ""} ${dayEvent ? `has-event event-${dayEvent.color}` : ""}`}
+                        >
+                          <span>{cell.day}</span>
+                          {dayEvent && <i />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="calendar-legend"><span><i className="green" />Выезды</span><span><i className="lilac" />Культура</span><span><i className="coral" />Экскурсии</span></div>
+                </article>
+                <div className="activity-list">
+                  <div className="panel selected-day-box">
+                    <div className="activity-heading">
+                      <div>
+                        <p className="overline">Выбранная дата</p>
+                        <h2>{Number(selD)} {selMonthGen}</h2>
+                      </div>
+                      <span>{selectedDayEvents.length > 0 ? `${selectedDayEvents.length} событие` : "Свободный день"}</span>
+                    </div>
+                    {selectedDayEvents.length > 0 ? (
+                      selectedDayEvents.map((item) => (
+                        <article className="activity-card selected-day-event" key={item.title}>
+                          <span className={`activity-icon ${item.color}`}><Icon name={item.icon} /></span>
+                          <div className="activity-copy">
+                            <h3>{item.title}</h3>
+                            <p><Icon name="clock" size={14} />{item.time} · {item.categoryLabel}</p>
+                            <span>{item.note}</span>
+                          </div>
+                        </article>
+                      ))
+                    ) : (
+                      <p className="selected-day-empty">На {Number(selD)} {selMonthGen} особых мероприятий нет — обычный день по расписанию группы.</p>
+                    )}
+                  </div>
+
+                  <div className="activity-heading"><div><p className="overline">{currentMonthObj.label}</p><h2>События месяца</h2></div><span>{monthEvents.length} события</span></div>
+                  {monthEvents.map((item) => (
+                    <article
+                      className={`activity-card clickable ${selectedCalDate === item.isoDate ? "active-event" : ""}`}
+                      key={item.title}
+                      onClick={() => setSelectedCalDate(item.isoDate)}
+                    >
+                      <div className="activity-date"><strong>{item.date}</strong><span>{item.month}</span></div>
+                      <span className={`activity-icon ${item.color}`}><Icon name={item.icon} /></span>
+                      <div className="activity-copy"><h3>{item.title}</h3><p><Icon name="clock" size={14} />{item.time}</p><span>{item.note}</span></div>
+                      <button type="button" aria-label={`Открыть ${item.title}`}><Icon name="chevron" size={17} /></button>
+                    </article>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {active === "Сообщения" && (
           <div className="content section-view">

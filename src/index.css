@@ -2180,6 +2180,59 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.calendar-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.month-nav-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px solid #ece6f3;
+  color: #3a3452;
+  font-size: 16px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.month-nav-btn:disabled {
+  opacity: .38;
+  cursor: default;
+}
+.calendar-grid button.selected {
+  background: #fff2cc;
+  color: #2d2a3d;
+  border: 1.5px solid #f2c84b;
+  font-weight: 800;
+}
+.calendar-grid button.event-green i { background: #3bb98d; }
+.calendar-grid button.event-lilac i { background: #8f7ae6; }
+.calendar-grid button.event-coral i { background: #f08275; }
+.selected-day-box {
+  padding: 18px 20px;
+  margin-bottom: 6px;
+}
+.selected-day-event {
+  margin-top: 10px;
+  background: #fcfbfe;
+  border: 1px solid #efeaf6;
+  box-shadow: none;
+}
+.selected-day-empty {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #7b7692;
+}
+.activity-card.clickable {
+  cursor: pointer;
+}
+.activity-card.active-event {
+  border: 1.5px solid #e6d8fa;
+  background: #fbf9ff;
+}
 
 
 
