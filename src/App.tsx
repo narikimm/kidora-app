@@ -3124,13 +3124,26 @@ export default function App() {
 
         {roleMode === "teacher" && active === "Главная" && (
           <div className="content section-view">
-            <section className="welcome-row teacher-welcome">
-              <div>
-                <p className="eyebrow">Группа «Солнышко» · 18 детей</p>
+            <section className="hero-card role-hero teacher-hero">
+              <div className="hero-copy">
+                <div className="role-hero-top">
+                  <span className="status-pill"><i /> Группа «Солнышко» · 18 детей</span>
+                  <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
+                </div>
                 <h1>Добрый день, Мария Сергеевна!</h1>
                 <p>Вот как проходит день в группе «Солнышко» и что ждёт вашего внимания.</p>
+                <div className="role-hero-facts">
+                  <span><strong>{12 + presentChildrenCount}</strong> из 18 в группе</span>
+                  <span><strong>{pendingRequestsCount}</strong> новых просьб</span>
+                  <span><strong>{filledReportsCount}</strong> отчётов за сегодня</span>
+                </div>
               </div>
-              <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
+              <div className="hero-illustration role-hero-art">
+                <picture>
+                  <source srcSet="./teacher-desk.webp" type="image/webp" />
+                  <img src="./teacher-desk.png" alt="Рабочее место воспитателя: планшет, карандаши и детская книжка" />
+                </picture>
+              </div>
             </section>
 
             <section className="staff-kpi-grid">
@@ -3268,6 +3281,16 @@ export default function App() {
                 </section>
 
                 <aside className="teacher-requests-aside">
+                  <article className="panel role-side-art">
+                    <picture>
+                      <source srcSet="./teacher-care.webp" type="image/webp" />
+                      <img src="./teacher-care.png" alt="Детский рюкзак с термометром и звёздочками" />
+                    </picture>
+                    <div className="role-side-art-caption">
+                      <span className="overline">Забота каждый день</span>
+                      <strong>Всё, что просили родители, — в одном месте</strong>
+                    </div>
+                  </article>
                   <article className="panel status-summary-panel">
                     <p className="overline">Сводка</p>
                     <h2>{selectedChild ? "Статусы просьб ребёнка" : "Статусы просьб"}</h2>
@@ -3355,13 +3378,27 @@ export default function App() {
           const reportCompletion = Math.round(groups.reduce((sum, group) => sum + group.reports * group.children, 0) / 84);
           return (
             <div className="content section-view">
-              <section className="welcome-row director-welcome">
-                <div>
-                  <p className="eyebrow">Детский сад №12 «Радуга» · 5 групп</p>
+              <section className="hero-card role-hero director-hero">
+                <div className="hero-copy">
+                  <div className="role-hero-top">
+                    <span className="status-pill"><i /> Детский сад №12 «Радуга» · 5 групп</span>
+                    <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
+                  </div>
                   <h1>Добрый день, Елена Викторовна!</h1>
-                  <p>Сводка по всем группам садика на сегодня.</p>
+                  <p>Сводка по всем группам садика на сегодня: посещаемость, отчёты и новые заявки.</p>
+                  <div className="role-hero-facts">
+                    <span><strong>84</strong> ребёнка в 5 группах</span>
+                    <span><strong>{totalPresent}</strong> сегодня в садике</span>
+                    <span><strong>{pendingRegistrationsCount}</strong> новых заявок</span>
+                    <span><strong>{reportCompletion}%</strong> отчётов</span>
+                  </div>
                 </div>
-                <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
+                <div className="hero-illustration role-hero-art">
+                  <picture>
+                    <source srcSet="./director-building.webp" type="image/webp" />
+                    <img src="./director-building.png" alt="Пастельное здание детского сада с горкой и деревьями" />
+                  </picture>
+                </div>
               </section>
 
               <section className="director-kpi-grid">
@@ -3428,6 +3465,24 @@ export default function App() {
                 <p>Проверьте данные ребёнка и подтвердите доступ к кабинету детского сада.</p>
               </div>
               <span className="report-complete"><i /> {pendingRegistrationsCount} на проверке</span>
+            </section>
+            <section className="hero-card role-hero director-hero role-hero-compact director-apps-hero">
+              <div className="hero-copy">
+                <span className="status-pill"><i /> Проверка заявок</span>
+                <h2>Новые семьи в «Радуге»</h2>
+                <p>Проверьте данные ребёнка и подтвердите доступ к кабинету — родитель получит уведомление сразу.</p>
+                <div className="role-hero-facts">
+                  <span><strong>{pendingRegistrationsCount}</strong> на проверке</span>
+                  <span><strong>{pendingRegistrations.filter((item) => item.status === "Подтверждено · Доступ открыт").length}</strong> подтверждено</span>
+                  <span><strong>{pendingRegistrations.filter((item) => item.status === "Отклонено").length}</strong> отклонено</span>
+                </div>
+              </div>
+              <div className="hero-illustration role-hero-art">
+                <picture>
+                  <source srcSet="./director-welcome.webp" type="image/webp" />
+                  <img src="./director-welcome.png" alt="Папка с сердцем, золотой ключ и колокольчик" />
+                </picture>
+              </div>
             </section>
             <div className="registration-list">
               {pendingRegistrations.map((registration) => (
