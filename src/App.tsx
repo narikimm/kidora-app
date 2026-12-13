@@ -102,6 +102,15 @@ const initialParentRequests: ParentRequestItem[] = [
   },
 ];
 
+function requestCountLabel(count: number) {
+  const tail = count % 100;
+  if (tail >= 11 && tail <= 14) return "записей";
+  const last = count % 10;
+  if (last === 1) return "запись";
+  if (last >= 2 && last <= 4) return "записи";
+  return "записей";
+}
+
 const requestTemplates = [
   { label: "💊 Лекарства", category: "Лекарства" as const, when: "Сегодня, после обеда", text: "Положили лекарство в рюкзак, пожалуйста, не забудьте дать ребёнку." },
   { label: "🧣 Прогулка", category: "Прогулка" as const, when: "Сегодня, на прогулку", text: "На прогулку, пожалуйста, наденьте ребёнку шапку и шарфик." },
@@ -961,7 +970,7 @@ export default function App() {
           </div>
         </header>
 
-        {!["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения"].includes(active) && <div className="content">
+        {!["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
@@ -1530,7 +1539,7 @@ export default function App() {
                     <p className="overline">Журнал поручений</p>
                     <h2>Все просьбы</h2>
                   </div>
-                  <span>{parentRequests.length} записей</span>
+                  <span>{parentRequests.length} {requestCountLabel(parentRequests.length)}</span>
                 </div>
 
                 <div className="request-cards">
