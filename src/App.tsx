@@ -757,6 +757,17 @@ const monthStatsForGroup = (groupId: string, marks: AttendanceMap, year: number,
 
 const childrenOfGroup = (groupId: string) => kindergartenChildren.filter((child) => child.groupId === groupId);
 
+const childrenCountLabel = (count: number) => {
+  const tail = count % 100;
+  if (tail >= 11 && tail <= 14) return "детей";
+  const last = count % 10;
+  if (last === 1) return "ребёнок";
+  if (last >= 2 && last <= 4) return "ребёнка";
+  return "детей";
+};
+
+const absentWord = (count: number) => (count === 1 ? "отсутствует" : "отсутствуют");
+
 const groupTitle = (groupId: string) => `Группа «${kindergartenGroups.find((group) => group.id === groupId)?.name ?? "Солнышко"}»`;
 
 type ChildReport = {
@@ -3654,12 +3665,12 @@ export default function App() {
                   <button type="button" className="att-group-card" key={group.id} onClick={() => setDirectorAttendanceGroup(group.id)}>
                     <span className="att-group-top">
                       <span className={`group-dot ${group.tone}`} />
-                      <span className="att-group-name"><strong>Группа «{group.name}»</strong><small>{group.age} · {roster.length} детей</small></span>
+                      <span className="att-group-name"><strong>Группа «{group.name}»</strong><small>{group.age} · {roster.length} {childrenCountLabel(roster.length)}</small></span>
                       <Icon name="chevron" size={16} />
                     </span>
                     <span className="att-group-teacher"><span>Воспитатель</span><strong>{group.teacher}</strong></span>
                     <span className="att-group-today">
-                      <span className={`att-status-pill ${presentToday === roster.length ? "present" : "absent"}`}>
+                      <span className={`att-status-pill ${presentToday === roster.length ? "present" : presentToday === 0 ? "absent" : "partial"}`}>
                         <i /> {presentToday} из {roster.length} в садике
                       </span>
                     </span>
@@ -3698,7 +3709,7 @@ export default function App() {
                 <section className="panel">
                   <div className="panel-heading">
                     <div><p className="overline">Дети группы</p><h2>Список детей</h2></div>
-                    <span className="attendance-summary">{presentToday} в садике · {roster.length - presentToday} отсутствует</span>
+                    <span className="attendance-summary">{presentToday} в садике · {roster.length - presentToday} {absentWord(roster.length - presentToday)}</span>
                   </div>
                   <div className="roster-list">
                     {roster.map((child) => {
@@ -3879,7 +3890,7 @@ export default function App() {
         )}
       </main>
 
-      <nav className="mobile-nav" style={{ gridTemplateColumns: `repeat(${mobileNavItems.length}, minmax(0, 1fr))` }}>
+      <nav className={`mobile-nav${mobileNavItems.length >= 7 ? " dense" : ""}`} style={{ gridTemplateColumns: `repeat(${mobileNavItems.length}, minmax(0, 1fr))` }}>
         {mobileNavItems.map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 

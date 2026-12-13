@@ -2994,6 +2994,7 @@ body {
 .att-status-pill i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; }
 .att-status-pill.present { color: #2f7259; background: #e7f5ee; }
 .att-status-pill.absent { color: #c06a4f; background: #fbe9e2; }
+.att-status-pill.partial { color: #a8792a; background: #fbf0cd; }
 
 .att-children-list { display: grid; gap: 8px; margin-top: 14px; }
 .att-child-row {
@@ -3111,4 +3112,10 @@ body {
   .roster-row { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 6px; }
   .roster-stats { grid-column: 2 / 4; }
   .att-group-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .mobile-nav.dense button { font-size: 8px; gap: 2px; padding: 0 1px; }
+  .mobile-nav.dense button span { letter-spacing: -.25px; white-space: nowrap; }
+  .mobile-nav.dense button svg { width: 17px; height: 17px; }
 }
