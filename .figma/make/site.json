@@ -1,0 +1,12 @@
+{
+  "title": "Kidora — Детский сад и дневник ребёнка",
+  "description": "Connects preschools, childcare centers, and parents through daily updates, photos, messaging, attendance tracking, and schedules in one secure platform.",
+  "language": "ru",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

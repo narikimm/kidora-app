@@ -1,0 +1,784 @@
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+
+type IconName =
+  | "home"
+  | "message"
+  | "calendar"
+  | "gallery"
+  | "document"
+  | "bell"
+  | "chevron"
+  | "sun"
+  | "moon"
+  | "food"
+  | "book"
+  | "walk"
+  | "heart"
+  | "plus"
+  | "send"
+  | "close"
+  | "shop"
+  | "map"
+  | "clock"
+  | "pulse"
+  | "phone"
+  | "camera";
+
+function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  const paths: Record<IconName, ReactNode> = {
+    home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></>,
+    message: <><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 9h8M8 13h5"/></>,
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></>,
+    gallery: <><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></>,
+    document: <><path d="M6 3h9l3 3v15H6Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></>,
+    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,
+    chevron: <path d="m9 18 6-6-6-6"/>,
+    sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
+    moon: <path d="M20 15.3A9 9 0 1 1 8.7 4a7 7 0 0 0 11.3 11.3Z"/>,
+    food: <><path d="M7 3v7M4 3v4a3 3 0 0 0 6 0V3M7 10v11M16 3v18M16 3c4 2 4 7 0 9"/></>,
+    book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5Z"/><path d="M4 6.5v13"/></>,
+    walk: <><circle cx="13" cy="4" r="2"/><path d="m10 22 2-7-3-3 2-5 4 3 4 1M12 15l4 7M9 12l-4 4"/></>,
+    heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>,
+    plus: <path d="M12 5v14M5 12h14"/>,
+    send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
+    close: <path d="m18 6-12 12M6 6l12 12"/>,
+    shop: <><path d="M3 8h18l-1-4H4Z"/><path d="M5 8v13h14V8M9 21v-6h6v6"/><path d="M3 8a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></>,
+    map: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
+    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+    pulse: <><path d="M3 12h4l2-7 4 14 2-7h6"/><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l7.8-7.5a5.5 5.5 0 0 0 1-8.9Z"/></>,
+    phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>,
+    camera: <><path d="M14.5 4 16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-3Z"/><circle cx="12" cy="13" r="3.5"/></>,
+  };
+
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
+
+const navItems: { label: string; icon: IconName }[] = [
+  { label: "Главная", icon: "home" },
+  { label: "Сообщения", icon: "message" },
+  { label: "Оповещения", icon: "bell" },
+  { label: "Календарь", icon: "calendar" },
+  { label: "Здоровье", icon: "pulse" },
+  { label: "Альбомы", icon: "gallery" },
+  { label: "Отчёты", icon: "document" },
+  { label: "Магазин", icon: "shop" },
+];
+
+const timeline = [
+  { time: "08:45", title: "Пришла в детский сад", text: "Температура 36,5 °C", icon: "sun" as IconName, color: "mint" },
+  { time: "09:30", title: "Завтрак", text: "Съела почти всё", icon: "food" as IconName, color: "yellow" },
+  { time: "10:20", title: "Творческое занятие", text: "Рисовали весенний сад", icon: "book" as IconName, color: "lilac" },
+  { time: "11:40", title: "Прогулка", text: "Играем на площадке", icon: "walk" as IconName, color: "blue" },
+];
+
+const weekMenu = [
+  { day: "Пн", date: "14", meals: ["Каша овсяная с ягодами", "Суп куриный с лапшой", "Творожная запеканка"] },
+  { day: "Вт", date: "15", meals: ["Омлет с зеленью", "Борщ со сметаной", "Йогурт и банан"] },
+  { day: "Ср", date: "16", meals: ["Каша рисовая с яблоком", "Рыбные котлеты с пюре", "Сырники"] },
+  { day: "Чт", date: "17", meals: ["Гречневая каша", "Суп-пюре из овощей", "Булочка и компот"] },
+  { day: "Пт", date: "18", meals: ["Пшённая каша", "Тефтели с макаронами", "Фруктовый салат"] },
+];
+
+const activities = [
+  { date: "16", month: "апр", title: "Поход в весенний парк", time: "10:30–12:00", note: "Нужны удобная обувь и панама", color: "green", icon: "walk" as IconName },
+  { date: "22", month: "апр", title: "Кукольный театр", time: "11:00–12:30", note: "Спектакль «Маленький принц»", color: "lilac", icon: "book" as IconName },
+  { date: "29", month: "апр", title: "Музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", icon: "map" as IconName },
+  { date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "yellow", icon: "heart" as IconName },
+];
+
+const products = [
+  { name: "Комплект формы Kidora", category: "Одежда", price: "2 490 ₽", color: "sage", art: "uniform" },
+  { name: "Рюкзак «Маленький кит»", category: "Аксессуары", price: "1 890 ₽", color: "sky", art: "backpack" },
+  { name: "Набор юного художника", category: "Творчество", price: "1 250 ₽", color: "peach", art: "pencils" },
+  { name: "Карточки «Мир вокруг»", category: "Развитие", price: "690 ₽", color: "sunny", art: "cards" },
+];
+
+const healthDays = [
+  { day: "Пн", date: "14", temp: "36,5°", mood: "Отличное", sleep: "1 ч 35 мин", present: true, level: 62 },
+  { day: "Вт", date: "15", temp: "36,6°", mood: "Хорошее", sleep: "1 ч 20 мин", present: true, level: 68 },
+  { day: "Ср", date: "16", temp: "36,4°", mood: "Отличное", sleep: "1 ч 45 мин", present: true, level: 55 },
+  { day: "Чт", date: "17", temp: "36,7°", mood: "Хорошее", sleep: "1 ч 30 мин", present: true, level: 74 },
+  { day: "Пт", date: "18", temp: "—", mood: "Ожидается", sleep: "—", present: false, level: 0 },
+];
+
+const contacts = [
+  { name: "Мария Сергеевна", role: "Ответственный воспитатель", initials: "МС", tone: "blue", status: "Сейчас в группе", preview: "Соня отлично пообедала и готовится ко сну.", time: "12:18", unread: 2 },
+  { name: "Ольга Андреевна", role: "Помощник воспитателя", initials: "ОА", tone: "peach", status: "В сети", preview: "Доброе утро! Запасная одежда уже в шкафчике.", time: "09:06", unread: 0 },
+  { name: "Елена Викторовна", role: "Директор детского сада", initials: "ЕВ", tone: "sage", status: "Приём: пн–чт, 15:00–18:00", preview: "Напоминаем о родительском собрании в четверг.", time: "Вчера", unread: 0 },
+];
+
+const dayAlbums = [
+  {
+    date: "14 апреля",
+    weekday: "Понедельник",
+    title: "Весенний сад",
+    photos: 12,
+    tone: "garden",
+    summary: "Соня была в отличном настроении, много общалась с друзьями и с интересом участвовала в занятиях.",
+    food: "Овсяная каша, куриный суп, овощное пюре",
+    behavior: "Активная, внимательная, помогала другим",
+    learned: "Узнала, как из семечка появляется растение",
+  },
+  {
+    date: "11 апреля",
+    weekday: "Пятница",
+    title: "Маленькие художники",
+    photos: 8,
+    tone: "art",
+    summary: "День прошёл спокойно и творчески. Соня впервые попробовала рисовать губкой и смешивала новые цвета.",
+    food: "Омлет, борщ со сметаной, творожная запеканка",
+    behavior: "Спокойная, увлечённая, аккуратная",
+    learned: "Научилась получать зелёный цвет из синего и жёлтого",
+  },
+  {
+    date: "10 апреля",
+    weekday: "Четверг",
+    title: "Прогулка после дождя",
+    photos: 15,
+    tone: "rain",
+    summary: "На прогулке Соня исследовала лужи, собирала веточки для поделок и играла в командные игры.",
+    food: "Рисовая каша, рыбные котлеты с пюре, йогурт",
+    behavior: "Любознательная, весёлая, очень подвижная",
+    learned: "Узнала, почему после дождя появляются лужи",
+  },
+  {
+    date: "9 апреля",
+    weekday: "Среда",
+    title: "Музыка и движение",
+    photos: 10,
+    tone: "music",
+    summary: "Соня с удовольствием разучивала новый танец и уверенно повторяла движения за педагогом.",
+    food: "Гречневая каша, овощной суп, фруктовый салат",
+    behavior: "Общительная, уверенная, поддерживала друзей",
+    learned: "Запомнила движения нового весеннего танца",
+  },
+];
+
+const initialReports = [
+  {
+    date: "14 апреля",
+    weekday: "Понедельник",
+    title: "Весенний сад",
+    tone: "garden",
+    photos: 12,
+    learned: "Изучали, как из семечка появляется растение, и повторяли названия частей цветка.",
+    progress: "Соня уверенно пересказала последовательность роста растения и сама выполнила аппликацию.",
+    mood: "Отличное — была активной, много общалась и с удовольствием участвовала в занятиях.",
+    difficulties: "Потребовалась небольшая помощь, чтобы аккуратно вырезать мелкие детали.",
+    recommendation: "Дома можно вместе посадить семечко и отмечать изменения в небольшом календаре.",
+  },
+  {
+    date: "11 апреля",
+    weekday: "Пятница",
+    title: "Маленькие художники",
+    tone: "art",
+    photos: 8,
+    learned: "Смешивали основные цвета и пробовали рисовать губкой, кистью и ладошками.",
+    progress: "Соня самостоятельно получила зелёный и оранжевый цвета, стала увереннее объяснять свой замысел.",
+    mood: "Спокойное и увлечённое — долго сохраняла внимание и бережно работала с материалами.",
+    difficulties: "Сначала расстраивалась, когда краски смешались не так, как ожидала, но быстро попробовала снова.",
+    recommendation: "Поддерживать свободное рисование и просить Соню рассказывать историю своей картинки.",
+  },
+  {
+    date: "10 апреля",
+    weekday: "Четверг",
+    title: "Исследуем природу",
+    tone: "rain",
+    photos: 15,
+    learned: "Наблюдали за погодой после дождя и обсуждали, откуда появляются лужи.",
+    progress: "Соня задавала много уточняющих вопросов и смогла сделать простой вывод по наблюдениям.",
+    mood: "Весёлое — была очень подвижной, охотно включалась в командные игры.",
+    difficulties: "Было непросто дождаться своей очереди во время общего эксперимента.",
+    recommendation: "Потренировать игры с очередностью и вместе понаблюдать за облаками.",
+  },
+];
+
+const notifications = [
+  { id: 1, day: "Сегодня, 14 апреля", time: "14:20", category: "Подготовка", title: "Одежда для завтрашней прогулки", text: "Положите в шкафчик резиновые сапоги и запасные варежки. После дождя группа пойдёт исследовать весенние лужи.", tone: "yellow", icon: "walk" as IconName },
+  { id: 2, day: "Сегодня, 14 апреля", time: "10:15", category: "Встреча", title: "Родительское собрание", text: "В четверг, 17 апреля, в 18:30 состоится встреча в музыкальном зале. Обсудим майские мероприятия.", tone: "coral", icon: "calendar" as IconName },
+  { id: 3, day: "Пятница, 11 апреля", time: "16:40", category: "Мероприятие", title: "Весенний праздник", text: "Праздник группы пройдёт 18 апреля в 16:00. Для выступления понадобится светлая футболка.", tone: "lilac", icon: "sun" as IconName },
+  { id: 4, day: "Пятница, 11 апреля", time: "12:05", category: "Новый отчёт", title: "Отчёт за пятницу готов", text: "Мария Сергеевна добавила наблюдения о занятии по рисованию и 8 новых фотографий.", tone: "mint", icon: "document" as IconName },
+  { id: 5, day: "Четверг, 10 апреля", time: "17:25", category: "Фотографии", title: "Добавлены фотографии с прогулки", text: "В альбоме «Прогулка после дождя» доступно 15 новых фотографий.", tone: "blue", icon: "gallery" as IconName },
+  { id: 6, day: "Среда, 9 апреля", time: "09:10", category: "Здоровье", title: "Плановый осмотр", text: "Во вторник детей осмотрит медицинский работник. Дополнительная подготовка не требуется.", tone: "coral", icon: "pulse" as IconName },
+];
+
+export default function App() {
+  const [active, setActive] = useState("Главная");
+  const [period, setPeriod] = useState<"Сегодня" | "Неделя">("Сегодня");
+  const [messageOpen, setMessageOpen] = useState(false);
+  const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
+  const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
+  const [menuDay, setMenuDay] = useState(0);
+  const [cartCount, setCartCount] = useState(0);
+  const [healthDay, setHealthDay] = useState(0);
+  const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
+  const [albumDay, setAlbumDay] = useState(0);
+  const [childPhoto, setChildPhoto] = useState<string | null>(null);
+  const [reports, setReports] = useState(initialReports);
+  const [reportDay, setReportDay] = useState(0);
+  const [reportEditing, setReportEditing] = useState(false);
+  const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
+  const remindersRead = [1, 2].every((id) => readNotifications.includes(id));
+  const visibleNotifications = notifications.filter((item) => notificationFilter === "Все" || !readNotifications.includes(item.id));
+  const notificationDays = [...new Set(visibleNotifications.map((item) => item.day))];
+
+  const handleChildPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !file.type.startsWith("image/")) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setChildPhoto(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const saveReport = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setReports((current) => current.map((report, index) => index === reportDay ? {
+      ...report,
+      learned: String(form.get("learned")),
+      progress: String(form.get("progress")),
+      mood: String(form.get("mood")),
+      difficulties: String(form.get("difficulties")),
+      recommendation: String(form.get("recommendation")),
+    } : report));
+    setReportEditing(false);
+  };
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark"><span /><span /><span /></div>
+          <span>Kidora</span>
+        </div>
+
+        <nav className="main-nav" aria-label="Основная навигация">
+          <p className="nav-caption">Меню</p>
+          {navItems.map((item) => (
+            <button
+              className={`nav-item ${active === item.label ? "active" : ""}`}
+              key={item.label}
+              onClick={() => setActive(item.label)}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              {item.label === "Сообщения" && <b className="nav-badge">3</b>}
+              {item.label === "Оповещения" && unreadCount > 0 && <b className="nav-badge">{unreadCount}</b>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-help">
+          <div className="help-art">
+            <span className="help-sun" />
+            <span className="help-hill" />
+          </div>
+          <strong>Есть вопросы?</strong>
+          <p>Мы всегда рядом и готовы помочь</p>
+          <button>Центр помощи</button>
+        </div>
+
+        <div className="user-mini">
+          <div className="avatar avatar-parent">АК</div>
+          <div><strong>Анна Ковалева</strong><span>Родитель</span></div>
+          <button aria-label="Открыть профиль"><Icon name="chevron" size={17} /></button>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="mobile-brand">
+            <div className="brand-mark"><span /><span /><span /></div>
+            <span>Kidora</span>
+          </div>
+          <div className="child-switcher">
+            <label className="child-photo-upload" title="Добавить фото ребёнка">
+              <input type="file" accept="image/*" onChange={handleChildPhoto} aria-label="Добавить фото ребёнка" />
+              <span className="avatar avatar-child">
+                {childPhoto ? <img src={childPhoto} alt="Соня Ковалева" /> : "С"}
+                <i className="photo-edit"><Icon name="camera" size={11} /></i>
+              </span>
+            </label>
+            <div className="child-profile-copy">
+              <span className="child-label">Мой ребёнок</span>
+              <strong>Соня Ковалева</strong>
+              <small>4 года <i /> Группа «Солнышко»</small>
+            </div>
+            <button aria-label="Выбрать ребёнка"><Icon name="chevron" size={16} /></button>
+          </div>
+          <div className="top-actions">
+            <button className="icon-button" aria-label="Оповещения" onClick={() => setActive("Оповещения")}><Icon name="bell" />{unreadCount > 0 && <span />}</button>
+            <button className="write-button" onClick={() => { setMessageRecipient("Марии Сергеевне"); setMessageOpen(true); }}><Icon name="plus" size={18} />Написать воспитателю</button>
+          </div>
+        </header>
+
+        {!["Календарь", "Магазин", "Здоровье", "Сообщения", "Альбомы", "Отчёты", "Оповещения"].includes(active) && <div className="content">
+          <section className="welcome-row">
+            <div>
+              <p className="eyebrow">Понедельник, 14 апреля</p>
+              <h1>Доброе утро, Анна!</h1>
+              <p>У Сони всё хорошо — вот как проходит её день.</p>
+            </div>
+            <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
+          </section>
+
+          <section className="summary-grid">
+            <article className="hero-card">
+              <div className="hero-copy">
+                <span className="status-pill"><i /> Сейчас в саду</span>
+                <h2>Сегодня всё замечательно</h2>
+                <p>Соня в хорошем настроении, активно играет и общается с друзьями.</p>
+                <div className="teacher-line">
+                  <div className="avatar avatar-teacher">М</div>
+                  <div><span>Отчёт добавила</span><strong>Мария Сергеевна</strong></div>
+                  <small>12:05</small>
+                </div>
+              </div>
+              <div className="hero-illustration" aria-hidden="true">
+                <div className="cloud cloud-one" />
+                <div className="cloud cloud-two" />
+                <div className="rainbow"><span /><span /><span /><span /></div>
+                <div className="hill hill-back" />
+                <div className="hill hill-front" />
+                <div className="flower f-one">✦</div>
+                <div className="flower f-two">✦</div>
+              </div>
+            </article>
+
+            <article className="notice-card reminders-card">
+              <div className="notice-top">
+                <span className="card-icon coral"><Icon name="bell" /></span>
+                <span className="new-label">{remindersRead ? "Просмотрено" : "2 важных"}</span>
+              </div>
+              <p className="overline">Не забудьте</p>
+              <h3>Важные напоминания</h3>
+              <div className="reminder-list">
+                <div><time>Завтра</time><p><strong>Подготовить для прогулки</strong><span>Резиновые сапоги и запасные варежки</span></p></div>
+                <div><time>17 апр</time><p><strong>Родительское собрание</strong><span>Начало в 18:30, музыкальный зал</span></p></div>
+              </div>
+              <button onClick={() => remindersRead ? setActive("Оповещения") : setReadNotifications((current) => [...new Set([...current, 1, 2])])}>{remindersRead ? "Все оповещения" : "Отметить прочитанным"}<Icon name="chevron" size={15} /></button>
+            </article>
+          </section>
+
+          <section className="dashboard-grid">
+            <article className="panel day-panel">
+              <div className="panel-heading">
+                <div><p className="overline">Дневник</p><h2>День Сони</h2></div>
+                <div className="segmented">
+                  {(["Сегодня", "Неделя"] as const).map((item) => <button key={item} className={period === item ? "selected" : ""} onClick={() => setPeriod(item)}>{item}</button>)}
+                </div>
+              </div>
+              <div className="timeline">
+                {timeline.slice(0, period === "Сегодня" ? 4 : 3).map((item, index) => (
+                  <div className="timeline-item" key={item.time}>
+                    <time>{period === "Сегодня" ? item.time : ["Пн", "Вт", "Ср"][index]}</time>
+                    <div className={`timeline-icon ${item.color}`}><Icon name={item.icon} /></div>
+                    <div className="timeline-copy"><strong>{period === "Сегодня" ? item.title : ["Отличное настроение", "Активный день", "Много творчества"][index]}</strong><span>{item.text}</span></div>
+                    {index === 3 && period === "Сегодня" && <span className="live-dot">Сейчас</span>}
+                  </div>
+                ))}
+              </div>
+              <button className="text-link" onClick={() => setActive("Отчёты")}>Посмотреть полный отчёт <Icon name="chevron" size={16} /></button>
+            </article>
+
+            <div className="right-column">
+              <article className="panel quick-panel">
+                <div className="panel-heading"><div><p className="overline">Показатели</p><h2>Сегодня</h2></div><span className="updated">обновлено 12:05</span></div>
+                <div className="metrics">
+                  <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
+                  <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Ещё не был</strong><i><b style={{ width: "16%" }} /></i></div>
+                  <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
+                </div>
+                <div className="today-menu">
+                  <span className="metric-icon coral"><Icon name="food" /></span>
+                  <div><p>Меню на сегодня</p><strong>Куриный суп, овощное пюре и запеканка</strong></div>
+                  <button aria-label="Посмотреть меню"><Icon name="chevron" size={16} /></button>
+                </div>
+              </article>
+
+              <article className="panel menu-panel">
+                <div className="panel-heading">
+                  <div><p className="overline">Питание</p><h2>Меню на неделю</h2></div>
+                  <span className="menu-week">14–18 апреля</span>
+                </div>
+                <div className="menu-days">
+                  {weekMenu.map((item, index) => (
+                    <button key={item.day} className={menuDay === index ? "selected" : ""} onClick={() => setMenuDay(index)}>
+                      <span>{item.day}</span><strong>{item.date}</strong>
+                    </button>
+                  ))}
+                </div>
+                <div className="meal-list">
+                  {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
+                    <div key={meal}><span>{meal}</span><strong>{weekMenu[menuDay].meals[index]}</strong></div>
+                  ))}
+                </div>
+                <p className="allergy-note">Меню составлено с учётом пищевых особенностей Сони</p>
+              </article>
+
+              <article className="panel album-panel">
+                <div className="album-copy">
+                  <div><p className="overline">Новый альбом</p><h2>Весенние прогулки</h2><span>8 новых фотографий</span></div>
+                  <button aria-label="Открыть альбом"><Icon name="chevron" size={18} /></button>
+                </div>
+                <div className="photo-strip" aria-label="Предпросмотр фотографий">
+                  <div className="photo photo-1"><span>8</span></div>
+                  <div className="photo photo-2" />
+                  <div className="photo photo-3" />
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>}
+
+        {active === "Оповещения" && (
+          <div className="content section-view">
+            <section className="section-header notifications-header">
+              <div><p className="eyebrow">История публикаций</p><h1>Оповещения</h1><p>Все сообщения детского сада, напоминания и важные события по дням.</p></div>
+              {unreadCount > 0 && <button className="mark-all-button" onClick={() => setReadNotifications(notifications.map((item) => item.id))}>Отметить всё прочитанным</button>}
+            </section>
+
+            <div className="notifications-toolbar">
+              <div className="segmented">
+                {(["Все", "Непрочитанные"] as const).map((filter) => (
+                  <button key={filter} className={notificationFilter === filter ? "selected" : ""} onClick={() => setNotificationFilter(filter)}>
+                    {filter}{filter === "Непрочитанные" && unreadCount > 0 ? ` · ${unreadCount}` : ""}
+                  </button>
+                ))}
+              </div>
+              <span>{notifications.length} публикаций за апрель</span>
+            </div>
+
+            <section className="notification-history">
+              {notificationDays.map((day) => (
+                <div className="notification-day" key={day}>
+                  <div className="notification-day-label"><span>{day}</span><i /></div>
+                  <div className="notification-day-list">
+                    {visibleNotifications.filter((item) => item.day === day).map((item) => {
+                      const isRead = readNotifications.includes(item.id);
+                      return (
+                        <article className={`notification-card ${isRead ? "read" : "unread"}`} key={item.id}>
+                          <span className={`notification-icon ${item.tone}`}><Icon name={item.icon} /></span>
+                          <div className="notification-copy">
+                            <div><span>{item.category}</span><time>{item.time}</time></div>
+                            <h2>{item.title}</h2>
+                            <p>{item.text}</p>
+                          </div>
+                          <button
+                            className="notification-state"
+                            onClick={() => setReadNotifications((current) => isRead ? current.filter((id) => id !== item.id) : [...current, item.id])}
+                            aria-label={isRead ? `Отметить «${item.title}» непрочитанным` : `Отметить «${item.title}» прочитанным`}
+                          >
+                            <i />{isRead ? "Прочитано" : "Прочитать"}
+                          </button>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {visibleNotifications.length === 0 && (
+                <div className="notifications-empty">
+                  <span className="card-icon mint"><Icon name="bell" /></span>
+                  <h2>Новых оповещений нет</h2>
+                  <p>Все публикации уже прочитаны. Их можно посмотреть во вкладке «Все».</p>
+                  <button onClick={() => setNotificationFilter("Все")}>Показать историю</button>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {active === "Календарь" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">Апрель — май 2025</p><h1>Календарь активностей</h1><p>Все особенные события группы «Солнышко» в одном месте.</p></div>
+              <button className="month-button">Апрель 2025 <Icon name="chevron" size={16} /></button>
+            </section>
+            <div className="calendar-layout">
+              <article className="panel calendar-card">
+                <div className="calendar-weekdays">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((day) => <span key={day}>{day}</span>)}</div>
+                <div className="calendar-grid">
+                  {[31,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,1,2,3,4].map((day, index) => {
+                    const event = [16, 22, 29].includes(day) && index > 10;
+                    return <button key={`${day}-${index}`} className={`${index === 0 || index > 30 ? "outside" : ""} ${day === 14 ? "today" : ""} ${event ? "has-event" : ""}`}><span>{day}</span>{event && <i />}</button>;
+                  })}
+                </div>
+                <div className="calendar-legend"><span><i className="green" />Выезды</span><span><i className="lilac" />Культура</span><span><i className="coral" />Экскурсии</span></div>
+              </article>
+              <div className="activity-list">
+                <div className="activity-heading"><div><p className="overline">Ближайшее</p><h2>Специальные активности</h2></div><span>4 события</span></div>
+                {activities.map((item) => (
+                  <article className="activity-card" key={item.title}>
+                    <div className="activity-date"><strong>{item.date}</strong><span>{item.month}</span></div>
+                    <span className={`activity-icon ${item.color}`}><Icon name={item.icon} /></span>
+                    <div className="activity-copy"><h3>{item.title}</h3><p><Icon name="clock" size={14} />{item.time}</p><span>{item.note}</span></div>
+                    <button aria-label={`Открыть ${item.title}`}><Icon name="chevron" size={17} /></button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {active === "Магазин" && (
+          <div className="content section-view">
+            <section className="shop-header">
+              <div><p className="eyebrow">Kidora shop</p><h1>Всё нужное для маленьких открытий</h1><p>Проверенные товары для сада, творчества и развития.</p></div>
+              <button className="cart-button"><Icon name="shop" />Корзина {cartCount > 0 && <span>{cartCount}</span>}</button>
+            </section>
+            <div className="category-row">
+              {["Все товары", "Форма", "Рюкзаки", "Творчество", "Развитие"].map((category, index) => <button className={index === 0 ? "selected" : ""} key={category}>{category}</button>)}
+            </div>
+            <section className="products-grid">
+              {products.map((product) => (
+                <article className="product-card" key={product.name}>
+                  <div className={`product-art ${product.color}`}>
+                    <div className={product.art} />
+                    {product.art === "uniform" && <span className="product-tag">Выбор сада</span>}
+                  </div>
+                  <div className="product-info"><span>{product.category}</span><h3>{product.name}</h3><div><strong>{product.price}</strong><button onClick={() => setCartCount((count) => count + 1)} aria-label={`Добавить ${product.name} в корзину`}><Icon name="plus" size={18} /></button></div></div>
+                </article>
+              ))}
+            </section>
+            <section className="shop-note">
+              <span className="card-icon mint"><Icon name="heart" /></span>
+              <div><strong>Подобрано вместе с педагогами</strong><p>Все материалы соответствуют возрасту группы и программе вашего детского сада.</p></div>
+            </section>
+          </div>
+        )}
+
+        {active === "Здоровье" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">14–18 апреля</p><h1>Здоровье Сони</h1><p>Еженедельный отчёт о самочувствии и показателях в детском саду.</p></div>
+              <span className="health-status"><i /> Всё в норме</span>
+            </section>
+            <section className="health-summary">
+              <article><span className="metric-icon coral"><Icon name="pulse" /></span><div><p>Средняя температура</p><strong>36,6 °C</strong><small>Норма</small></div></article>
+              <article><span className="metric-icon mint"><Icon name="calendar" /></span><div><p>Посещаемость</p><strong>4 из 5 дней</strong><small>Текущая неделя</small></div></article>
+              <article><span className="metric-icon lilac"><Icon name="moon" /></span><div><p>Средний дневной сон</p><strong>1 ч 33 мин</strong><small>На 8 мин больше</small></div></article>
+              <article><span className="metric-icon yellow"><Icon name="food" /></span><div><p>Средний аппетит</p><strong>Хороший</strong><small>Съедено 84%</small></div></article>
+            </section>
+            <div className="health-layout">
+              <article className="panel health-chart-card">
+                <div className="panel-heading"><div><p className="overline">Динамика</p><h2>Температура за неделю</h2></div><span className="updated">измерения при входе</span></div>
+                <div className="temperature-chart">
+                  <div className="chart-labels"><span>37,0</span><span>36,8</span><span>36,6</span><span>36,4</span></div>
+                  <div className="chart-area">
+                    <i className="normal-band" />
+                    <svg viewBox="0 0 400 140" preserveAspectRatio="none" aria-label="График температуры">
+                      <path d="M20 96 C70 96 75 76 120 76 S180 112 220 112 S280 56 320 56" fill="none" stroke="#4b9277" strokeWidth="3" strokeLinecap="round" />
+                      {[["20","96"],["120","76"],["220","112"],["320","56"]].map(([cx,cy]) => <circle key={cx} cx={cx} cy={cy} r="5" fill="#fff" stroke="#4b9277" strokeWidth="3" />)}
+                    </svg>
+                    <div className="chart-days">{healthDays.map((item) => <span key={item.day}>{item.day}</span>)}</div>
+                  </div>
+                </div>
+              </article>
+              <article className="panel weekly-wellbeing">
+                <div className="panel-heading"><div><p className="overline">Наблюдения</p><h2>Самочувствие</h2></div></div>
+                <div className="wellbeing-list">
+                  {healthDays.map((item, index) => (
+                    <button key={item.day} className={healthDay === index ? "selected" : ""} onClick={() => setHealthDay(index)}>
+                      <span>{item.day}<small>{item.date}</small></span><i style={{ "--level": `${item.level}%` } as React.CSSProperties} /><strong>{item.mood}</strong>
+                    </button>
+                  ))}
+                </div>
+              </article>
+            </div>
+            <article className="panel daily-health-report">
+              <div className="daily-health-heading">
+                <div><p className="overline">{healthDays[healthDay].day}, {healthDays[healthDay].date} апреля</p><h2>Отчёт за день</h2></div>
+                <span className={healthDays[healthDay].present ? "present" : "pending"}>{healthDays[healthDay].present ? "Была в саду" : "День ещё не наступил"}</span>
+              </div>
+              <div className="health-detail-grid">
+                <div><span>Температура</span><strong>{healthDays[healthDay].temp}</strong><small>При приёме</small></div>
+                <div><span>Настроение</span><strong>{healthDays[healthDay].mood}</strong><small>Наблюдение воспитателя</small></div>
+                <div><span>Дневной сон</span><strong>{healthDays[healthDay].sleep}</strong><small>Тихий час</small></div>
+                <div><span>Активность</span><strong>{healthDays[healthDay].present ? "Высокая" : "—"}</strong><small>В течение дня</small></div>
+              </div>
+              {healthDays[healthDay].present && <div className="teacher-health-note"><div className="avatar avatar-teacher">М</div><p><strong>Комментарий Марии Сергеевны</strong><span>Соня чувствовала себя хорошо, была активной и с удовольствием участвовала во всех занятиях.</span></p></div>}
+            </article>
+          </div>
+        )}
+
+        {active === "Сообщения" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Сообщения</h1><p>Связь с командой детского сада без передачи личных номеров.</p></div>
+              <button className="month-button"><Icon name="plus" size={16} /> Новое сообщение</button>
+            </section>
+            <div className="messages-layout">
+              <section className="contacts-panel">
+                <div className="contacts-title"><p className="overline">Официальные контакты</p><h2>Команда группы</h2><span>Только сотрудники учреждения</span></div>
+                {contacts.map((contact, index) => (
+                  <button className={`contact-card ${index === 0 ? "selected" : ""}`} key={contact.name} onClick={() => { setMessageRecipient(contact.name); setMessageOpen(true); }}>
+                    <div className={`contact-avatar ${contact.tone}`}>{contact.initials}<i /></div>
+                    <div className="contact-main"><div><strong>{contact.name}</strong><span>{contact.time}</span></div><p>{contact.role}</p><small>{contact.preview}</small></div>
+                    {contact.unread > 0 && <b>{contact.unread}</b>}
+                  </button>
+                ))}
+              </section>
+              <aside className="contact-profile panel">
+                <div className="contact-avatar blue large">МС<i /></div>
+                <h2>Мария Сергеевна</h2>
+                <p>Ответственный воспитатель</p>
+                <span className="online-label">Сейчас в группе</span>
+                <div className="contact-actions">
+                  <button onClick={() => { setMessageRecipient("Марии Сергеевне"); setMessageOpen(true); }}><Icon name="message" />Написать</button>
+                  <button><Icon name="phone" />Позвонить</button>
+                </div>
+                <div className="contact-hours"><p className="overline">На связи</p><strong>Пн–Пт, 08:00–18:00</strong><span>Обычно отвечает в течение 15 минут</span></div>
+                <div className="privacy-note"><Icon name="heart" size={16} /><span>Звонки проходят через Kidora. Личный номер сотрудника скрыт.</span></div>
+              </aside>
+            </div>
+          </div>
+        )}
+
+        {active === "Отчёты" && (
+          <div className="content section-view">
+            <section className="section-header reports-header">
+              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях Сони</h1><p>Наблюдения воспитателя, прогресс и фотографии за каждый день.</p></div>
+              <span className="report-complete"><i /> Все отчёты заполнены</span>
+            </section>
+            <div className="reports-layout">
+              <aside className="report-dates">
+                <div className="report-dates-heading"><p className="overline">Апрель 2025</p><h2>Дни посещения</h2></div>
+                {reports.map((report, index) => (
+                  <button
+                    className={`report-date-card ${reportDay === index ? "selected" : ""}`}
+                    key={report.date}
+                    onClick={() => { setReportDay(index); setReportEditing(false); }}
+                  >
+                    <span className={`report-date-art ${report.tone}`}><span className="mini-person" /></span>
+                    <span className="report-date-copy"><small>{report.weekday}</small><strong>{report.date}</strong><em>{report.title}</em></span>
+                    <span className="report-photo-count"><Icon name="gallery" size={13} />{report.photos}</span>
+                  </button>
+                ))}
+                <div className="teacher-access-note">
+                  <span className="card-icon mint"><Icon name="document" /></span>
+                  <p><strong>Заполняет воспитатель</strong><span>Отчёт можно дополнить и отредактировать после завершения дня.</span></p>
+                </div>
+              </aside>
+
+              <section className="panel report-detail">
+                <div className="report-detail-top">
+                  <div><p className="overline">{reports[reportDay].weekday}</p><h2>{reports[reportDay].date}</h2><span>{reports[reportDay].title}</span></div>
+                  {!reportEditing && <button className="edit-report-button" onClick={() => setReportEditing(true)}><Icon name="document" size={16} />Редактировать отчёт</button>}
+                </div>
+
+                <div className="report-photos">
+                  {[0, 1, 2].map((photo) => (
+                    <div className={`report-photo ${reports[reportDay].tone} report-image-${photo + 1}`} key={photo}>
+                      <span className="mini-person" />
+                      {photo === 2 && <button><Icon name="gallery" size={15} />Ещё {Math.max(reports[reportDay].photos - 3, 0)}</button>}
+                    </div>
+                  ))}
+                </div>
+
+                {reportEditing ? (
+                  <form className="report-form" onSubmit={saveReport}>
+                    <div className="report-form-heading"><div className="avatar avatar-teacher">М</div><p><strong>Заполнение отчёта</strong><span>Мария Сергеевна · воспитатель</span></p></div>
+                    <label><span>Что было изучено</span><textarea name="learned" defaultValue={reports[reportDay].learned} required /></label>
+                    <label><span>Прогресс ребёнка</span><textarea name="progress" defaultValue={reports[reportDay].progress} required /></label>
+                    <label><span>Настроение</span><textarea name="mood" defaultValue={reports[reportDay].mood} required /></label>
+                    <label><span>Сложности</span><textarea name="difficulties" defaultValue={reports[reportDay].difficulties} required /></label>
+                    <label><span>Рекомендации родителям</span><textarea name="recommendation" defaultValue={reports[reportDay].recommendation} required /></label>
+                    <div className="report-form-actions">
+                      <button type="button" onClick={() => setReportEditing(false)}>Отменить</button>
+                      <button type="submit">Сохранить отчёт</button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="report-author"><div className="avatar avatar-teacher">М</div><p><strong>Мария Сергеевна</strong><span>Воспитатель · заполнено в 17:20</span></p></div>
+                    <div className="report-observations">
+                      <article><span className="fact-icon lilac"><Icon name="book" /></span><div><small>Что было изучено</small><p>{reports[reportDay].learned}</p></div></article>
+                      <article><span className="fact-icon mint"><Icon name="walk" /></span><div><small>Прогресс ребёнка</small><p>{reports[reportDay].progress}</p></div></article>
+                      <article><span className="fact-icon yellow"><Icon name="sun" /></span><div><small>Настроение</small><p>{reports[reportDay].mood}</p></div></article>
+                      <article><span className="fact-icon coral"><Icon name="heart" /></span><div><small>Сложности</small><p>{reports[reportDay].difficulties}</p></div></article>
+                      <article className="recommendation"><span className="fact-icon blue"><Icon name="message" /></span><div><small>Рекомендации родителям</small><p>{reports[reportDay].recommendation}</p></div></article>
+                    </div>
+                  </>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
+
+        {active === "Альбомы" && (
+          <div className="content section-view">
+            <section className="section-header albums-header">
+              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Дни Сони в фотографиях</h1><p>Фото распределены по дням и дополнены заметками воспитателя.</p></div>
+              <span className="album-total"><Icon name="gallery" />45 фотографий в апреле</span>
+            </section>
+            <div className="albums-layout">
+              <section className="album-folders">
+                <div className="folders-heading"><div><p className="overline">Апрель 2025</p><h2>Папки по дням</h2></div><span>{dayAlbums.length} дня</span></div>
+                <div className="folder-grid">
+                  {dayAlbums.map((album, index) => (
+                    <button className={`folder-card ${albumDay === index ? "selected" : ""}`} key={album.date} onClick={() => setAlbumDay(index)}>
+                      <div className={`folder-cover ${album.tone}`}>
+                        <div className="scene-person" />
+                        <div className="scene-detail" />
+                        <span><Icon name="gallery" size={14} />{album.photos}</span>
+                      </div>
+                      <div className="folder-tab" />
+                      <div className="folder-info">
+                        <p>{album.weekday}, {album.date}</p>
+                        <h3>{album.title}</h3>
+                        <span>{album.summary}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <aside className="day-story panel">
+                <div className="story-top">
+                  <div><p className="overline">{dayAlbums[albumDay].weekday}</p><h2>{dayAlbums[albumDay].date}</h2></div>
+                  <span>{dayAlbums[albumDay].photos} фото</span>
+                </div>
+                <div className={`story-photo ${dayAlbums[albumDay].tone}`}>
+                  <div className="scene-person" />
+                  <div className="scene-detail" />
+                  <button aria-label="Открыть фотографии"><Icon name="gallery" />Смотреть все</button>
+                </div>
+                <div className="teacher-story">
+                  <div className="story-author"><div className="avatar avatar-teacher">М</div><div><strong>Мария Сергеевна</strong><span>Воспитатель · 17:20</span></div></div>
+                  <p>{dayAlbums[albumDay].summary}</p>
+                </div>
+                <div className="story-facts">
+                  <div><span className="fact-icon yellow"><Icon name="food" /></span><p><small>Что ела</small><strong>{dayAlbums[albumDay].food}</strong></p></div>
+                  <div><span className="fact-icon mint"><Icon name="heart" /></span><p><small>Как себя вела</small><strong>{dayAlbums[albumDay].behavior}</strong></p></div>
+                  <div><span className="fact-icon lilac"><Icon name="book" /></span><p><small>Что нового узнала</small><strong>{dayAlbums[albumDay].learned}</strong></p></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <nav className="mobile-nav">
+        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[7]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+      </nav>
+
+      {messageOpen && (
+        <div className="modal-backdrop" onMouseDown={() => setMessageOpen(false)}>
+          <div className="message-modal" onMouseDown={(event) => event.stopPropagation()}>
+            <button className="modal-close" onClick={() => setMessageOpen(false)} aria-label="Закрыть"><Icon name="close" /></button>
+            <span className="card-icon mint"><Icon name="message" /></span>
+            <p className="overline">Новое сообщение</p>
+            <h2>{messageRecipient}</h2>
+            <p className="modal-hint">Официальный контакт детского сада</p>
+            <textarea autoFocus placeholder="Напишите сообщение..." />
+            <button className="send-button" onClick={() => setMessageOpen(false)}>Отправить <Icon name="send" size={18} /></button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
