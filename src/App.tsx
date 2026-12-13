@@ -23,7 +23,8 @@ type IconName =
   | "pulse"
   | "phone"
   | "camera"
-  | "check";
+  | "check"
+  | "clipboard";
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -50,6 +51,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>,
     camera: <><path d="M14.5 4 16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-3Z"/><circle cx="12" cy="13" r="3.5"/></>,
     check: <path d="m20 6-11 11-5-5"/>,
+    clipboard: <><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></>,
   };
 
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
@@ -62,6 +64,49 @@ const navItems: { label: string; icon: IconName }[] = [
   { label: "Календарь", icon: "calendar" },
   { label: "Альбомы", icon: "gallery" },
   { label: "Отчёты", icon: "document" },
+  { label: "Просьбы", icon: "clipboard" },
+];
+
+type ParentRequestItem = {
+  id: number;
+  category: "Лекарства" | "Прогулка" | "Питание" | "Кто заберёт" | "Другое";
+  when: string;
+  text: string;
+  status: "Ожидает" | "Принято" | "Выполнено";
+  staffNote?: string;
+};
+
+const initialParentRequests: ParentRequestItem[] = [
+  {
+    id: 1,
+    category: "Лекарства",
+    when: "Сегодня, после обеда",
+    text: "Положили сироп от кашля в верхний карман рюкзака, пожалуйста, не забудьте дать 1 мерную ложку после обеда.",
+    status: "Принято",
+    staffNote: "Мария Сергеевна: записала в журнал, обязательно дам в 13:00.",
+  },
+  {
+    id: 2,
+    category: "Прогулка",
+    when: "Сегодня, 10:30",
+    text: "На прогулку, пожалуйста, наденьте Соне шапку и шарфик — сегодня прохладный ветер.",
+    status: "Выполнено",
+    staffNote: "Ольга Андреевна: шапку и шарф надели, всё в порядке.",
+  },
+  {
+    id: 3,
+    category: "Кто заберёт",
+    when: "Завтра, 17:15",
+    text: "Завтра Соню заберёт бабушка (Елена Петровна), предупредим на проходной.",
+    status: "Ожидает",
+  },
+];
+
+const requestTemplates = [
+  { label: "💊 Лекарства", category: "Лекарства" as const, when: "Сегодня, после обеда", text: "Положили лекарство в рюкзак, пожалуйста, не забудьте дать ребёнку." },
+  { label: "🧣 Прогулка", category: "Прогулка" as const, when: "Сегодня, на прогулку", text: "На прогулку, пожалуйста, наденьте ребёнку шапку и шарфик." },
+  { label: "🍽️ Питание", category: "Питание" as const, when: "Сегодня, обед", text: "Пожалуйста, сегодня не давайте сладкое и цитрусовые." },
+  { label: "👋 Кто заберёт", category: "Кто заберёт" as const, when: "Сегодня, 17:30", text: "Сегодня ребёнка заберёт бабушка, паспорт с собой." },
 ];
 
 const weekMenu = [
@@ -371,6 +416,10 @@ export default function App() {
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiCategory, setEmojiCategory] = useState(0);
+  const [parentRequests, setParentRequests] = useState<ParentRequestItem[]>(initialParentRequests);
+  const [reqCategory, setReqCategory] = useState<ParentRequestItem["category"]>("Лекарства");
+  const [reqWhen, setReqWhen] = useState("Сегодня, после обеда");
+  const [reqText, setReqText] = useState("");
   const emojiCategories = [
     {
       label: "Эмоции",
@@ -1375,10 +1424,160 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {active === "Просьбы" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div>
+                <p className="eyebrow">{displayGroup}</p>
+                <h1>Просьбы воспитателю</h1>
+                <p>Напишите важные напоминания на день: лекарства, одежду на прогулку, питание или кто заберёт ребёнка.</p>
+              </div>
+              <span className="report-complete">
+                <i /> {parentRequests.filter((item) => item.status !== "Выполнено").length} активных
+              </span>
+            </section>
+
+            <div className="requests-layout">
+              <section className="panel request-form-panel">
+                <div className="panel-heading">
+                  <div>
+                    <p className="overline">Быстрая отправка</p>
+                    <h2>Новая просьба</h2>
+                  </div>
+                </div>
+
+                <div className="request-templates" aria-label="Быстрые шаблоны">
+                  {requestTemplates.map((tpl) => (
+                    <button
+                      type="button"
+                      key={tpl.label}
+                      className="request-template-chip"
+                      onClick={() => {
+                        setReqCategory(tpl.category);
+                        setReqWhen(tpl.when);
+                        setReqText(tpl.text);
+                      }}
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+
+                <form
+                  className="request-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!reqText.trim()) return;
+                    setParentRequests((current) => [
+                      {
+                        id: Date.now(),
+                        category: reqCategory,
+                        when: reqWhen.trim() || "Сегодня",
+                        text: reqText.trim(),
+                        status: "Ожидает",
+                      },
+                      ...current,
+                    ]);
+                    setReqText("");
+                  }}
+                >
+                  <label>
+                    <span>Категория</span>
+                    <div className="degree-pills">
+                      {(["Лекарства", "Прогулка", "Питание", "Кто заберёт", "Другое"] as const).map((cat) => (
+                        <button
+                          type="button"
+                          key={cat}
+                          className={reqCategory === cat ? "selected" : ""}
+                          onClick={() => setReqCategory(cat)}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </label>
+
+                  <label>
+                    <span>Когда это нужно</span>
+                    <input
+                      type="text"
+                      value={reqWhen}
+                      onChange={(event) => setReqWhen(event.target.value)}
+                      placeholder="Например: Сегодня, после обеда"
+                    />
+                  </label>
+
+                  <label>
+                    <span>Текст просьбы</span>
+                    <textarea
+                      value={reqText}
+                      onChange={(event) => setReqText(event.target.value)}
+                      placeholder="Например: положили капли в рюкзак, дайте, пожалуйста, после обеда..."
+                      required
+                    />
+                  </label>
+
+                  <button type="submit" className="request-submit-btn" disabled={!reqText.trim()}>
+                    <Icon name="send" size={15} /> Отправить просьбу
+                  </button>
+                </form>
+              </section>
+
+              <section className="request-list-panel">
+                <div className="folders-heading">
+                  <div>
+                    <p className="overline">Журнал поручений</p>
+                    <h2>Все просьбы</h2>
+                  </div>
+                  <span>{parentRequests.length} записей</span>
+                </div>
+
+                <div className="request-cards">
+                  {parentRequests.map((item) => (
+                    <article className="panel request-card" key={item.id}>
+                      <div className="request-card-top">
+                        <div className="request-card-meta">
+                          <span className="request-cat-pill">{item.category}</span>
+                          <small>{item.when}</small>
+                        </div>
+                        <span className={`request-status ${item.status === "Выполнено" ? "done" : item.status === "Принято" ? "accepted" : "pending"}`}>
+                          {item.status}
+                        </span>
+                      </div>
+                      <p className="request-card-text">{item.text}</p>
+                      {item.staffNote && (
+                        <p className="request-staff-note">{item.staffNote}</p>
+                      )}
+                      <div className="request-card-actions">
+                        {item.status !== "Выполнено" && (
+                          <button
+                            type="button"
+                            className="request-action-btn"
+                            onClick={() => setParentRequests((current) => current.map((r) => r.id === item.id ? { ...r, status: "Выполнено" } : r))}
+                          >
+                            <Icon name="check" size={14} /> Отметить выполненным
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="request-delete-btn"
+                          onClick={() => setParentRequests((current) => current.filter((r) => r.id !== item.id))}
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
       </main>
 
       <nav className="mobile-nav">
-        {[navItems[0], navItems[1], navItems[3], navItems[4], navItems[5]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+        {[navItems[0], navItems[1], navItems[4], navItems[5], navItems[6]].map((item) => <button key={item.label} className={active === item.label ? "active" : ""} onClick={() => switchSection(item.label)}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </nav>
 
       {lightboxPhoto && (
