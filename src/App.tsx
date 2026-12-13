@@ -93,11 +93,13 @@ const teacherNav: NavItem[] = [
 ];
 
 const directorNav: NavItem[] = [
-  { label: "Обзор садика", icon: "home" },
+  { label: "Главная", icon: "home" },
   { label: "Заявки", icon: "clipboard" },
   { label: "Группы и персонал", icon: "users" },
   { label: "Объявления", icon: "megaphone" },
   { label: "Календарь", icon: "calendar" },
+  { label: "Сообщения", icon: "message" },
+  { label: "Меню", icon: "food" },
 ];
 
 type ParentRequestItem = {
@@ -281,7 +283,29 @@ const buildMonthCells = (year: number, month: number) => {
   return cells;
 };
 
-const initialConversations = [
+type ChatMessage = {
+  id: number;
+  day: string;
+  sender: "teacher" | "parent" | "director";
+  time: string;
+  text: string;
+};
+
+type Conversation = {
+  name: string;
+  role: string;
+  initials: string;
+  tone: string;
+  status: string;
+  hours: string;
+  replyHint: string;
+  preview: string;
+  time: string;
+  unread: number;
+  messages: ChatMessage[];
+};
+
+const initialConversations: Conversation[] = [
   {
     name: "Мария Сергеевна",
     role: "Ответственный воспитатель",
@@ -338,7 +362,7 @@ const initialConversations = [
   },
 ];
 
-const initialTeacherConversations = [
+const initialTeacherConversations: Conversation[] = [
   {
     name: "Анна Ковалева",
     role: "Мама Сони · группа «Солнышко»",
@@ -387,6 +411,78 @@ const initialTeacherConversations = [
     messages: [
       { id: 1, day: "Вчера, 13 апреля", sender: "parent" as const, time: "16:20", text: "Мария Сергеевна, Алиса вчера была в восторге от рисования! Спасибо большое." },
       { id: 2, day: "Вчера, 13 апреля", sender: "teacher" as const, time: "16:35", text: "Очень рада! Алиса сама придумала сюжет и очень старалась. Фотографии уже в альбоме группы." },
+    ],
+  },
+];
+
+const initialDirectorConversations: Conversation[] = [
+  {
+    name: "Мария Сергеевна",
+    role: "Воспитатель · группа «Солнышко»",
+    initials: "МС",
+    tone: "blue",
+    status: "Сейчас в группе",
+    hours: "Пн–Пт, 08:00–18:00",
+    replyHint: "Отвечает в течение 15 минут",
+    preview: "Подготовила список детей к медосмотру во вторник.",
+    time: "12:34",
+    unread: 1,
+    messages: [
+      { id: 1, day: "Сегодня, 14 апреля", sender: "director" as const, time: "09:05", text: "Мария Сергеевна, добрый день! Напомните, пожалуйста, сколько детей группы идут на медосмотр во вторник." },
+      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:22", text: "Доброе утро, Елена Викторовна! Все 18 детей, родители предупреждены заранее." },
+      { id: 3, day: "Сегодня, 14 апреля", sender: "director" as const, time: "09:30", text: "Спасибо. Передайте, пожалуйста, списки медсестре до среды." },
+      { id: 4, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "12:34", text: "Подготовила список детей к медосмотру во вторник, занесу Светлане Юрьевне после обеда." },
+    ],
+  },
+  {
+    name: "Ольга Андреевна",
+    role: "Помощник воспитателя · «Солнышко»",
+    initials: "ОА",
+    tone: "peach",
+    status: "В сети",
+    hours: "Пн–Пт, 08:00–17:30",
+    replyHint: "Отвечает в течение 20 минут",
+    preview: "Заказала салфетки и мыло на следующую неделю.",
+    time: "11:12",
+    unread: 0,
+    messages: [
+      { id: 1, day: "Сегодня, 14 апреля", sender: "director" as const, time: "10:40", text: "Ольга Андреевна, проверьте, пожалуйста, остатки хозяйственных товаров в группе на неделю." },
+      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "11:12", text: "Проверила: салфетки и мыло заканчиваются. Заказала салфетки и мыло на следующую неделю у завхоза." },
+    ],
+  },
+  {
+    name: "Анна Ковалева",
+    role: "Мама Сони · группа «Солнышко»",
+    initials: "АК",
+    tone: "sage",
+    status: "В сети",
+    hours: "Пн–Пт, 08:00–18:00",
+    replyHint: "Обычно отвечает в течение 10 минут",
+    preview: "Спасибо, будем в четверг в 18:30.",
+    time: "Вчера",
+    unread: 2,
+    messages: [
+      { id: 1, day: "Вчера, 13 апреля", sender: "director" as const, time: "14:20", text: "Анна, добрый день! В четверг, 17 апреля, в 18:30 приглашаем вас на общее родительское собрание в музыкальный зал." },
+      { id: 2, day: "Вчера, 13 апреля", sender: "parent" as const, time: "15:02", text: "Спасибо, будем в четверг в 18:30. Подскажите, можно ли прийти с младшим ребёнком?" },
+      { id: 3, day: "Вчера, 13 апреля", sender: "parent" as const, time: "15:04", text: "И ещё вопрос: собрание будет в музыкальном зале или в группе?" },
+      { id: 4, day: "Вчера, 13 апреля", sender: "director" as const, time: "15:18", text: "Конечно, можно с младшим — поставим для вас дополнительное место. Собрание в музыкальном зале, вход со двора." },
+    ],
+  },
+  {
+    name: "Дмитрий Орлов",
+    role: "Папа Миши · группа «Солнышко»",
+    initials: "ДО",
+    tone: "blue",
+    status: "Был(а) 15 минут назад",
+    hours: "Пн–Пт, 08:00–19:00",
+    replyHint: "Обычно отвечает в течение 20 минут",
+    preview: "Понял, принесём справку до пятницы.",
+    time: "Вчера",
+    unread: 0,
+    messages: [
+      { id: 1, day: "Вчера, 13 апреля", sender: "parent" as const, time: "17:10", text: "Елена Викторовна, здравствуйте! После болезни Мише нужна справка для допуска в группу?" },
+      { id: 2, day: "Вчера, 13 апреля", sender: "director" as const, time: "17:26", text: "Добрый день! Да, справка от педиатра нужна. Принесите её, пожалуйста, нам на вахту до пятницы, и Миша сможет вернуться в группу." },
+      { id: 3, day: "Вчера, 13 апреля", sender: "parent" as const, time: "17:40", text: "Понял, принесём справку до пятницы. Спасибо!" },
     ],
   },
 ];
@@ -656,29 +752,6 @@ const kindergartenGroups: KindergartenGroup[] = [
   { id: "zvezda", name: "Звёздочки", teacher: "Наталья Игоревна", assistant: "Мария Алексеевна", age: "5–6 лет", children: 18, present: 17, reports: 89, requests: 1, tone: "blue" },
   { id: "kapelka", name: "Капелька", teacher: "Татьяна Петровна", assistant: "Оксана Юрьевна", age: "2–3 года", children: 14, present: 13, reports: 93, requests: 0, tone: "mint" },
   { id: "raduga", name: "Радуга", teacher: "Ирина Васильевна", assistant: "Светлана Николаевна", age: "6–7 лет", children: 17, present: 16, reports: 100, requests: 3, tone: "coral" },
-];
-
-type StaffMember = {
-  name: string;
-  initials: string;
-  role: string;
-  group: string;
-  status: string;
-  hours: string;
-  tone: string;
-};
-
-const staffMembers: StaffMember[] = [
-  { name: "Елена Викторовна", initials: "ЕВ", role: "Директор садика", group: "Весь садик · 5 групп", status: "На месте", hours: "Пн–Чт 09:00–18:00 · Пт 09:00–16:45", tone: "sage" },
-  { name: "Мария Сергеевна", initials: "МС", role: "Воспитатель", group: "Группа «Солнышко» · 18 детей", status: "В группе", hours: "Пн–Пт 08:00–18:00", tone: "blue" },
-  { name: "Ольга Андреевна", initials: "ОА", role: "Помощник воспитателя", group: "Группа «Солнышко» · 18 детей", status: "В группе", hours: "Пн–Пт 08:00–17:30", tone: "peach" },
-  { name: "Анна Викторовна", initials: "АВ", role: "Воспитатель", group: "Группа «Ромашка» · 17 детей", status: "В группе", hours: "Пн–Пт 08:00–18:00", tone: "sage" },
-  { name: "Наталья Игоревна", initials: "НИ", role: "Воспитатель", group: "Группа «Звёздочки» · 18 детей", status: "На прогулке", hours: "Пн–Пт 08:00–18:00", tone: "blue" },
-  { name: "Татьяна Петровна", initials: "ТП", role: "Воспитатель", group: "Группа «Капелька» · 14 детей", status: "В группе", hours: "Пн–Пт 07:30–17:30", tone: "peach" },
-  { name: "Ирина Васильевна", initials: "ИВ", role: "Воспитатель", group: "Группа «Радуга» · 17 детей", status: "В группе", hours: "Пн–Пт 08:00–18:00", tone: "sage" },
-  { name: "Светлана Юрьевна", initials: "СЮ", role: "Медицинская сестра", group: "Весь садик", status: "На месте", hours: "Пн–Пт 08:00–16:00", tone: "blue" },
-  { name: "Павел Андреевич", initials: "ПА", role: "Музыкальный руководитель", group: "Все группы", status: "На занятии", hours: "Пн, Ср, Пт 09:00–13:00", tone: "peach" },
-  { name: "Марина Олеговна", initials: "МО", role: "Педагог-психолог", group: "Все группы", status: "На консультации", hours: "Вт, Чт 10:00–17:00", tone: "sage" },
 ];
 
 type Announcement = {
@@ -981,6 +1054,18 @@ export default function App() {
   const [announcementText, setAnnouncementText] = useState("");
   const [announcementNotice, setAnnouncementNotice] = useState("");
   const [teacherConversations, setTeacherConversations] = useState(initialTeacherConversations);
+  const [directorConversations, setDirectorConversations] = useState(initialDirectorConversations);
+  const [menuItems, setMenuItems] = useState(weekMenu);
+  const [directorMenuDay, setDirectorMenuDay] = useState(0);
+  const [menuDraft, setMenuDraft] = useState<string[]>(weekMenu[0].meals);
+  const [menuNotice, setMenuNotice] = useState("");
+  const [events, setEvents] = useState<CalendarEventItem[]>(calendarEvents);
+  const [eventDate, setEventDate] = useState("2025-04-24");
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventTime, setEventTime] = useState("10:30–12:00");
+  const [eventCategory, setEventCategory] = useState<"Выезды" | "Культура" | "Экскурсии">("Выезды");
+  const [eventNote, setEventNote] = useState("");
+  const [eventNotice, setEventNotice] = useState("");
   const [dayAlbums, setDayAlbums] = useState(initialDayAlbums);
   const [messageOpen, setMessageOpen] = useState(false);
   const [readNotifications, setReadNotifications] = useState<number[]>([3, 4, 5, 6]);
@@ -1076,8 +1161,12 @@ export default function App() {
   ];
   const roleProfile = roleMeta.find((item) => item.id === roleMode) ?? roleMeta[0];
   const navForRole = roleMode === "parent" ? parentNav : roleMode === "teacher" ? teacherNav : directorNav;
-  const mobileNavItems = roleMode === "parent" ? parentNav.filter((item) => item.label !== "Оповещения") : navForRole;
-  const visibleConversations = roleMode === "teacher" ? teacherConversations : conversations;
+  const mobileNavItems = roleMode === "parent"
+    ? parentNav.filter((item) => item.label !== "Оповещения")
+    : roleMode === "director"
+      ? directorNav.filter((item) => ["Главная", "Заявки", "Календарь", "Сообщения", "Меню"].includes(item.label))
+      : navForRole;
+  const visibleConversations = roleMode === "teacher" ? teacherConversations : roleMode === "director" ? directorConversations : conversations;
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = visibleConversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = selectedContact !== null ? visibleConversations[selectedContact] ?? null : null;
@@ -1115,6 +1204,8 @@ export default function App() {
     setSelectedContact(index);
     if (roleMode === "teacher") {
       setTeacherConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
+    } else if (roleMode === "director") {
+      setDirectorConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
     } else {
       setConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
     }
@@ -1123,6 +1214,19 @@ export default function App() {
   const sendMessageToConversation = (index: number, text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (roleMode === "director") {
+      setDirectorConversations((current) => current.map((item, i) => i === index ? {
+        ...item,
+        unread: 0,
+        preview: trimmed,
+        time: "Сейчас",
+        messages: [
+          ...item.messages,
+          { id: Date.now(), day: "Сегодня, 14 апреля", sender: "director" as const, time: "Сейчас", text: trimmed },
+        ],
+      } : item));
+      return;
+    }
     if (roleMode === "teacher") {
       setTeacherConversations((current) => current.map((item, i) => i === index ? {
         ...item,
@@ -1200,6 +1304,53 @@ export default function App() {
     setAnnouncementNotice(`Объявление опубликовано: ${announcementTarget}.`);
     setAnnouncementTitle("");
     setAnnouncementText("");
+  };
+
+  const addCalendarEvent = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = eventTitle.trim();
+    if (!title) return;
+    const [year, month, day] = eventDate.split("-").map(Number);
+    const monthIdx = calendarMonths.findIndex((item) => item.year === year && item.month === month - 1);
+    if (monthIdx === -1) {
+      setEventNotice("Выберите дату с февраля по май 2025 года.");
+      return;
+    }
+    const monthObj = calendarMonths[monthIdx];
+    const categoryMeta = {
+      "Выезды": { color: "green" as const, icon: "walk" as const },
+      "Культура": { color: "lilac" as const, icon: "book" as const },
+      "Экскурсии": { color: "coral" as const, icon: "map" as const },
+    }[eventCategory];
+    const shortMonth = ["янв", "фев", "мар", "апр", "мая", "июн"][month - 1] ?? monthObj.genitive;
+    const time = eventTime.trim() || "10:00–11:30";
+    const note = eventNote.trim() || `${eventCategory} · ${title}`;
+    const newEvent: CalendarEventItem = {
+      isoDate: eventDate,
+      date: String(day).padStart(2, "0"),
+      month: shortMonth,
+      title,
+      time,
+      note,
+      color: categoryMeta.color,
+      categoryLabel: eventCategory,
+      icon: categoryMeta.icon,
+    };
+    setEvents((current) => [...current, newEvent].sort((a, b) => a.isoDate.localeCompare(b.isoDate)));
+    setCalendarMonthIdx(monthIdx);
+    setSelectedCalDate(eventDate);
+    setEventNotice(`Событие добавлено: ${title} · ${day} ${monthObj.genitive}, ${time}.`);
+    setEventTitle("");
+    setEventNote("");
+  };
+
+  const saveWeekMenu = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (menuDraft.some((meal) => !meal.trim())) return;
+    const meals = menuDraft.map((meal) => meal.trim());
+    setMenuItems((current) => current.map((item, index) => index === directorMenuDay ? { ...item, meals } : item));
+    const day = menuItems[directorMenuDay];
+    setMenuNotice(`Меню на ${day.day}, ${day.date} апреля сохранено — родители видят обновление.`);
   };
 
   const albumSamplePhotos = ["./photo-walk.webp", "./photo-storytime.webp", "./photo-painting.webp"];
@@ -1827,7 +1978,7 @@ export default function App() {
                 <span className="menu-week">14–18 апреля</span>
               </div>
               <div className="menu-days">
-                {weekMenu.map((item, index) => (
+                {menuItems.map((item, index) => (
                   <button key={item.day} className={menuDay === index ? "selected" : ""} onClick={() => setMenuDay(index)}>
                     <span>{item.day}</span><strong>{item.date}</strong>
                   </button>
@@ -1835,7 +1986,7 @@ export default function App() {
               </div>
               <div className="meal-list">
                 {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
-                  <div key={meal}><span>{meal}</span><strong>{weekMenu[menuDay].meals[index]}</strong></div>
+                  <div key={meal}><span>{meal}</span><strong>{menuItems[menuDay].meals[index]}</strong></div>
                 ))}
               </div>
             </article>
@@ -1926,8 +2077,8 @@ export default function App() {
           const monthCells = buildMonthCells(currentMonthObj.year, currentMonthObj.month);
           const pad2 = (n: number) => String(n).padStart(2, "0");
           const monthPrefix = `${currentMonthObj.year}-${pad2(currentMonthObj.month + 1)}-`;
-          const monthEvents = calendarEvents.filter((ev) => ev.isoDate.startsWith(monthPrefix));
-          const selectedDayEvents = calendarEvents.filter((ev) => ev.isoDate === selectedCalDate);
+          const monthEvents = events.filter((ev) => ev.isoDate.startsWith(monthPrefix));
+          const selectedDayEvents = events.filter((ev) => ev.isoDate === selectedCalDate);
           const [, selM, selD] = selectedCalDate.split("-");
           const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня"][Number(selM) - 1] || "";
 
@@ -1937,9 +2088,33 @@ export default function App() {
                 <div>
                   <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
                   <h1>{roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "Календарь активностей"}</h1>
-                  <p>{roleMode === "director" ? "Все события детского сада: праздники, выезды и общие встречи." : "Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события."}</p>
+                  <p>{roleMode === "director" ? "Все события садика: праздники, выезды и общие встречи. Добавьте новое событие — его сразу увидят воспитатели и родители." : "Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события."}</p>
                 </div>
               </section>
+              {roleMode === "director" && (
+                <section className="panel director-event-panel">
+                  <div className="panel-heading">
+                    <div><p className="overline">Новое событие</p><h2>Добавить событие</h2></div>
+                    <span className="director-event-hint"><Icon name="users" size={14} />Видно воспитателям и родителям</span>
+                  </div>
+                  <form className="announcement-form director-event-form" onSubmit={addCalendarEvent}>
+                    <label><span>Дата</span><input type="date" min="2025-02-01" max="2025-05-31" value={eventDate} onChange={(event) => { setEventDate(event.target.value); setEventNotice(""); }} required /></label>
+                    <label><span>Название</span><input type="text" value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="Например: Весенний концерт" required /></label>
+                    <label><span>Время</span><input type="text" value={eventTime} onChange={(event) => setEventTime(event.target.value)} placeholder="10:30–12:00" /></label>
+                    <label>
+                      <span>Категория</span>
+                      <select value={eventCategory} onChange={(event) => setEventCategory(event.target.value as "Выезды" | "Культура" | "Экскурсии")}>
+                        {(["Выезды", "Культура", "Экскурсии"] as const).map((category) => <option key={category} value={category}>{category}</option>)}
+                      </select>
+                    </label>
+                    <label><span>Заметка</span><input type="text" value={eventNote} onChange={(event) => setEventNote(event.target.value)} placeholder="Что нужно знать родителям" /></label>
+                    <button type="submit" className="request-submit-btn" disabled={!eventTitle.trim()}>
+                      <Icon name="plus" size={15} /> Добавить событие
+                    </button>
+                    {eventNotice && <p className="announcement-notice">{eventNotice}</p>}
+                  </form>
+                </section>
+              )}
               <div className="calendar-layout">
                 <article className="panel calendar-card">
                   <div className="calendar-card-header">
@@ -1981,7 +2156,7 @@ export default function App() {
                   <div className="calendar-weekdays">{["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((day) => <span key={day}>{day}</span>)}</div>
                   <div className="calendar-grid">
                     {monthCells.map((cell) => {
-                      const dayEvent = calendarEvents.find((ev) => ev.isoDate === cell.isoDate);
+                      const dayEvent = events.find((ev) => ev.isoDate === cell.isoDate);
                       const isToday = cell.isoDate === "2025-04-14";
                       const isSelected = cell.isoDate === selectedCalDate;
                       return (
@@ -2052,15 +2227,19 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header">
               <div>
-                <p className="eyebrow">{roleMode === "teacher" ? "Группа «Солнышко»" : "Группа «Солнышко»"}</p>
+                <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
                 <h1>Сообщения</h1>
-                <p>{roleMode === "teacher" ? "Переписка с родителями детей группы." : "Переписка с воспитателями и сотрудниками детского сада."}</p>
+                <p>{roleMode === "teacher" ? "Переписка с родителями детей группы." : roleMode === "director" ? "Переписка с воспитателями, сотрудниками и родителями садика." : "Переписка с воспитателями и сотрудниками детского сада."}</p>
               </div>
               <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? visibleConversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
             </section>
             <div className="messages-layout">
               <section className="contacts-panel">
-                <div className="contacts-title"><p className="overline">{roleMode === "teacher" ? "Родители группы" : "Официальные контакты"}</p><h2>{roleMode === "teacher" ? "Семьи «Солнышка»" : "Команда группы"}</h2><span>{visibleConversations.length} диалога</span></div>
+                <div className="contacts-title">
+                  <p className="overline">{roleMode === "teacher" ? "Родители группы" : roleMode === "director" ? "Педагоги и родители" : "Официальные контакты"}</p>
+                  <h2>{roleMode === "teacher" ? "Семьи «Солнышка»" : roleMode === "director" ? "Команда и родители" : "Команда группы"}</h2>
+                  <span>{visibleConversations.length} диалога</span>
+                </div>
                 {visibleConversations.map((contact, index) => (
                   <button className={`contact-card ${selectedContact === index ? "selected" : ""}`} key={contact.name} onClick={() => openConversation(index)}>
                     <div className={`contact-avatar ${contact.tone}`}>{contact.initials}<i /></div>
@@ -2089,7 +2268,7 @@ export default function App() {
                     <div className="chat-day-group" key={day}>
                       <div className="chat-date-divider"><span>{day}</span></div>
                       {activeConversation.messages.filter((msg) => msg.day === day).map((msg) => {
-                        const outgoing = roleMode === "teacher" ? msg.sender === "teacher" : msg.sender === "parent";
+                        const outgoing = roleMode === "director" ? msg.sender === "director" : roleMode === "teacher" ? msg.sender === "teacher" : msg.sender === "parent";
                         return (
                           <div className={`chat-row ${outgoing ? "outgoing" : "incoming"}`} key={msg.id}>
                             {!outgoing && (
@@ -2174,7 +2353,7 @@ export default function App() {
                 <div className="chat-empty-state">
                   <span className="chat-empty-icon"><Icon name="message" size={26} /></span>
                   <h2>Выберите диалог</h2>
-                  <p>{roleMode === "teacher" ? "Нажмите на родителя слева, чтобы открыть переписку и историю сообщений." : "Нажмите на воспитателя или сотрудника слева, чтобы открыть переписку и историю сообщений."}</p>
+                  <p>{roleMode === "teacher" ? "Нажмите на родителя слева, чтобы открыть переписку и историю сообщений." : roleMode === "director" ? "Нажмите на воспитателя, сотрудника или родителя слева, чтобы открыть переписку и историю сообщений." : "Нажмите на воспитателя или сотрудника слева, чтобы открыть переписку и историю сообщений."}</p>
                 </div>
               </section>
               )}
@@ -2759,7 +2938,7 @@ export default function App() {
           );
         })()}
 
-        {roleMode === "director" && active === "Обзор садика" && (() => {
+        {roleMode === "director" && active === "Главная" && (() => {
           const groups = kindergartenGroups.map((group) => group.id === "sun" ? {
             ...group,
             present: 12 + presentChildrenCount,
@@ -2883,8 +3062,8 @@ export default function App() {
         {roleMode === "director" && active === "Группы и персонал" && (
           <div className="content section-view">
             <section className="section-header">
-              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика, воспитатели, помощники и смены сотрудников.</p></div>
-              <span className="report-complete"><i /> 5 групп · 10 сотрудников</span>
+              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика: воспитатели, помощники и смены по каждой группе.</p></div>
+              <span className="report-complete"><i /> 5 групп · 84 ребёнка</span>
             </section>
             <div className="staff-layout">
               <section className="panel">
@@ -2901,18 +3080,6 @@ export default function App() {
                         <p><span>Помощник</span><strong>{group.assistant}</strong></p>
                         <p><span>Смена</span><strong>08:00–18:00</strong></p>
                       </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-              <section className="panel">
-                <div className="panel-heading"><div><p className="overline">Сотрудники</p><h2>Персонал садика</h2></div></div>
-                <div className="staff-list">
-                  {staffMembers.map((staff) => (
-                    <article className="staff-row" key={`${staff.name}-${staff.role}`}>
-                      <span className={`avatar staff-avatar ${staff.tone}`}>{staff.initials}</span>
-                      <div className="staff-row-copy"><strong>{staff.name}</strong><span>{staff.role} · {staff.group}</span><small>{staff.hours}</small></div>
-                      <span className="staff-status">{staff.status}</span>
                     </article>
                   ))}
                 </div>
@@ -2962,6 +3129,81 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {roleMode === "director" && active === "Меню" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Меню на неделю</h1><p>Выберите день, измените блюда и сохраните — родители увидят новое меню сразу.</p></div>
+              <span className="report-complete"><i /> 14–18 апреля</span>
+            </section>
+            <div className="menu-editor-layout">
+              <section className="panel menu-editor-days-panel">
+                <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>Апрель 2025</h2></div></div>
+                <div className="menu-editor-days">
+                  {menuItems.map((item, index) => (
+                    <button
+                      type="button"
+                      key={item.day}
+                      className={directorMenuDay === index ? "selected" : ""}
+                      onClick={() => {
+                        setDirectorMenuDay(index);
+                        setMenuDraft(menuItems[index].meals);
+                        setMenuNotice("");
+                      }}
+                    >
+                      <span>{item.day}</span>
+                      <strong>{item.date}</strong>
+                      <small>{item.meals[0]}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section className="panel menu-editor-form-panel">
+                <div className="panel-heading">
+                  <div><p className="overline">{menuItems[directorMenuDay].day} · {menuItems[directorMenuDay].date} апреля</p><h2>Блюда дня</h2></div>
+                  {menuNotice && <span className="menu-saved-badge"><Icon name="check" size={13} />Сохранено</span>}
+                </div>
+                <form className="announcement-form menu-editor-form" onSubmit={saveWeekMenu}>
+                  {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
+                    <label key={meal}>
+                      <span>{meal}</span>
+                      <input
+                        type="text"
+                        value={menuDraft[index]}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setMenuDraft((current) => current.map((item, i) => i === index ? value : item));
+                          setMenuNotice("");
+                        }}
+                        placeholder={index === 0 ? "Например: Овсяная каша с ягодами" : index === 1 ? "Например: Суп куриный с лапшой" : "Например: Творожная запеканка"}
+                        required
+                      />
+                    </label>
+                  ))}
+                  <button type="submit" className="request-submit-btn" disabled={menuDraft.some((meal) => !meal.trim())}>
+                    <Icon name="check" size={15} /> Сохранить меню
+                  </button>
+                  {menuNotice && <p className="announcement-notice">{menuNotice}</p>}
+                </form>
+                <div className="menu-editor-preview">
+                  <p className="overline">Так увидят родители</p>
+                  <div className="menu-days">
+                    {menuItems.map((item, index) => (
+                      <button key={item.day} className={directorMenuDay === index ? "selected" : ""} onClick={() => { setDirectorMenuDay(index); setMenuDraft(menuItems[index].meals); setMenuNotice(""); }}>
+                        <span>{item.day}</span><strong>{item.date}</strong>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="meal-list">
+                    {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
+                      <div key={meal}><span>{meal}</span><strong>{menuDraft[index]}</strong></div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
       </main>
 
       <nav className="mobile-nav" style={{ gridTemplateColumns: `repeat(${mobileNavItems.length}, minmax(0, 1fr))` }}>
@@ -2994,7 +3236,7 @@ export default function App() {
             <button
               className="send-button"
               onClick={() => {
-                const targetIdx = conversations.findIndex((c) => messageRecipient.startsWith(c.name.split(" ")[0]));
+                const targetIdx = visibleConversations.findIndex((c) => messageRecipient.startsWith(c.name.split(" ")[0]) || c.name === messageRecipient);
                 const idx = targetIdx >= 0 ? targetIdx : 0;
                 sendMessageToConversation(idx, modalDraft);
                 setModalDraft("");
