@@ -2128,15 +2128,11 @@ export default function App() {
                     key={report.date}
                     onClick={() => { setReportDay(index); setReportEditing(false); }}
                   >
-                    <span className={`report-date-art ${report.tone}`}><span className="mini-person" /></span>
+                    <span className="report-date-art report-date-thumb"><img src={report.gallery[0]} alt={report.title} /></span>
                     <span className="report-date-copy"><small>{report.weekday}</small><strong>{report.date}</strong><em>{report.title}</em></span>
                     <span className="report-photo-count"><Icon name="gallery" size={13} />{report.photos}</span>
                   </button>
                 ))}
-                <div className="teacher-access-note">
-                  <span className="card-icon mint"><Icon name="document" /></span>
-                  <p><strong>Заполняет воспитатель</strong><span>Отчёт можно дополнить и отредактировать после завершения дня.</span></p>
-                </div>
               </aside>
 
               <section className="panel report-detail">

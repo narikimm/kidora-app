@@ -2634,3 +2634,6 @@ body {
 @media (max-width: 380px) {
   .group-children-grid { grid-template-columns: 1fr; }
 }
+
+.report-date-thumb { padding: 0; overflow: hidden; }
+.report-date-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
