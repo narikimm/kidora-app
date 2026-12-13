@@ -101,10 +101,61 @@ const healthDays = [
   { day: "Пт", date: "18", temp: "—", mood: "Ожидается", sleep: "—", present: false, level: 0 },
 ];
 
-const contacts = [
-  { name: "Мария Сергеевна", role: "Ответственный воспитатель", initials: "МС", tone: "blue", status: "Сейчас в группе", preview: "Соня отлично пообедала и готовится ко сну.", time: "12:18", unread: 2 },
-  { name: "Ольга Андреевна", role: "Помощник воспитателя", initials: "ОА", tone: "peach", status: "В сети", preview: "Доброе утро! Запасная одежда уже в шкафчике.", time: "09:06", unread: 0 },
-  { name: "Елена Викторовна", role: "Директор детского сада", initials: "ЕВ", tone: "sage", status: "Приём: пн–чт, 15:00–18:00", preview: "Напоминаем о родительском собрании в четверг.", time: "Вчера", unread: 0 },
+const initialConversations = [
+  {
+    name: "Мария Сергеевна",
+    role: "Ответственный воспитатель",
+    initials: "МС",
+    tone: "blue",
+    status: "Сейчас в группе",
+    hours: "Пн–Пт, 08:00–18:00",
+    replyHint: "Обычно отвечает в течение 15 минут",
+    preview: "Соня отлично пообедала и готовится ко сну.",
+    time: "12:18",
+    unread: 2,
+    messages: [
+      { id: 1, day: "Четверг, 10 апреля", sender: "teacher" as const, time: "16:40", text: "Анна, добрый день! Сегодня на прогулке Соня с ребятами искала первые весенние росточки, была очень увлечена." },
+      { id: 2, day: "Четверг, 10 апреля", sender: "parent" as const, time: "17:05", text: "Спасибо большое, Мария Сергеевна! Она дома тоже весь вечер рассказывала про весенний сад 😊" },
+      { id: 3, day: "Пятница, 11 апреля", sender: "teacher" as const, time: "13:15", text: "Сегодня рисовали губкой — Соня сама смешала жёлтый и синий, очень обрадовалась, когда получился зелёный. Фотографии уже в альбоме!" },
+      { id: 4, day: "Пятница, 11 апреля", sender: "parent" as const, time: "13:42", text: "Посмотрела альбом, чудесные кадры! Подскажите, на понедельник нужны резиновые сапоги?" },
+      { id: 5, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:10", text: "Доброе утро! Да, на завтра обещают дождик, лучше принести сапожки и запасные варежки." },
+      { id: 6, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "12:18", text: "Соня отлично пообедала и готовится ко сну." },
+    ],
+  },
+  {
+    name: "Ольга Андреевна",
+    role: "Помощник воспитателя",
+    initials: "ОА",
+    tone: "peach",
+    status: "В сети",
+    hours: "Пн–Пт, 08:00–17:30",
+    replyHint: "Отвечает в течение 20 минут",
+    preview: "Доброе утро! Запасная одежда уже в шкафчике.",
+    time: "09:06",
+    unread: 0,
+    messages: [
+      { id: 1, day: "Пятница, 11 апреля", sender: "parent" as const, time: "08:30", text: "Ольга Андреевна, здравствуйте! Я положила запасные колготки в верхний отдел шкафчика." },
+      { id: 2, day: "Пятница, 11 апреля", sender: "teacher" as const, time: "08:45", text: "Здравствуйте, Анна! Всё увидела и аккуратно сложила. Хорошего вам дня!" },
+      { id: 3, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:06", text: "Доброе утро! Запасная одежда уже в шкафчике, проверила — всё на месте." },
+    ],
+  },
+  {
+    name: "Елена Викторовна",
+    role: "Директор детского сада",
+    initials: "ЕВ",
+    tone: "sage",
+    status: "Приём: пн–чт, 15:00–18:00",
+    hours: "Пн–Чт, 09:00–18:00",
+    replyHint: "По организационным вопросам",
+    preview: "Напоминаем о родительском собрании в четверг.",
+    time: "Вчера",
+    unread: 0,
+    messages: [
+      { id: 1, day: "Среда, 9 апреля", sender: "teacher" as const, time: "11:20", text: "Уважаемая Анна! В следующий вторник в саду пройдёт плановый медицинский осмотр детей, дополнительная подготовка не требуется." },
+      { id: 2, day: "Среда, 9 апреля", sender: "parent" as const, time: "12:00", text: "Благодарю за предупреждение, Елена Викторовна!" },
+      { id: 3, day: "Вчера, 13 апреля", sender: "teacher" as const, time: "14:15", text: "Напоминаем о родительском собрании в четверг, 17 апреля, в 18:30 в музыкальном зале. Будем рады видеть вас!" },
+    ],
+  },
 ];
 
 const dayAlbums = [
@@ -212,12 +263,39 @@ export default function App() {
   const [cartCount, setCartCount] = useState(0);
   const [healthDay, setHealthDay] = useState(0);
   const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
+  const [conversations, setConversations] = useState(initialConversations);
+  const [selectedContact, setSelectedContact] = useState(0);
+  const [chatDraft, setChatDraft] = useState("");
+  const [modalDraft, setModalDraft] = useState("");
   const [albumDay, setAlbumDay] = useState(0);
   const [childPhoto, setChildPhoto] = useState<string | null>(null);
   const [reports, setReports] = useState(initialReports);
   const [reportDay, setReportDay] = useState(0);
   const [reportEditing, setReportEditing] = useState(false);
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
+  const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
+  const activeConversation = conversations[selectedContact];
+  const activeChatDays = [...new Set(activeConversation.messages.map((item) => item.day))];
+
+  const openConversation = (index: number) => {
+    setSelectedContact(index);
+    setConversations((current) => current.map((item, i) => i === index ? { ...item, unread: 0 } : item));
+  };
+
+  const sendMessageToConversation = (index: number, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setConversations((current) => current.map((item, i) => i === index ? {
+      ...item,
+      unread: 0,
+      preview: trimmed,
+      time: "Сейчас",
+      messages: [
+        ...item.messages,
+        { id: Date.now(), day: "Сегодня, 14 апреля", sender: "parent" as const, time: "Сейчас", text: trimmed },
+      ],
+    } : item));
+  };
   const remindersRead = [1, 2].every((id) => readNotifications.includes(id));
   const visibleNotifications = notifications.filter((item) => notificationFilter === "Все" || !readNotifications.includes(item.id));
   const notificationDays = [...new Set(visibleNotifications.map((item) => item.day))];
@@ -275,7 +353,7 @@ export default function App() {
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              {item.label === "Сообщения" && <b className="nav-badge">3</b>}
+              {item.label === "Сообщения" && unreadMessagesCount > 0 && <b className="nav-badge">{unreadMessagesCount}</b>}
               {item.label === "Оповещения" && unreadCount > 0 && <b className="nav-badge">{unreadCount}</b>}
             </button>
           ))}
@@ -628,32 +706,74 @@ export default function App() {
         {active === "Сообщения" && (
           <div className="content section-view">
             <section className="section-header">
-              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Сообщения</h1><p>Связь с командой детского сада без передачи личных номеров.</p></div>
-              <button className="month-button"><Icon name="plus" size={16} /> Новое сообщение</button>
+              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Сообщения</h1><p>Переписка с воспитателями и сотрудниками детского сада.</p></div>
+              <button className="month-button" onClick={() => { setMessageRecipient(activeConversation.name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
             </section>
             <div className="messages-layout">
               <section className="contacts-panel">
-                <div className="contacts-title"><p className="overline">Официальные контакты</p><h2>Команда группы</h2><span>Только сотрудники учреждения</span></div>
-                {contacts.map((contact, index) => (
-                  <button className={`contact-card ${index === 0 ? "selected" : ""}`} key={contact.name} onClick={() => { setMessageRecipient(contact.name); setMessageOpen(true); }}>
+                <div className="contacts-title"><p className="overline">Официальные контакты</p><h2>Команда группы</h2><span>{conversations.length} диалога</span></div>
+                {conversations.map((contact, index) => (
+                  <button className={`contact-card ${selectedContact === index ? "selected" : ""}`} key={contact.name} onClick={() => openConversation(index)}>
                     <div className={`contact-avatar ${contact.tone}`}>{contact.initials}<i /></div>
                     <div className="contact-main"><div><strong>{contact.name}</strong><span>{contact.time}</span></div><p>{contact.role}</p><small>{contact.preview}</small></div>
                     {contact.unread > 0 && <b>{contact.unread}</b>}
                   </button>
                 ))}
               </section>
-              <aside className="contact-profile panel">
-                <div className="contact-avatar blue large">МС<i /></div>
-                <h2>Мария Сергеевна</h2>
-                <p>Ответственный воспитатель</p>
-                <span className="online-label">Сейчас в группе</span>
-                <div className="contact-actions">
-                  <button onClick={() => { setMessageRecipient("Марии Сергеевне"); setMessageOpen(true); }}><Icon name="message" />Написать</button>
-                  <button><Icon name="phone" />Позвонить</button>
+              <section className="chat-panel panel" aria-label={`Переписка: ${activeConversation.name}`}>
+                <header className="chat-header">
+                  <div className="chat-header-person">
+                    <div className={`contact-avatar ${activeConversation.tone}`}>{activeConversation.initials}<i /></div>
+                    <div>
+                      <h2>{activeConversation.name}</h2>
+                      <p>{activeConversation.role} · <span>{activeConversation.status}</span></p>
+                    </div>
+                  </div>
+                  <div className="chat-header-actions">
+                    <button className="chat-call-button" title="Звонки проходят через Kidora. Личный номер сотрудника скрыт."><Icon name="phone" size={15} />Позвонить</button>
+                  </div>
+                </header>
+
+                <div className="chat-history">
+                  {activeChatDays.map((day) => (
+                    <div className="chat-day-group" key={day}>
+                      <div className="chat-date-divider"><span>{day}</span></div>
+                      {activeConversation.messages.filter((msg) => msg.day === day).map((msg) => (
+                        <div className={`chat-row ${msg.sender === "parent" ? "outgoing" : "incoming"}`} key={msg.id}>
+                          {msg.sender === "teacher" && (
+                            <div className={`chat-mini-avatar ${activeConversation.tone}`}>{activeConversation.initials}</div>
+                          )}
+                          <div className="chat-bubble">
+                            <p>{msg.text}</p>
+                            <span>{msg.time}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
-                <div className="contact-hours"><p className="overline">На связи</p><strong>Пн–Пт, 08:00–18:00</strong><span>Обычно отвечает в течение 15 минут</span></div>
-                <div className="privacy-note"><Icon name="heart" size={16} /><span>Звонки проходят через Kidora. Личный номер сотрудника скрыт.</span></div>
-              </aside>
+
+                <form
+                  className="chat-composer"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    sendMessageToConversation(selectedContact, chatDraft);
+                    setChatDraft("");
+                  }}
+                >
+                  <input
+                    type="text"
+                    value={chatDraft}
+                    onChange={(event) => setChatDraft(event.target.value)}
+                    placeholder={`Написать ${activeConversation.name}...`}
+                    aria-label="Текст сообщения"
+                  />
+                  <button type="submit" disabled={!chatDraft.trim()}>
+                    Отправить <Icon name="send" size={15} />
+                  </button>
+                </form>
+                <div className="chat-privacy-bar"><Icon name="heart" size={14} /><span>{activeConversation.hours} · {activeConversation.replyHint}. Личные номера скрыты.</span></div>
+              </section>
             </div>
           </div>
         )}
@@ -794,8 +914,24 @@ export default function App() {
             <p className="overline">Новое сообщение</p>
             <h2>{messageRecipient}</h2>
             <p className="modal-hint">Официальный контакт детского сада</p>
-            <textarea autoFocus placeholder="Напишите сообщение..." />
-            <button className="send-button" onClick={() => setMessageOpen(false)}>Отправить <Icon name="send" size={18} /></button>
+            <textarea
+              autoFocus
+              value={modalDraft}
+              onChange={(event) => setModalDraft(event.target.value)}
+              placeholder="Напишите сообщение..."
+            />
+            <button
+              className="send-button"
+              onClick={() => {
+                const targetIdx = conversations.findIndex((c) => messageRecipient.startsWith(c.name.split(" ")[0]));
+                const idx = targetIdx >= 0 ? targetIdx : 0;
+                sendMessageToConversation(idx, modalDraft);
+                setModalDraft("");
+                setMessageOpen(false);
+                setActive("Сообщения");
+                openConversation(idx);
+              }}
+            >Отправить <Icon name="send" size={18} /></button>
           </div>
         </div>
       )}
