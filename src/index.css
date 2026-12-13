@@ -1714,6 +1714,54 @@ body {
   z-index: 2;
 }
 
+/* Emoji picker in Messages */
+.chat-composer {
+  position: relative;
+}
+.emoji-toggle-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: #f5f2fb;
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+  transition: background .15s ease, transform .15s ease;
+}
+.emoji-toggle-btn:hover, .emoji-toggle-btn.active {
+  background: #ffeec2;
+  transform: scale(1.04);
+}
+.emoji-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  padding: 10px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(69, 60, 91, .16);
+  border: 1px solid #efeaf5;
+  z-index: 15;
+}
+.emoji-popover button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #faf8fc;
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+}
+.emoji-popover button:hover {
+  background: #fff2cc;
+  transform: scale(1.1);
+}
+
+
 
 
 

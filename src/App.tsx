@@ -372,6 +372,8 @@ export default function App() {
   const [reportDay, setReportDay] = useState(0);
   const [reportEditing, setReportEditing] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const quickEmojis = ["😊", "❤️", "👍", "🌸", "☀️", "🎨", "🧸", "🙏", "🎉", "✨", "🥰", "👋"];
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = conversations[selectedContact];
@@ -1157,8 +1159,31 @@ export default function App() {
                     event.preventDefault();
                     sendMessageToConversation(selectedContact, chatDraft);
                     setChatDraft("");
+                    setEmojiOpen(false);
                   }}
                 >
+                  {emojiOpen && (
+                    <div className="emoji-popover" role="menu" aria-label="Выбор смайлика">
+                      {quickEmojis.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => setChatDraft((prev) => prev + emoji)}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className={`emoji-toggle-btn ${emojiOpen ? "active" : ""}`}
+                    onClick={() => setEmojiOpen((open) => !open)}
+                    aria-label="Добавить смайлик"
+                    title="Добавить смайлик"
+                  >
+                    😊
+                  </button>
                   <input
                     type="text"
                     value={chatDraft}
