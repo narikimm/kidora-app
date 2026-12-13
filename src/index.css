@@ -1113,7 +1113,7 @@ body {
   border-color: #d6c8eb;
   background: #fff;
 }
-.chat-composer button {
+.chat-composer > button {
   height: 40px;
   padding: 0 16px;
   display: inline-flex;
@@ -1126,7 +1126,7 @@ body {
   font-weight: 800;
   box-shadow: 0 6px 16px rgba(232,173,44,.18);
 }
-.chat-composer button:disabled {
+.chat-composer > button:disabled {
   opacity: .55;
   cursor: default;
   box-shadow: none;
@@ -1721,8 +1721,9 @@ body {
 .emoji-toggle-btn {
   width: 40px;
   height: 40px;
-  padding: 0;
   flex-shrink: 0;
+  padding: 0;
+  box-shadow: none;
   border-radius: 13px;
   background: #f5f2fb;
   font-size: 18px;
@@ -1759,6 +1760,7 @@ body {
 .emoji-tabs button {
   height: 32px;
   padding: 0;
+  box-shadow: none;
   border-radius: 10px;
   background: transparent;
   font-size: 17px;
@@ -1792,6 +1794,7 @@ body {
   min-width: 0;
   min-height: 0;
   padding: 0;
+  box-shadow: none;
   border-radius: 10px;
   background: transparent;
   font-size: 19px;
