@@ -3450,7 +3450,7 @@ export default function App() {
               <div className="content section-view">
                 <section className="section-header">
                   <div>
-                    <p className="eyebrow">Группа «Солнышко» · {groupChildren.length} детей в списке</p>
+                    <p className="eyebrow">Группа «Солнышко» · {groupChildren.length} {childrenCountLabel(groupChildren.length)} в списке</p>
                     <h1>Посещаемость</h1>
                     <p>Выберите ребёнка, чтобы открыть календарь и отметить дни. Счётчик считается только по рабочим дням месяца.</p>
                   </div>
@@ -3634,7 +3634,7 @@ export default function App() {
                       );
                     })}
                   </div>
-                  <p className="att-list-footnote">{presentToday} из {roster.length} детей в садике сегодня · средняя посещаемость группы {groupPercent}%</p>
+                  <p className="att-list-footnote">{presentToday} из {roster.length} {childrenCountLabel(roster.length)} в садике сегодня · средняя посещаемость группы {groupPercent}%</p>
                 </section>
               </div>
             );
@@ -3703,7 +3703,7 @@ export default function App() {
                     <h1>Группа «{openGroup.name}»</h1>
                     <p>Воспитатель — {openGroup.teacher}, помощник — {openGroup.assistant}. Смена группы 08:00–18:00.</p>
                   </div>
-                  <span className="report-complete"><i /> {roster.length} детей в списке</span>
+                  <span className="report-complete"><i /> {roster.length} {childrenCountLabel(roster.length)} в списке</span>
                 </section>
 
                 <section className="panel">
