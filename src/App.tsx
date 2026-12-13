@@ -3117,7 +3117,7 @@ export default function App() {
               art="albums"
               tone="peach"
               overline="Альбомы"
-              title={roleMode === "teacher" ? "Фотоальбомы группы" : "Дни Сони в фотографиях"}
+              title={roleMode === "teacher" ? "Вся жизнь группы в кадрах" : "Каждый день — новая история"}
               subtitle="Папки по дням: прогулки, занятия, утренники и тихие минуты."
               badge={`${dayAlbums.length} ${pluralDays(dayAlbums.length)} в апреле`}
             />
