@@ -2995,6 +2995,30 @@ body {
 .att-status-pill.present { color: #2f7259; background: #e7f5ee; }
 .att-status-pill.absent { color: #c06a4f; background: #fbe9e2; }
 .att-status-pill.partial { color: #a8792a; background: #fbf0cd; }
+.att-status-pill.unmarked { color: #7d8782; background: #eef1ec; }
+
+.att-cell.selected { border-color: #2f7259; box-shadow: 0 0 0 2px #2f7259, 0 8px 18px rgba(45, 68, 58, .14); }
+.att-cell.today.selected { box-shadow: 0 0 0 2px #2f7259, inset 0 0 0 2px rgba(255, 200, 61, .85); }
+
+.att-mark-card { display: grid; gap: 10px; margin-top: 16px; padding: 16px 18px; background: #f6f8f4; border: 1px solid #e3e9e0; border-radius: 14px; }
+.att-mark-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.att-mark-head .overline { margin: 0; }
+.att-mark-head h3 { margin: 2px 0 0; font-size: 15px; letter-spacing: -.3px; }
+.att-mark-hint { margin: 0; color: #6f7b75; font-size: 10.5px; line-height: 1.5; }
+.att-mark-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.att-choice { padding: 12px 10px; color: #6f7b75; background: #fff; border: 1px solid #e1e6df; border-radius: 12px; font-size: 11px; font-weight: 800; transition: .14s ease; }
+.att-choice.present { color: #2f7259; border-color: #cfe9dd; }
+.att-choice.absent { color: #c05436; border-color: #f5d2c7; }
+.att-choice.selected.present { background: #e7f5ee; border-color: #4cae8a; box-shadow: inset 0 0 0 1px #4cae8a; }
+.att-choice.selected.absent { background: #fbe9e2; border-color: #ef806c; box-shadow: inset 0 0 0 1px #ef806c; }
+.att-mark-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.att-mark-actions button { padding: 10px 14px; border-radius: 10px; font-size: 10px; font-weight: 800; }
+.att-mark-edit { color: #fff; background: var(--ink); }
+.att-mark-save { color: #fff; background: #2f7259; }
+.att-mark-save:disabled { opacity: .45; cursor: default; }
+.att-mark-cancel { color: #6f7b75; background: #eef1ec; }
+
+.inline-save-notice { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; padding: 9px 12px; color: #2f7259; background: #e7f5ee; border-radius: 10px; font-size: 10px; font-weight: 700; }
 
 .att-children-list { display: grid; gap: 8px; margin-top: 14px; }
 .att-child-row {
@@ -3050,9 +3074,9 @@ body {
 .att-group-teacher span { color: #98a19d; font-size: 9px; }
 .att-group-teacher strong { font-size: 10px; text-align: right; }
 .att-group-today { display: flex; }
-.att-group-month { display: flex; align-items: baseline; gap: 8px; }
+.att-group-month { display: flex; flex-direction: column; gap: 1px; }
+.att-group-label { color: #8d9792; font-size: 9px; font-weight: 700; }
 .att-group-percent { color: #2f7259; font-size: 22px; font-weight: 800; letter-spacing: -.8px; }
-.att-group-days { color: #8d9792; font-size: 9.5px; font-weight: 700; }
 .att-group-card .att-progress { margin-top: 0; }
 
 .roster-list { display: grid; gap: 6px; margin-top: 14px; }

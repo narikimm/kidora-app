@@ -654,6 +654,12 @@ const attendanceMonths = [
 
 const weekDayLabels = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
+const formatAttendanceDate = (iso: string) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  const meta = attendanceMonths.find((item) => item.year === year && item.month === month - 1);
+  return meta ? `${day} ${meta.genitive}` : `${day}.${String(month).padStart(2, "0")}`;
+};
+
 const isoWeekday = (iso: string) => new Date(`${iso}T00:00:00`).getDay();
 
 const isWorkingIso = (iso: string) => {
@@ -1079,6 +1085,7 @@ function ChildReportEditor({ child, report, onSave }: {
   report: ChildReport;
   onSave: (report: ChildReport) => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const [appetite, setAppetite] = useState(report.appetite);
   const [sleep, setSleep] = useState(report.sleep);
   const [moodLevel, setMoodLevel] = useState(report.moodLevel);
@@ -1086,13 +1093,32 @@ function ChildReportEditor({ child, report, onSave }: {
   const [summary, setSummary] = useState(report.daySummary);
   const canSave = summary.trim().length > 3;
 
+  const startEditing = () => {
+    setAppetite(report.appetite);
+    setSleep(report.sleep);
+    setMoodLevel(report.moodLevel);
+    setTemperature(report.temperature);
+    setSummary(report.daySummary);
+    setEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setAppetite(report.appetite);
+    setSleep(report.sleep);
+    setMoodLevel(report.moodLevel);
+    setTemperature(report.temperature);
+    setSummary(report.daySummary);
+    setEditing(false);
+  };
+
   return (
     <form
       className="report-form child-report-form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!canSave) return;
+        if (!editing || !canSave) return;
         onSave({ appetite, sleep, moodLevel, temperature, daySummary: summary.trim(), filled: true });
+        setEditing(false);
       }}
     >
       <div className="report-form-heading">
@@ -1100,54 +1126,72 @@ function ChildReportEditor({ child, report, onSave }: {
         <p><strong>Отчёт о дне · {child}</strong><span>Мария Сергеевна · воспитатель группы «Солнышко»</span></p>
       </div>
 
-      <div className="report-degree-grid">
-        <div className="degree-group">
-          <span>Аппетит</span>
-          <div className="degree-pills">
-            {["Плохой", "Нормальный", "Хороший"].map((opt) => (
-              <button type="button" key={opt} className={appetite === opt ? "selected" : ""} onClick={() => setAppetite(opt)}>{opt}</button>
-            ))}
+      {!editing ? (
+        <>
+          <div className="report-day-summary single-report-box">
+            <p className="overline">Итоги дня (единый текст отчёта)</p>
+            <p>{report.daySummary?.trim() ? report.daySummary : "Отчёт ещё не заполнен. Нажмите «Редактировать отчёт», чтобы заполнить его для родителя."}</p>
           </div>
-        </div>
-        <div className="degree-group">
-          <span>Дневной сон</span>
-          <div className="degree-pills">
-            {["Плохой", "Нормальный", "Хороший"].map((opt) => (
-              <button type="button" key={opt} className={sleep === opt ? "selected" : ""} onClick={() => setSleep(opt)}>{opt}</button>
-            ))}
+          <div className="report-form-actions">
+            <button type="button" className="edit-report-button" onClick={startEditing}>
+              <Icon name="document" size={16} />{report.filled ? "Редактировать отчёт" : "Заполнить отчёт"}
+            </button>
           </div>
-        </div>
-        <div className="degree-group">
-          <span>Настроение</span>
-          <div className="degree-pills">
-            {["Плохое", "Нормальное", "Отличное"].map((opt) => (
-              <button type="button" key={opt} className={moodLevel === opt ? "selected" : ""} onClick={() => setMoodLevel(opt)}>{opt}</button>
-            ))}
+        </>
+      ) : (
+        <>
+          <div className="report-degree-grid">
+            <div className="degree-group">
+              <span>Аппетит</span>
+              <div className="degree-pills">
+                {["Плохой", "Нормальный", "Хороший"].map((opt) => (
+                  <button type="button" key={opt} className={appetite === opt ? "active" : ""} onClick={() => setAppetite(opt)}>{opt}</button>
+                ))}
+              </div>
+            </div>
+            <div className="degree-group">
+              <span>Дневной сон</span>
+              <div className="degree-pills">
+                {["Плохой", "Нормальный", "Хороший"].map((opt) => (
+                  <button type="button" key={opt} className={sleep === opt ? "active" : ""} onClick={() => setSleep(opt)}>{opt}</button>
+                ))}
+              </div>
+            </div>
+            <div className="degree-group">
+              <span>Настроение</span>
+              <div className="degree-pills">
+                {["Плохое", "Нормальное", "Отличное"].map((opt) => (
+                  <button type="button" key={opt} className={moodLevel === opt ? "active" : ""} onClick={() => setMoodLevel(opt)}>{opt}</button>
+                ))}
+              </div>
+            </div>
+            <div className="degree-group">
+              <span>Температура</span>
+              <div className="degree-pills">
+                {["36,4 °C", "36,5 °C", "36,6 °C", "36,7 °C", "36,8 °C", "37,0+ °C"].map((opt) => (
+                  <button type="button" key={opt} className={temperature === opt ? "active" : ""} onClick={() => setTemperature(opt)}>{opt}</button>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="degree-group">
-          <span>Температура</span>
-          <div className="degree-pills">
-            {["36,4 °C", "36,5 °C", "36,6 °C", "36,7 °C", "36,8 °C", "37,0+ °C"].map((opt) => (
-              <button type="button" key={opt} className={temperature === opt ? "selected" : ""} onClick={() => setTemperature(opt)}>{opt}</button>
-            ))}
-          </div>
-        </div>
-      </div>
 
-      <label>
-        <span>Итоги дня (единый текст отчёта)</span>
-        <textarea
-          className="report-single-textarea"
-          value={summary}
-          onChange={(event) => setSummary(event.target.value)}
-          placeholder="Напишите, как прошёл день ребёнка: занятия, прогулка, аппетит, сон и настроение..."
-          required
-        />
-      </label>
-      <div className="report-form-actions">
-        <button type="submit" disabled={!canSave}>Сохранить отчёт</button>
-      </div>
+          <label>
+            <span>Итоги дня (единый текст отчёта)</span>
+            <textarea
+              key={`${child}-day-summary`}
+              className="report-single-textarea"
+              value={summary}
+              onChange={(event) => setSummary(event.target.value)}
+              placeholder="Напишите, как прошёл день ребёнка: занятия, прогулка, аппетит, сон и настроение..."
+              required
+            />
+          </label>
+          <div className="report-form-actions">
+            <button type="button" onClick={cancelEditing}>Отменить</button>
+            <button type="submit" disabled={!canSave}>Сохранить отчёт</button>
+          </div>
+        </>
+      )}
     </form>
   );
 }
@@ -1181,12 +1225,14 @@ function AttendanceMonthSwitch({ monthIdx, onChange }: { monthIdx: number; onCha
 function AttendanceCalendar({
   monthIdx,
   marks,
-  onToggle,
+  onSelect,
+  selectedIso,
   caption,
 }: {
   monthIdx: number;
   marks: Record<string, AttendanceMark> | undefined;
-  onToggle?: (iso: string) => void;
+  onSelect?: (iso: string) => void;
+  selectedIso?: string | null;
   caption?: string;
 }) {
   const { year, month, genitive } = attendanceMonths[monthIdx];
@@ -1197,7 +1243,7 @@ function AttendanceCalendar({
       <div className="att-weekdays">
         {weekDayLabels.map((day) => <span key={day}>{day}</span>)}
       </div>
-      <div className={`att-grid${onToggle ? " editable" : ""}`}>
+      <div className={`att-grid${onSelect ? " editable" : ""}`}>
         {cells.map((cell) => {
           const today = cell.isoDate === TODAY_ISO;
           if (cell.outside) {
@@ -1209,13 +1255,14 @@ function AttendanceCalendar({
           const mark = marks?.[cell.isoDate];
           const state = mark === "present" ? "present" : mark === "absent" ? "absent" : "unmarked";
           const label = mark === "present" ? "Присутствовал" : mark === "absent" ? "Отсутствовал" : "Без отметки";
+          const chosen = selectedIso === cell.isoDate;
           const content = (
             <>
               <b>{cell.day}</b>
               <i aria-hidden="true">{mark === "present" ? "✓" : mark === "absent" ? "✕" : "·"}</i>
             </>
           );
-          if (!onToggle) {
+          if (!onSelect) {
             return (
               <span className={`att-cell ${state}${today ? " today" : ""}`} key={cell.isoDate} title={`${cell.day} ${genitive} — ${label}`}>
                 {content}
@@ -1225,11 +1272,11 @@ function AttendanceCalendar({
           return (
             <button
               type="button"
-              className={`att-cell ${state}${today ? " today" : ""}`}
+              className={`att-cell ${state}${today ? " today" : ""}${chosen ? " selected" : ""}`}
               key={cell.isoDate}
-              onClick={() => onToggle(cell.isoDate)}
-              aria-pressed={mark === "present"}
-              aria-label={`${cell.day} ${genitive}: ${label}. Нажмите, чтобы изменить отметку`}
+              onClick={() => onSelect(cell.isoDate)}
+              aria-pressed={chosen}
+              aria-label={`${cell.day} ${genitive}: ${label}. Нажмите, чтобы выбрать этот день`}
             >
               {content}
             </button>
@@ -1339,11 +1386,16 @@ export default function App() {
   const [attendance, setAttendance] = useState<AttendanceMap>(() => buildInitialAttendance());
   const [attendanceMonthIdx, setAttendanceMonthIdx] = useState(1);
   const [attendanceChild, setAttendanceChild] = useState<string | null>(null);
+  const [attendanceDate, setAttendanceDate] = useState<string | null>(null);
+  const [attendanceEditing, setAttendanceEditing] = useState(false);
+  const [attendanceDraft, setAttendanceDraft] = useState<AttendanceMark | null>(null);
+  const [attendanceNotice, setAttendanceNotice] = useState("");
   const [directorAttendanceGroup, setDirectorAttendanceGroup] = useState<string | null>(null);
   const [directorAttendanceChild, setDirectorAttendanceChild] = useState<string | null>(null);
   const [directorRosterGroup, setDirectorRosterGroup] = useState<string | null>(null);
   const [childReports, setChildReports] = useState(initialChildReports);
   const [selectedReportChild, setSelectedReportChild] = useState("Соня Ковалева");
+  const [childReportNotice, setChildReportNotice] = useState("");
   const [pendingRegistrations, setPendingRegistrations] = useState(initialPendingRegistrations);
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
   const [announcementTitle, setAnnouncementTitle] = useState("");
@@ -1591,8 +1643,32 @@ export default function App() {
     });
   };
 
+  const saveAttendanceDay = (childId: string, iso: string, mark: AttendanceMark) => {
+    setAttendance((current) => ({
+      ...current,
+      [childId]: { ...(current[childId] ?? {}), [iso]: mark },
+    }));
+  };
+
+  const openAttendanceChild = (name: string) => {
+    setAttendanceChild(name);
+    setAttendanceDate(null);
+    setAttendanceEditing(false);
+    setAttendanceDraft(null);
+    setAttendanceNotice("");
+  };
+
+  const pickAttendanceDate = (childId: string, iso: string) => {
+    const currentMarks = attendance[childId] ?? {};
+    setAttendanceDate(iso);
+    setAttendanceEditing(false);
+    setAttendanceDraft(currentMarks[iso] ?? null);
+    setAttendanceNotice("");
+  };
+
   const saveChildReport = (name: string, report: ChildReport) => {
     setChildReports((current) => ({ ...current, [name]: report }));
+    setChildReportNotice(`Отчёт для ${name} сохранён — родитель увидит обновление.`);
     if (name === "Соня Ковалева") {
       setReports((current) => current.map((item, index) => index === 0 ? {
         ...item,
@@ -2763,7 +2839,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    <label><span>Итоги дня (единый текст отчёта)</span><textarea name="daySummary" className="report-single-textarea" defaultValue={reports[reportDay].daySummary} placeholder="Напишите единый текст отчёта о том, как прошёл день ребёнка..." required /></label>
+                    <label><span>Итоги дня (единый текст отчёта)</span><textarea name="daySummary" key={`${reportDay}-${reportEditing ? "edit" : "view"}`} className="report-single-textarea" defaultValue={reports[reportDay].daySummary} placeholder="Напишите единый текст отчёта о том, как прошёл день ребёнка..." required /></label>
                     <div className="report-form-actions">
                       <button type="button" onClick={() => setReportEditing(false)}>Отменить</button>
                       <button type="submit">Сохранить отчёт</button>
@@ -3228,6 +3304,9 @@ export default function App() {
                 <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях</h1><p>Выберите ребёнка и заполните отчёт за сегодня — он сразу появится у родителя.</p></div>
                 <span className="report-complete"><i /> Заполнено {filledReportsCount} из {groupChildren.length}</span>
               </section>
+              {childReportNotice && (
+                <p className="inline-save-notice" role="status"><Icon name="check" size={14} /> {childReportNotice}</p>
+              )}
               <div className="reports-layout teacher-reports-layout">
                 <aside className="report-dates">
                   <div className="report-dates-heading"><p className="overline">Сегодня, 14 апреля</p><h2>Дети группы</h2></div>
@@ -3238,7 +3317,7 @@ export default function App() {
                         type="button"
                         className={`report-date-card child-report-pick ${selectedReportChild === child.name ? "selected" : ""}`}
                         key={child.name}
-                        onClick={() => setSelectedReportChild(child.name)}
+                        onClick={() => { setSelectedReportChild(child.name); setChildReportNotice(""); }}
                       >
                         <span className={`child-avatar small ${child.tone}`}>{getInitials(child.name, "?")}</span>
                         <span className="report-date-copy"><small>{child.age}</small><strong>{child.name}</strong><em>{childReport?.filled ? "Отчёт заполнен" : "Не заполнен"}</em></span>
@@ -3446,6 +3525,7 @@ export default function App() {
               const stats = attendanceStats(attendance[child.id], attendanceMonth.year, attendanceMonth.month);
               return { present: acc.present + stats.present, total: acc.total + stats.total };
             }, { present: 0, total: 0 });
+            const groupAverage = monthTotals.total > 0 ? Math.round((monthTotals.present / monthTotals.total) * 100) : 0;
             return (
               <div className="content section-view">
                 <section className="section-header">
@@ -3454,7 +3534,7 @@ export default function App() {
                     <h1>Посещаемость</h1>
                     <p>Выберите ребёнка, чтобы открыть календарь и отметить дни. Счётчик считается только по рабочим дням месяца.</p>
                   </div>
-                  <span className="report-complete"><i /> {monthTotals.present}/{monthTotals.total} рабочих дней в группе</span>
+                  <span className="report-complete"><i /> Средняя посещаемость группы · {groupAverage}%</span>
                 </section>
 
                 <section className="panel att-list-panel">
@@ -3466,7 +3546,7 @@ export default function App() {
                     {groupChildren.map((child) => {
                       const stats = attendanceStats(attendance[child.id], attendanceMonth.year, attendanceMonth.month);
                       return (
-                        <button type="button" className="att-child-row" key={child.id} onClick={() => setAttendanceChild(child.name)}>
+                        <button type="button" className="att-child-row" key={child.id} onClick={() => openAttendanceChild(child.name)}>
                           <span className={`child-avatar ${child.tone}`}>{getInitials(child.name, "?")}</span>
                           <span className="att-child-copy">
                             <strong>{child.name}</strong>
@@ -3490,12 +3570,12 @@ export default function App() {
           const stats = attendanceStats(marks, attendanceMonth.year, attendanceMonth.month);
           return (
             <div className="content section-view">
-              <button type="button" className="kid-folder-back" onClick={() => setAttendanceChild(null)}>← Все дети</button>
+              <button type="button" className="kid-folder-back" onClick={() => { setAttendanceChild(null); setAttendanceDate(null); setAttendanceEditing(false); setAttendanceNotice(""); }}>← Все дети</button>
               <section className="section-header">
                 <div>
                   <p className="eyebrow">Группа «Солнышко» · {selected.age} · {selected.parent}</p>
                   <h1>{selected.name}</h1>
-                  <p>Нажмите на рабочий день, чтобы переключить отметку: {stats.present}/{stats.total} рабочих дней · {stats.percent}%.</p>
+                  <p>Выберите рабочий день в календаре, затем нажмите «Изменить ответ», отметьте «Присутствовал» или «Отсутствовал» и нажмите «Сохранить». Сейчас: {stats.present}/{stats.total} рабочих дней · {stats.percent}%.</p>
                 </div>
                 <span className={`att-status-pill ${selected.present ? "present" : "absent"}`}>
                   <i /> {selected.present ? "В садике" : "Отсутствует"}
@@ -3506,14 +3586,64 @@ export default function App() {
                 <section className="panel attendance-calendar-panel">
                   <div className="att-panel-head">
                     <div><p className="overline">Календарь посещений</p><h2>{attendanceMonth.label}</h2></div>
-                    <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={setAttendanceMonthIdx} />
+                    <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={(idx) => { setAttendanceMonthIdx(idx); setAttendanceDate(null); setAttendanceEditing(false); setAttendanceNotice(""); }} />
                   </div>
                   <AttendanceCalendar
                     monthIdx={attendanceMonthIdx}
                     marks={marks}
-                    onToggle={(iso) => toggleAttendanceDay(selected.id, iso)}
-                    caption="Нажмите на рабочий день, чтобы переключить отметку"
+                    onSelect={(iso) => pickAttendanceDate(selected.id, iso)}
+                    selectedIso={attendanceDate}
+                    caption="Нажмите на день, чтобы выбрать его — отметка изменится только после сохранения"
                   />
+                  {(() => {
+                    const iso = attendanceDate;
+                    const mark = iso ? marks?.[iso] : undefined;
+                    const currentLabel = mark === "present" ? "Присутствовал" : mark === "absent" ? "Отсутствовал" : "Без отметки";
+                    const currentClass = mark === "present" ? "present" : mark === "absent" ? "absent" : "unmarked";
+                    const saveDate = (draft: AttendanceMark) => {
+                      if (!iso) return;
+                      saveAttendanceDay(selected.id, iso, draft);
+                      setAttendanceEditing(false);
+                      setAttendanceNotice(`Отметка за ${formatAttendanceDate(iso)} сохранена: ${draft === "present" ? "присутствовал" : "отсутствовал"}.`);
+                    };
+                    return (
+                      <div className="att-mark-card">
+                        <div className="att-mark-head">
+                          <div><p className="overline">Отметка за день</p><h3>{iso ? formatAttendanceDate(iso) : "День не выбран"}</h3></div>
+                          {iso && <span className={`att-status-pill ${currentClass}`}><i /> {currentLabel}</span>}
+                        </div>
+                        {!iso ? (
+                          <p className="att-mark-hint">Выберите рабочий день в календаре — появится карточка отметки для этого дня.</p>
+                        ) : !attendanceEditing ? (
+                          <>
+                            <p className="att-mark-hint">Текущая отметка сохранена. Она изменится только после нажатия «Сохранить».</p>
+                            <div className="att-mark-actions">
+                              <button
+                                type="button"
+                                className="att-mark-edit"
+                                onClick={() => { setAttendanceEditing(true); setAttendanceDraft(mark === "absent" ? "absent" : "present"); }}
+                              >
+                                Изменить ответ
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <p className="att-mark-hint">Выберите ответ и нажмите «Сохранить».</p>
+                            <div className="att-mark-choices">
+                              <button type="button" className={`att-choice present${attendanceDraft === "present" ? " selected" : ""}`} onClick={() => setAttendanceDraft("present")}>✓ Присутствовал</button>
+                              <button type="button" className={`att-choice absent${attendanceDraft === "absent" ? " selected" : ""}`} onClick={() => setAttendanceDraft("absent")}>✕ Отсутствовал</button>
+                            </div>
+                            <div className="att-mark-actions">
+                              <button type="button" className="att-mark-save" disabled={!attendanceDraft} onClick={() => { if (attendanceDraft) saveDate(attendanceDraft); }}>Сохранить</button>
+                              <button type="button" className="att-mark-cancel" onClick={() => { setAttendanceEditing(false); setAttendanceDraft(mark === "absent" ? "absent" : "present"); }}>Отменить</button>
+                            </div>
+                          </>
+                        )}
+                        {attendanceNotice && <p className="inline-save-notice" role="status"><Icon name="check" size={14} />{attendanceNotice}</p>}
+                      </div>
+                    );
+                  })()}
                   <AttendanceLegend />
                 </section>
 
@@ -3606,7 +3736,7 @@ export default function App() {
                     <h1>Группа «{openGroup.name}»</h1>
                     <p>Воспитатель — {openGroup.teacher}. Выберите ребёнка, чтобы открыть календарь посещений.</p>
                   </div>
-                  <span className="report-complete"><i /> {groupStats.present}/{groupStats.total} рабочих дней · {groupPercent}%</span>
+                  <span className="report-complete"><i /> Средняя посещаемость группы · {groupPercent}%</span>
                 </section>
 
                 <section className="panel att-list-panel">
@@ -3657,11 +3787,11 @@ export default function App() {
                   <h1>Посещаемость</h1>
                   <p>Откройте группу, чтобы увидеть детей и календарь посещений каждого ребёнка.</p>
                 </div>
-                <span className="report-complete"><i /> {overall.present}/{overall.total} рабочих дней · {overallPercent}%</span>
+                <span className="report-complete"><i /> Средняя посещаемость садика · {overallPercent}%</span>
               </section>
 
               <div className="att-group-grid">
-                {groupCards.map(({ group, roster, presentToday, present, total, percent }) => (
+                {groupCards.map(({ group, roster, presentToday, percent }) => (
                   <button type="button" className="att-group-card" key={group.id} onClick={() => setDirectorAttendanceGroup(group.id)}>
                     <span className="att-group-top">
                       <span className={`group-dot ${group.tone}`} />
@@ -3675,8 +3805,8 @@ export default function App() {
                       </span>
                     </span>
                     <span className="att-group-month">
+                      <span className="att-group-label">Средняя посещаемость группы</span>
                       <span className="att-group-percent">{percent}%</span>
-                      <span className="att-group-days">{present}/{total} рабочих дней</span>
                     </span>
                     <span className="att-progress"><i style={{ width: `${percent}%` }} /></span>
                   </button>
