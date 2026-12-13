@@ -1655,6 +1655,68 @@ body {
   background: #ffc629;
 }
 
+/* End-of-day sleep quality pills & single main photo in Reports */
+.sleep-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.sleep-pills button {
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .75);
+  color: #77728b;
+  font-size: 7.5px;
+  font-weight: 700;
+}
+.sleep-pills button.active {
+  background: #7b6cc4;
+  color: #fff;
+}
+.report-main-photo {
+  margin: 18px 0;
+  height: 280px;
+  border-radius: 22px;
+  overflow: hidden;
+  position: relative;
+  background: #f5f2fa;
+}
+.report-main-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.report-photo-badge {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .92);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  z-index: 2;
+}
+.report-main-photo button {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .92);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  z-index: 2;
+}
+
+
 
 
 

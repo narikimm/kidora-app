@@ -377,6 +377,8 @@ export default function App() {
   const [reportDay, setReportDay] = useState(0);
   const [reportEditing, setReportEditing] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+  const [sleepQuality, setSleepQuality] = useState<"Плохой" | "Нормальный" | "Хороший">("Хороший");
+  const sleepWidth = sleepQuality === "Плохой" ? "32%" : sleepQuality === "Нормальный" ? "66%" : "92%";
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
   const unreadMessagesCount = conversations.reduce((sum, item) => sum + item.unread, 0);
   const activeConversation = conversations[selectedContact];
@@ -857,13 +859,13 @@ export default function App() {
           <section className="summary-grid">
             <article className="hero-card">
               <div className="hero-copy">
-                <span className="status-pill"><i /> Сейчас в саду</span>
-                <h2>Сегодня всё замечательно</h2>
-                <p>Соня в хорошем настроении, активно играет и общается с друзьями.</p>
+                <span className="status-pill"><i /> {profile.kindergarten || "Детский сад №12 «Радуга»"}</span>
+                <h2>Растём с теплом, играем с любовью</h2>
+                <p>Бережная забота, яркие открытия и счастливое детство каждый день.</p>
                 <div className="teacher-line">
-                  <div className="avatar avatar-teacher">М</div>
-                  <div><span>Отчёт добавила</span><strong>Мария Сергеевна</strong></div>
-                  <small>12:05</small>
+                  <div className="avatar avatar-teacher">К</div>
+                  <div><span>Наш девиз</span><strong>Счастливый ребёнок — спокойные родители</strong></div>
+                  <small>{displayGroup}</small>
                 </div>
               </div>
               <div className="hero-illustration hero-house-art" aria-hidden="true">
@@ -957,10 +959,27 @@ export default function App() {
 
             <div className="right-column">
               <article className="panel quick-panel">
-                <div className="panel-heading"><div><p className="overline">Показатели</p><h2>Сегодня</h2></div><span className="updated">обновлено 12:05</span></div>
+                <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
                 <div className="metrics">
                   <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>Хороший</strong><i><b style={{ width: "82%" }} /></i></div>
-                  <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Ещё не был</strong><i><b style={{ width: "16%" }} /></i></div>
+                  <div>
+                    <span className="metric-icon lilac"><Icon name="moon" /></span>
+                    <p>Дневной сон</p>
+                    <strong>{sleepQuality}</strong>
+                    <i><b style={{ width: sleepWidth }} /></i>
+                    <div className="sleep-pills" role="group" aria-label="Оценка дневного сна">
+                      {(["Плохой", "Нормальный", "Хороший"] as const).map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          className={sleepQuality === level ? "active" : ""}
+                          onClick={() => setSleepQuality(level)}
+                        >
+                          {level}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
                 </div>
                 <div className="today-menu">
@@ -1283,13 +1302,12 @@ export default function App() {
                   {!reportEditing && <button className="edit-report-button" onClick={() => setReportEditing(true)}><Icon name="document" size={16} />Редактировать отчёт</button>}
                 </div>
 
-                <div className="report-photos">
-                  {reports[reportDay].gallery.map((photoSrc, idx) => (
-                    <div className={`report-photo real-photo report-image-${idx + 1}`} key={photoSrc} onClick={() => setLightboxPhoto(photoSrc)}>
-                      <img src={photoSrc} alt={`${reports[reportDay].title} — фото ${idx + 1}`} />
-                      {idx === 2 && <button type="button" onClick={(e) => { e.stopPropagation(); setAlbumDay(reportDay); setActive("Альбомы"); }}><Icon name="gallery" size={15} />Ещё {Math.max(reports[reportDay].photos - 3, 0)}</button>}
-                    </div>
-                  ))}
+                <div className="report-main-photo real-photo" onClick={() => setLightboxPhoto(reports[reportDay].gallery[0])}>
+                  <img src={reports[reportDay].gallery[0]} alt={`${reports[reportDay].title} — главная фотография дня`} />
+                  <span className="report-photo-badge">Главный кадр дня</span>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); setLightboxPhoto(reports[reportDay].gallery[0]); }}>
+                    <Icon name="gallery" size={15} />Открыть крупно
+                  </button>
                 </div>
 
                 {reportEditing ? (
