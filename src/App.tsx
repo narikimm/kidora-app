@@ -254,9 +254,10 @@ export default function App() {
           <div className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 100 100" fill="none">
               <rect x="4" y="4" width="92" height="92" rx="28" fill="#FAD05A"/>
-              <path d="M39 24C30 22 25 14 27 10C33 10 40 15 39 24Z" fill="#96C3AF"/>
-              <path d="M41 24C50 22 55 14 53 10C47 10 40 15 41 24Z" fill="#A5CEBC"/>
-              <path d="M40 34C40 27 40 24 38 20M40 34C40 27 40 24 42 20" stroke="#96C3AF" strokeWidth="4" strokeLinecap="round"/>
+              <ellipse cx="32" cy="24" rx="6.5" ry="15" transform="rotate(-10 32 24)" fill="#FFFFFF"/>
+              <ellipse cx="46" cy="24" rx="6.5" ry="15" transform="rotate(10 46 24)" fill="#FFFFFF"/>
+              <ellipse cx="32.5" cy="24.5" rx="3" ry="8.5" transform="rotate(-10 32.5 24.5)" fill="#F9C5B4"/>
+              <ellipse cx="45.5" cy="24.5" rx="3" ry="8.5" transform="rotate(10 45.5 24.5)" fill="#F9C5B4"/>
               <path d="M39 39V76" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round"/>
               <path d="M62 41L41 58L63 75" stroke="#FFFFFF" strokeWidth="12.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -303,9 +304,10 @@ export default function App() {
             <div className="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 100 100" fill="none">
                 <rect x="4" y="4" width="92" height="92" rx="28" fill="#FAD05A"/>
-                <path d="M39 24C30 22 25 14 27 10C33 10 40 15 39 24Z" fill="#96C3AF"/>
-                <path d="M41 24C50 22 55 14 53 10C47 10 40 15 41 24Z" fill="#A5CEBC"/>
-                <path d="M40 34C40 27 40 24 38 20M40 34C40 27 40 24 42 20" stroke="#96C3AF" strokeWidth="4" strokeLinecap="round"/>
+                <ellipse cx="32" cy="24" rx="6.5" ry="15" transform="rotate(-10 32 24)" fill="#FFFFFF"/>
+                <ellipse cx="46" cy="24" rx="6.5" ry="15" transform="rotate(10 46 24)" fill="#FFFFFF"/>
+                <ellipse cx="32.5" cy="24.5" rx="3" ry="8.5" transform="rotate(-10 32.5 24.5)" fill="#F9C5B4"/>
+                <ellipse cx="45.5" cy="24.5" rx="3" ry="8.5" transform="rotate(10 45.5 24.5)" fill="#F9C5B4"/>
                 <path d="M39 39V76" stroke="#FFFFFF" strokeWidth="14" strokeLinecap="round"/>
                 <path d="M62 41L41 58L63 75" stroke="#FFFFFF" strokeWidth="12.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
