@@ -249,6 +249,12 @@ const pluralEvents = (count: number) => {
   return "событий";
 };
 
+const activityBadge = (categoryLabel: string) => {
+  if (categoryLabel === "Экскурсии") return "Экскурсия";
+  if (categoryLabel === "Выезды") return "Выезд";
+  return categoryLabel;
+};
+
 const buildMonthCells = (year: number, month: number) => {
   const firstDay = new Date(year, month, 1);
   const offset = (firstDay.getDay() + 6) % 7;
@@ -301,14 +307,12 @@ function TabArtHeader({
   art,
   overline,
   title,
-  subtitle,
   badge,
   tone = "lilac",
 }: {
   art: TabArtName;
   overline: string;
   title: string;
-  subtitle: string;
   badge?: string;
   tone?: "lilac" | "mint" | "peach";
 }) {
@@ -317,7 +321,6 @@ function TabArtHeader({
       <div className="tab-art-copy">
         <p className="overline">{overline}</p>
         <h2>{title}</h2>
-        <p className="tab-art-sub">{subtitle}</p>
         {badge && <span className="tab-art-badge">{badge}</span>}
       </div>
       <div className="tab-art-figure" aria-hidden="true">
@@ -332,12 +335,12 @@ function TabArtHeader({
 
 function HomeEventsPanel({
   events,
-  role,
   onOpenCalendar,
+  aside,
 }: {
   events: CalendarEventItem[];
-  role: RoleMode;
   onOpenCalendar: (isoDate: string, monthIdx: number) => void;
+  aside: ReactNode;
 }) {
   const todayMonthIdx = (() => {
     const found = calendarMonths.findIndex((month) =>
@@ -348,24 +351,10 @@ function HomeEventsPanel({
   const [monthIdx, setMonthIdx] = useState(todayMonthIdx);
   const [selectedDate, setSelectedDate] = useState(TODAY_ISO);
   const monthObj = calendarMonths[monthIdx];
-  const monthPrefix = `${monthObj.year}-${String(monthObj.month + 1).padStart(2, "0")}-`;
   const cells = buildMonthCells(monthObj.year, monthObj.month);
-  const monthEvents = events.filter((item) => item.isoDate.startsWith(monthPrefix));
   const selectedEvents = events.filter((item) => item.isoDate === selectedDate);
   const [, selM, selD] = selectedDate.split("-").map(Number);
   const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня"][selM - 1] || "";
-  const upcoming = [...events]
-    .filter((item) => item.isoDate >= TODAY_ISO)
-    .sort((a, b) => a.isoDate.localeCompare(b.isoDate))
-    .slice(0, 3);
-
-  const pickEvent = (item: CalendarEventItem) => {
-    const idx = calendarMonths.findIndex((month) =>
-      item.isoDate.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
-    );
-    if (idx !== -1) setMonthIdx(idx);
-    setSelectedDate(item.isoDate);
-  };
 
   return (
     <section className="home-events-grid" aria-label="Календарь событий">
@@ -448,31 +437,7 @@ function HomeEventsPanel({
         </button>
       </article>
 
-      <article className="panel mini-cal-upcoming">
-        <div className="mini-cal-upcoming-head">
-          <div>
-            <p className="overline">Ближайшее</p>
-            <h2>События впереди</h2>
-          </div>
-          <span>{monthEvents.length} {pluralEvents(monthEvents.length)} в месяце</span>
-        </div>
-        <div className="upcoming-list">
-          {upcoming.map((item) => (
-            <button type="button" className="upcoming-item" key={item.title} onClick={() => pickEvent(item)}>
-              <span className="upcoming-date"><strong>{item.date}</strong><small>{item.month}</small></span>
-              <span className="upcoming-copy"><strong>{item.title}</strong><small>{item.time} · {item.categoryLabel}</small></span>
-              <Icon name="chevron" size={15} />
-            </button>
-          ))}
-          {upcoming.length === 0 && <p className="mini-cal-empty">Новых событий пока нет.</p>}
-        </div>
-        <p className="mini-cal-footnote">
-          <Icon name="heart" size={13} />
-          {role === "director"
-            ? "Новое событие сразу появляется здесь и в календарях воспитателей и родителей."
-            : "События добавляет директор — они появляются здесь сразу."}
-        </p>
-      </article>
+      {aside}
     </section>
   );
 }
@@ -1720,6 +1685,16 @@ export default function App() {
   }));
   const filledReportsCount = groupChildren.filter((child) => childReports[child.name]?.filled).length;
   const presentChildrenCount = groupChildren.filter((child) => child.present).length;
+  const upcomingActivities = [...events]
+    .filter((item) => item.isoDate >= TODAY_ISO)
+    .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+  const monthIdxOfEvent = (isoDate: string) => calendarMonths.findIndex((month) =>
+    isoDate.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
+  );
+  const teacherAlertRequests = [...parentRequests]
+    .filter((item) => item.status !== "Выполнено")
+    .sort((a, b) => Number(b.status === "Ожидает") - Number(a.status === "Ожидает"))
+    .slice(0, 3);
 
   const switchSection = (label: string) => {
     if (!navForRole.some((item) => item.label === label)) return;
@@ -2526,7 +2501,6 @@ export default function App() {
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
               <h1>Доброе утро, {activeFirstName}!</h1>
-              <p>У Сони всё хорошо — вот как проходит её день.</p>
             </div>
             <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
           </section>
@@ -2617,7 +2591,7 @@ export default function App() {
         {roleMode === "parent" && active === "Оповещения" && (
           <div className="content section-view">
             <section className="section-header notifications-header">
-              <div><p className="eyebrow">История публикаций</p><h1>Оповещения</h1><p>Все сообщения детского сада, напоминания и важные события по дням.</p></div>
+              <div><p className="eyebrow">История публикаций</p><h1>Оповещения</h1></div>
               {unreadCount > 0 && <button className="mark-all-button" onClick={() => setReadNotifications(notifications.map((item) => item.id))}>Отметить всё прочитанным</button>}
             </section>
 
@@ -2626,9 +2600,55 @@ export default function App() {
               tone="peach"
               overline="Оповещения"
               title="Ничего важного не пропустите"
-              subtitle="Публикации садика и напоминания — отметьте прочитанное, история останется здесь."
-              badge={`${notifications.length} публикаций`}
+              badge={`${notifications.length + announcements.length} публикаций`}
             />
+
+            <section className="notif-extra-grid">
+              <article className="panel notif-extra">
+                <div className="notif-extra-head">
+                  <div><p className="overline">Особые активности</p><h2>Что будет в садике</h2></div>
+                  <button type="button" className="text-link" onClick={() => switchSection("Календарь")}>Календарь <Icon name="chevron" size={14} /></button>
+                </div>
+                <div className="upcoming-list">
+                  {upcomingActivities.map((item) => (
+                    <button
+                      type="button"
+                      className="upcoming-item"
+                      key={`${item.isoDate}-${item.title}`}
+                      onClick={() => openCalendarAt(item.isoDate, monthIdxOfEvent(item.isoDate))}
+                    >
+                      <span className="upcoming-date"><strong>{item.date}</strong><small>{item.month}</small></span>
+                      <span className="upcoming-copy">
+                        <strong>{item.title}</strong>
+                        <small>{item.time} · {item.note}</small>
+                      </span>
+                      <span className={`activity-pill ${item.color}`}>{activityBadge(item.categoryLabel)}</span>
+                    </button>
+                  ))}
+                  {upcomingActivities.length === 0 && <p className="mini-cal-empty">Особых активностей пока не запланировано.</p>}
+                </div>
+              </article>
+
+              <article className="panel notif-extra">
+                <div className="notif-extra-head">
+                  <div><p className="overline">От директора</p><h2>Объявления садика</h2></div>
+                  <span className="notif-extra-count">{announcements.length} всего</span>
+                </div>
+                <div className="announcement-mini-list">
+                  {announcements.map((item) => (
+                    <article className="announcement-mini" key={item.id}>
+                      <div className="announcement-mini-top">
+                        <span className="announcement-target"><Icon name="megaphone" size={12} />{item.target}</span>
+                        <time>{item.date}</time>
+                      </div>
+                      <strong>{item.title}</strong>
+                      <p>{item.text}</p>
+                    </article>
+                  ))}
+                  {announcements.length === 0 && <p className="mini-cal-empty">Объявлений пока нет.</p>}
+                </div>
+              </article>
+            </section>
 
             <div className="notifications-toolbar">
               <div className="segmented">
@@ -2697,7 +2717,6 @@ export default function App() {
                 <div>
                   <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
                   <h1>{roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "Календарь активностей"}</h1>
-                  <p>{roleMode === "director" ? "Все события садика: праздники, выезды и общие встречи. Добавьте новое событие — его сразу увидят воспитатели и родители." : "Выберите дату в календаре или переключите месяц, чтобы посмотреть прошлые и будущие события."}</p>
                 </div>
               </section>
               <TabArtHeader
@@ -2705,7 +2724,6 @@ export default function App() {
                 tone="lilac"
                 overline="Календарь"
                 title={roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "События группы и садика"}
-                subtitle={roleMode === "director" ? "Праздники, выезды и экскурсии — всё расписание видно воспитателям и родителям." : "Праздники, выезды и экскурсии — с датами, временем и заметками."}
                 badge={`${monthEvents.length} ${pluralEvents(monthEvents.length)} в этом месяце`}
               />
               {roleMode === "director" && (
@@ -2846,7 +2864,6 @@ export default function App() {
               <div>
                 <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
                 <h1>Сообщения</h1>
-                <p>{roleMode === "teacher" ? "Переписка с родителями детей группы." : roleMode === "director" ? "Переписка с воспитателями, сотрудниками и родителями садика." : "Переписка с воспитателями и сотрудниками детского сада."}</p>
               </div>
               <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? visibleConversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
             </section>
@@ -2855,7 +2872,6 @@ export default function App() {
               tone="mint"
               overline="Сообщения"
               title={roleMode === "director" ? "Команда и родители" : roleMode === "teacher" ? "Переписка с родителями" : "Прямая связь с садиком"}
-              subtitle={roleMode === "director" ? "Воспитатели, сотрудники и родители — вся переписка в одном месте." : "История сообщений, смайлики и быстрый ответ в один клик."}
               badge={`${visibleConversations.length} диалога · номера скрыты`}
             />
             <div className="messages-layout">
@@ -2989,7 +3005,7 @@ export default function App() {
         {roleMode === "parent" && active === "Отчёты" && (
           <div className="content section-view">
             <section className="section-header reports-header">
-              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях Сони</h1><p>Наблюдения воспитателя, прогресс и фотографии за каждый день.</p></div>
+              <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях Сони</h1></div>
               <span className="report-complete"><i /> Все отчёты заполнены</span>
             </section>
             <TabArtHeader
@@ -2997,7 +3013,6 @@ export default function App() {
               tone="lilac"
               overline="Отчёты"
               title="Как прошёл день Сони"
-              subtitle="Аппетит, дневной сон, настроение и температура — по каждому дню."
               badge={`${reports.length} дней в апреле`}
             />
             <div className="reports-layout">
@@ -3103,7 +3118,6 @@ export default function App() {
               <div>
                 <p className="eyebrow">Группа «Солнышко»</p>
                 <h1>{roleMode === "teacher" ? "Фотоальбомы группы" : "Дни Сони в фотографиях"}</h1>
-                <p>{roleMode === "teacher" ? "Папки с фотографиями группы, рассортированные по дням." : "Папки с фотографиями, рассортированные по дням."}</p>
               </div>
               <div className="albums-header-actions">
                 <span className="album-total"><Icon name="gallery" />{dayAlbums.reduce((sum, album) => sum + album.photos, 0)} фотографий в апреле</span>
@@ -3118,7 +3132,6 @@ export default function App() {
               tone="peach"
               overline="Альбомы"
               title={roleMode === "teacher" ? "Вся жизнь группы в кадрах" : "Каждый день — новая история"}
-              subtitle="Папки по дням: прогулки, занятия, утренники и тихие минуты."
               badge={`${dayAlbums.length} ${pluralDays(dayAlbums.length)} в апреле`}
             />
 
@@ -3217,7 +3230,6 @@ export default function App() {
               <div>
                 <p className="eyebrow">{displayGroup}</p>
                 <h1>Просьбы воспитателю</h1>
-                <p>Напишите важные напоминания на день: лекарства, одежду на прогулку или кто заберёт ребёнка.</p>
               </div>
               <span className="report-complete">
                 <i /> {myParentRequests.filter((item) => item.status !== "Выполнено").length} активных
@@ -3229,7 +3241,6 @@ export default function App() {
               tone="peach"
               overline="Просьбы"
               title="Всё важное — воспитателю"
-              subtitle="Лекарства, одежда на прогулку или кто заберёт ребёнка — одной просьбой."
               badge="Ответ в течение дня"
             />
 
@@ -3379,7 +3390,6 @@ export default function App() {
                   <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                 </div>
                 <h1>Добрый день, Мария Сергеевна!</h1>
-                <p>Вот как проходит день в группе «Солнышко» и что ждёт вашего внимания.</p>
                 <div className="role-hero-facts">
                   <span><strong>{12 + presentChildrenCount}</strong> из 18 в группе</span>
                   <span><strong>{pendingRequestsCount}</strong> новых просьб</span>
@@ -3443,23 +3453,34 @@ export default function App() {
               </div>
             </section>
 
-            <HomeEventsPanel events={events} role="teacher" onOpenCalendar={openCalendarAt} />
-
-            <section className="panel teacher-requests-preview">
-              <div className="panel-heading">
-                <div><p className="overline">Входящие</p><h2>Просьбы родителей</h2></div>
-                <button type="button" className="text-link" onClick={() => switchSection("Просьбы")}>Все просьбы <Icon name="chevron" size={14} /></button>
-              </div>
-              <div className="teacher-request-mini-list">
-                {parentRequests.filter((item) => item.status !== "Выполнено").slice(0, 3).map((item) => (
-                  <button type="button" className="teacher-request-mini" key={item.id} onClick={() => switchSection("Просьбы")}>
-                    <span className="request-cat-pill">{item.category}</span>
-                    <span className="teacher-request-mini-copy"><strong>{item.childName}</strong><small>{item.text}</small></span>
-                    <span className={`request-status ${item.status === "Принято" ? "accepted" : "pending"}`}>{item.status}</span>
+            <HomeEventsPanel
+              events={events}
+              onOpenCalendar={openCalendarAt}
+              aside={(
+                <article className="panel mini-cal-upcoming home-aside">
+                  <div className="mini-cal-upcoming-head">
+                    <div><p className="overline">Входящие</p><h2>Оповещения о просьбах</h2></div>
+                    <span>{pendingRequestsCount} новых</span>
+                  </div>
+                  <div className="home-aside-list">
+                    {teacherAlertRequests.map((item) => (
+                      <button type="button" className="home-aside-item" key={item.id} onClick={() => switchSection("Просьбы")}>
+                        <span className="home-aside-item-top">
+                          <span className="request-cat-pill">{item.category}</span>
+                          <span className={`request-status ${item.status === "Принято" ? "accepted" : "pending"}`}>{item.status}</span>
+                        </span>
+                        <strong>{item.childName ?? "Соня Ковалева"}</strong>
+                        <small className="home-aside-text">{item.text}</small>
+                      </button>
+                    ))}
+                    {teacherAlertRequests.length === 0 && <p className="mini-cal-empty">Новых просьб нет — все обращения выполнены.</p>}
+                  </div>
+                  <button type="button" className="mini-cal-open" onClick={() => switchSection("Просьбы")}>
+                    Все просьбы <Icon name="chevron" size={14} />
                   </button>
-                ))}
-              </div>
-            </section>
+                </article>
+              )}
+            />
           </div>
         )}
 
@@ -3474,7 +3495,6 @@ export default function App() {
                 <div>
                   <p className="eyebrow">Группа «Солнышко»</p>
                   <h1>{selectedChild ? `Просьбы: ${selectedChild.name}` : "Просьбы родителей"}</h1>
-                  <p>{selectedChild ? `Обращения родителя ${selectedChild.parent}. Примите просьбу в работу или оставьте комментарий — родитель увидит изменения сразу.` : "Выберите ребёнка, чтобы открыть просьбы его родителя. Внутри — все обращения с ответами воспитателя."}</p>
                 </div>
                 <span className="report-complete"><i /> {pendingRequestsCount} новых</span>
               </section>
@@ -3574,7 +3594,7 @@ export default function App() {
           return (
             <div className="content section-view">
               <section className="section-header reports-header">
-                <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях</h1><p>Выберите ребёнка и заполните отчёт за сегодня — он сразу появится у родителя.</p></div>
+                <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях</h1></div>
                 <span className="report-complete"><i /> Заполнено {filledReportsCount} из {groupChildren.length}</span>
               </section>
               <TabArtHeader
@@ -3582,7 +3602,6 @@ export default function App() {
                 tone="lilac"
                 overline="Отчёты"
                 title="Отчёт за пару минут"
-                subtitle="Отметьте аппетит, сон и настроение — родитель увидит отчёт сразу."
                 badge={`Заполнено ${filledReportsCount} из ${groupChildren.length}`}
               />
               {childReportNotice && (
@@ -3626,14 +3645,12 @@ export default function App() {
         })()}
 
         {roleMode === "director" && active === "Главная" && (() => {
-          const groups = kindergartenGroups.map((group) => group.id === "sun" ? {
-            ...group,
-            present: 12 + presentChildrenCount,
-            reports: Math.round((filledReportsCount / groupChildren.length) * 100),
-            requests: parentRequests.filter((item) => item.status !== "Выполнено").length,
-          } : group);
-          const totalPresent = groups.reduce((sum, group) => sum + group.present, 0);
-          const reportCompletion = Math.round(groups.reduce((sum, group) => sum + group.reports * group.children, 0) / 84);
+          const totalPresent = kindergartenGroups.reduce((sum, group) =>
+            sum + (group.id === "sun" ? 12 + presentChildrenCount : group.present), 0);
+          const reportCompletion = Math.round(kindergartenGroups.reduce((sum, group) => {
+            const percent = group.id === "sun" ? Math.round((filledReportsCount / groupChildren.length) * 100) : group.reports;
+            return sum + percent * group.children;
+          }, 0) / 84);
           return (
             <div className="content section-view">
               <section className="hero-card role-hero director-hero">
@@ -3643,7 +3660,6 @@ export default function App() {
                     <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                   </div>
                   <h1>Добрый день, Елена Викторовна!</h1>
-                  <p>Сводка по всем группам садика на сегодня: посещаемость, отчёты и новые заявки.</p>
                   <div className="role-hero-facts">
                     <span><strong>84</strong> ребёнка в 5 группах</span>
                     <span><strong>{totalPresent}</strong> сегодня в садике</span>
@@ -3686,32 +3702,39 @@ export default function App() {
                 </article>
               </section>
 
-              <section className="panel group-overview-panel">
-                <div className="panel-heading">
-                  <div><p className="overline">Все группы</p><h2>Группы садика</h2></div>
-                  <span className="attendance-summary">84 ребёнка · {totalPresent} сегодня</span>
-                </div>
-                <div className="group-table">
-                  <div className="group-table-head">
-                    <span>Группа</span><span>Воспитатель</span><span>Дети</span><span>Посещение</span><span>Отчёты</span><span>Просьбы</span>
-                  </div>
-                  {groups.map((group) => (
-                    <div className="group-table-row" key={group.id}>
-                      <div className="group-name-cell">
-                        <span className={`group-dot ${group.tone}`} />
-                        <div><strong>«{group.name}»</strong><small>{group.age}</small></div>
-                      </div>
-                      <div className="group-teacher-cell"><strong>{group.teacher}</strong><small>+ {group.assistant}</small></div>
-                      <div><strong>{group.children}</strong></div>
-                      <div><strong>{group.present}</strong><small>{Math.round((group.present / group.children) * 100)}%</small></div>
-                      <div><strong>{group.reports}%</strong><div className="mini-progress"><i style={{ width: `${group.reports}%` }} /></div></div>
-                      <div>{group.requests > 0 ? <span className="requests-badge">{group.requests}</span> : <span className="requests-zero">0</span>}</div>
+              <HomeEventsPanel
+                events={events}
+                onOpenCalendar={openCalendarAt}
+                aside={(
+                  <article className="panel mini-cal-upcoming home-aside">
+                    <div className="mini-cal-upcoming-head">
+                      <div><p className="overline">Свежие</p><h2>Объявления</h2></div>
+                      <span>{announcements.length} всего</span>
                     </div>
-                  ))}
-                </div>
-              </section>
-
-              <HomeEventsPanel events={events} role="director" onOpenCalendar={openCalendarAt} />
+                    <div className="home-aside-list">
+                      {announcements.slice(0, 2).map((item) => (
+                        <button type="button" className="home-aside-item" key={item.id} onClick={() => switchSection("Объявления")}>
+                          <span className="home-aside-item-top">
+                            <span className="announcement-target"><Icon name="megaphone" size={12} />{item.target}</span>
+                            <time className="home-aside-time">{item.date}</time>
+                          </span>
+                          <strong>{item.title}</strong>
+                          <small className="home-aside-text">{item.text}</small>
+                        </button>
+                      ))}
+                      {announcements.length === 0 && <p className="mini-cal-empty">Объявлений пока нет — опубликуйте первое.</p>}
+                    </div>
+                    <div className="home-aside-foot">
+                      <button type="button" className="mini-cal-open home-aside-link" onClick={() => switchSection("Объявления")}>
+                        Все объявления <Icon name="chevron" size={14} />
+                      </button>
+                      <button type="button" className="home-aside-add" onClick={() => switchSection("Объявления")}>
+                        <Icon name="plus" size={13} /> Новое
+                      </button>
+                    </div>
+                  </article>
+                )}
+              />
             </div>
           );
         })()}
@@ -3722,7 +3745,6 @@ export default function App() {
               <div>
                 <p className="eyebrow">Детский сад №12 «Радуга»</p>
                 <h1>Заявки родителей</h1>
-                <p>Проверьте данные ребёнка и подтвердите доступ к кабинету детского сада.</p>
               </div>
               <span className="report-complete"><i /> {pendingRegistrationsCount} на проверке</span>
             </section>
@@ -3792,7 +3814,6 @@ export default function App() {
                 <div>
                   <p className="eyebrow">{displayGroup} · {myChild.name}</p>
                   <h1>Посещаемость</h1>
-                  <p>Календарь посещений по рабочим дням садика: зелёные дни — ребёнок был в группе, красные — отсутствовал.</p>
                 </div>
                 <span className="report-complete"><i /> {stats.present}/{stats.total} рабочих дней · {stats.percent}%</span>
               </section>
@@ -3802,7 +3823,6 @@ export default function App() {
                 tone="mint"
                 overline="Посещаемость"
                 title="Календарь посещений"
-                subtitle="Сколько дней Соня была в группе, а где пропуски — по каждому месяцу."
                 badge={`${stats.present} из ${stats.total} рабочих дней`}
               />
 
@@ -3856,7 +3876,6 @@ export default function App() {
                   <div>
                     <p className="eyebrow">Группа «Солнышко» · {groupChildren.length} {childrenCountLabel(groupChildren.length)} в списке</p>
                     <h1>Посещаемость</h1>
-                    <p>Выберите ребёнка, чтобы открыть календарь и отметить дни. Счётчик считается только по рабочим дням месяца.</p>
                   </div>
                   <span className="report-complete"><i /> Средняя посещаемость группы · {groupAverage}%</span>
                 </section>
@@ -3866,7 +3885,6 @@ export default function App() {
                   tone="mint"
                   overline="Посещаемость"
                   title="Посещаемость группы"
-                  subtitle="Отметьте ребёнка в группе — родитель и директор увидят изменение сразу."
                   badge={`Средняя ${groupAverage}% за месяц`}
                 />
 
@@ -4118,7 +4136,6 @@ export default function App() {
                 <div>
                   <p className="eyebrow">Детский сад №12 «Радуга» · 5 групп</p>
                   <h1>Посещаемость</h1>
-                  <p>Откройте группу, чтобы увидеть детей и календарь посещений каждого ребёнка.</p>
                 </div>
                 <span className="report-complete"><i /> Средняя посещаемость садика · {overallPercent}%</span>
               </section>
@@ -4128,7 +4145,6 @@ export default function App() {
                 tone="mint"
                 overline="Посещаемость"
                 title="Посещаемость садика"
-                subtitle="Средний процент по группам и календарь посещений каждого ребёнка."
                 badge={`Средняя ${overallPercent}% за месяц`}
               />
 
@@ -4211,7 +4227,7 @@ export default function App() {
           return (
             <div className="content section-view">
               <section className="section-header">
-                <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика: воспитатели, помощники и смены по каждой группе. Нажмите на группу, чтобы открыть список детей.</p></div>
+                <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1></div>
                 <span className="report-complete"><i /> 5 групп · 84 ребёнка</span>
               </section>
               <TabArtHeader
@@ -4219,7 +4235,6 @@ export default function App() {
                 tone="mint"
                 overline="Группы и персонал"
                 title="Пять групп «Радуги»"
-                subtitle="Воспитатели, помощники и состав каждой группы — видно сразу."
                 badge="5 групп · 84 ребёнка"
               />
               <div className="staff-layout">
@@ -4255,7 +4270,7 @@ export default function App() {
         {roleMode === "director" && active === "Объявления" && (
           <div className="content section-view">
             <section className="section-header">
-              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Объявления</h1><p>Опубликуйте новость для всех родителей садика или отдельной группы.</p></div>
+              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Объявления</h1></div>
               <span className="report-complete"><i /> {announcements.length} опубликовано</span>
             </section>
             <TabArtHeader
@@ -4263,7 +4278,6 @@ export default function App() {
               tone="peach"
               overline="Объявления"
               title="Новости для родителей"
-              subtitle="Объявление для всех групп или одной группы — сразу в кабинетах родителей."
               badge={`${announcements.length} опубликовано`}
             />
             <div className="announcements-grid">
@@ -4305,7 +4319,7 @@ export default function App() {
         {roleMode === "director" && active === "Меню" && (
           <div className="content section-view">
             <section className="section-header">
-              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Меню на неделю</h1><p>Выберите день, измените блюда и сохраните — родители увидят новое меню сразу.</p></div>
+              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Меню на неделю</h1></div>
               <span className="report-complete"><i /> 14–18 апреля</span>
             </section>
             <TabArtHeader
@@ -4313,7 +4327,6 @@ export default function App() {
               tone="peach"
               overline="Меню"
               title="Завтрак, обед и полдник"
-              subtitle="Пять дней недели: измените блюда дня — родители увидят новое меню сразу."
               badge="14–18 апреля"
             />
             <div className="menu-editor-layout">
