@@ -3287,10 +3287,10 @@ body {
 /* === Tab art banners (all tabs) === */
 .tab-art-banner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(170px, 38%);
+  grid-template-columns: minmax(0, 1fr) 196px;
   align-items: stretch;
   gap: 18px;
-  min-height: 154px;
+  height: 166px;
   margin: 0 0 22px;
   padding: 18px 18px 18px 24px;
   border: 1px solid #f0e9f3;
@@ -3347,7 +3347,7 @@ body {
 }
 .tab-art-figure {
   position: relative;
-  min-height: 118px;
+  height: 100%;
   border-radius: 16px;
   overflow: hidden;
   background: #f7f1f8;
@@ -3357,17 +3357,17 @@ body {
 .tab-art-figure img { object-fit: cover; object-position: center 55%; }
 
 @media (max-width: 900px) {
-  .tab-art-banner { grid-template-columns: minmax(0, 1fr) 34%; gap: 13px; min-height: 138px; padding: 15px 14px 15px 18px; margin-bottom: 18px; }
+  .tab-art-banner { grid-template-columns: minmax(0, 1fr) 168px; height: 156px; gap: 13px; padding: 15px 14px 15px 18px; margin-bottom: 18px; }
   .tab-art-copy h2 { font-size: 17px; }
   .tab-art-sub { font-size: 10.5px; }
 }
 @media (max-width: 560px) {
-  .tab-art-banner { grid-template-columns: minmax(0, 1fr) 116px; gap: 11px; min-height: 124px; padding: 13px 12px 13px 15px; border-radius: 18px; margin-bottom: 15px; }
+  .tab-art-banner { grid-template-columns: minmax(0, 1fr) 104px; height: 128px; gap: 11px; padding: 13px 12px 13px 15px; border-radius: 18px; margin-bottom: 15px; }
   .tab-art-copy .overline { font-size: 8px; margin-bottom: 4px; }
   .tab-art-copy h2 { font-size: 15.5px; letter-spacing: -.4px; }
   .tab-art-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 10px; margin-top: 5px; }
   .tab-art-badge { margin-top: 7px; padding: 4px 7px; font-size: 8px; letter-spacing: .2px; }
-  .tab-art-figure { min-height: 100px; border-radius: 13px; }
+  .tab-art-figure { border-radius: 13px; }
 }
 
 /* === Home mini calendar === */

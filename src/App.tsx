@@ -408,7 +408,7 @@ function HomeEventsPanel({
                 onClick={() => setSelectedDate(cell.isoDate)}
                 onDoubleClick={() => onOpenCalendar(cell.isoDate, monthIdx)}
                 className={`mini-cal-day${cell.outside ? " outside" : ""}${cell.isoDate === TODAY_ISO ? " today" : ""}${cell.isoDate === selectedDate ? " selected" : ""}`}
-                aria-label={`${cell.day} ${monthObj.genitive}${dayEvents.length > 0 ? `, ${dayEvents.length} ${pluralEvents(dayEvents.length)}` : ""}`}
+                aria-label={cell.outside ? `${cell.day} — другой месяц` : `${cell.day} ${monthObj.genitive}${dayEvents.length > 0 ? `, ${dayEvents.length} ${pluralEvents(dayEvents.length)}` : ""}`}
                 aria-pressed={cell.isoDate === selectedDate}
               >
                 <span>{cell.day}</span>
@@ -2626,7 +2626,7 @@ export default function App() {
               tone="peach"
               overline="Оповещения"
               title="Ничего важного не пропустите"
-              subtitle="Публикации садика, напоминания и события — собраны по дням."
+              subtitle="Публикации садика и напоминания — отметьте прочитанное, история останется здесь."
               badge={`${notifications.length} публикаций`}
             />
 
@@ -3802,7 +3802,7 @@ export default function App() {
                 tone="mint"
                 overline="Посещаемость"
                 title="Календарь посещений"
-                subtitle="Рабочие дни садика: зелёные — ребёнок в группе, красные — отсутствовал."
+                subtitle="Сколько дней Соня была в группе, а где пропуски — по каждому месяцу."
                 badge={`${stats.present} из ${stats.total} рабочих дней`}
               />
 
@@ -4219,7 +4219,7 @@ export default function App() {
                 tone="mint"
                 overline="Группы и персонал"
                 title="Пять групп «Радуги»"
-                subtitle="Воспитатели, помощники и смены — в одном списке, с составом каждой группы."
+                subtitle="Воспитатели, помощники и состав каждой группы — видно сразу."
                 badge="5 групп · 84 ребёнка"
               />
               <div className="staff-layout">
@@ -4312,8 +4312,8 @@ export default function App() {
               art="menu"
               tone="peach"
               overline="Меню"
-              title="Меню на неделю"
-              subtitle="Измените блюда дня и сохраните — родители увидят новое меню сразу."
+              title="Завтрак, обед и полдник"
+              subtitle="Пять дней недели: измените блюда дня — родители увидят новое меню сразу."
               badge="14–18 апреля"
             />
             <div className="menu-editor-layout">
