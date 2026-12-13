@@ -877,11 +877,6 @@ export default function App() {
                 <div><span className="metric-icon lilac"><Icon name="moon" /></span><p>Дневной сон</p><strong>Хороший</strong><i><b style={{ width: "90%" }} /></i></div>
                 <div><span className="metric-icon yellow"><Icon name="heart" /></span><p>Настроение</p><strong>Отличное</strong><i><b style={{ width: "94%" }} /></i></div>
               </div>
-              <div className="today-menu">
-                <span className="metric-icon coral"><Icon name="food" /></span>
-                <div><p>Меню на сегодня</p><strong>Куриный суп, овощное пюре и запеканка</strong></div>
-                <button aria-label="Посмотреть меню"><Icon name="chevron" size={16} /></button>
-              </div>
             </article>
 
             <article className="panel menu-panel">

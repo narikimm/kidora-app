@@ -1779,6 +1779,9 @@ body {
 .home-cards-grid .photo-strip {
   margin-top: auto;
 }
+.home-cards-grid .metrics {
+  margin: auto 0;
+}
 .home-book-card {
   padding: 0 !important;
   overflow: hidden;
