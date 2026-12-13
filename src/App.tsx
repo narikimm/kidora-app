@@ -80,6 +80,7 @@ const parentNav: NavItem[] = [
   { label: "Календарь", icon: "calendar" },
   { label: "Альбомы", icon: "gallery" },
   { label: "Отчёты", icon: "document" },
+  { label: "Посещаемость", icon: "check" },
   { label: "Просьбы", icon: "clipboard" },
 ];
 
@@ -87,6 +88,7 @@ const teacherNav: NavItem[] = [
   { label: "Главная", icon: "home" },
   { label: "Просьбы", icon: "clipboard" },
   { label: "Отчёты", icon: "document" },
+  { label: "Посещаемость", icon: "check" },
   { label: "Сообщения", icon: "message" },
   { label: "Альбомы", icon: "gallery" },
   { label: "Календарь", icon: "calendar" },
@@ -96,6 +98,7 @@ const directorNav: NavItem[] = [
   { label: "Главная", icon: "home" },
   { label: "Заявки", icon: "clipboard" },
   { label: "Группы и персонал", icon: "users" },
+  { label: "Посещаемость", icon: "check" },
   { label: "Объявления", icon: "megaphone" },
   { label: "Календарь", icon: "calendar" },
   { label: "Сообщения", icon: "message" },
@@ -599,21 +602,162 @@ const initialReports = [
   },
 ];
 
-type GroupChild = {
+type ChildTone = "yellow" | "blue" | "lilac" | "mint" | "coral";
+
+type KindergartenChild = {
+  id: string;
   name: string;
   age: string;
   parent: string;
-  present: boolean;
-  tone: "yellow" | "blue" | "lilac" | "mint" | "coral";
+  tone: ChildTone;
+  groupId: string;
 };
 
-const initialGroupChildren: GroupChild[] = [
-  { name: "Соня Ковалева", age: "4 года", parent: "Анна Ковалева", present: true, tone: "yellow" },
-  { name: "Миша Орлов", age: "4 года", parent: "Дмитрий Орлов", present: true, tone: "blue" },
-  { name: "Алиса Ли", age: "4 года", parent: "Светлана Ли", present: true, tone: "lilac" },
-  { name: "Даня Волков", age: "5 лет", parent: "Ирина Волкова", present: false, tone: "mint" },
-  { name: "Ева Ким", age: "4 года", parent: "Ольга Ким", present: true, tone: "coral" },
+type GroupChild = KindergartenChild & { present: boolean };
+
+const kindergartenChildren: KindergartenChild[] = [
+  { id: "sun-sonya", name: "Соня Ковалева", age: "4 года", parent: "Анна Ковалева", tone: "yellow", groupId: "sun" },
+  { id: "sun-misha", name: "Миша Орлов", age: "4 года", parent: "Дмитрий Орлов", tone: "blue", groupId: "sun" },
+  { id: "sun-alisa", name: "Алиса Ли", age: "4 года", parent: "Светлана Ли", tone: "lilac", groupId: "sun" },
+  { id: "sun-danya", name: "Даня Волков", age: "5 лет", parent: "Ирина Волкова", tone: "mint", groupId: "sun" },
+  { id: "sun-eva", name: "Ева Ким", age: "4 года", parent: "Ольга Ким", tone: "coral", groupId: "sun" },
+  { id: "rom-vera", name: "Вера Соколова", age: "4 года", parent: "Екатерина Соколова", tone: "mint", groupId: "romashka" },
+  { id: "rom-kirill", name: "Кирилл Лебедев", age: "5 лет", parent: "Павел Лебедев", tone: "blue", groupId: "romashka" },
+  { id: "rom-masha", name: "Маша Зайцева", age: "4 года", parent: "Юлия Зайцева", tone: "coral", groupId: "romashka" },
+  { id: "rom-nikita", name: "Никита Павлов", age: "5 лет", parent: "Сергей Павлов", tone: "yellow", groupId: "romashka" },
+  { id: "zve-artem", name: "Артём Кузнецов", age: "6 лет", parent: "Ольга Кузнецова", tone: "lilac", groupId: "zvezda" },
+  { id: "zve-liza", name: "Лиза Новикова", age: "5 лет", parent: "Марина Новикова", tone: "coral", groupId: "zvezda" },
+  { id: "zve-gleb", name: "Глеб Егоров", age: "6 лет", parent: "Андрей Егоров", tone: "blue", groupId: "zvezda" },
+  { id: "zve-varya", name: "Варя Фёдорова", age: "5 лет", parent: "Наталья Фёдорова", tone: "yellow", groupId: "zvezda" },
+  { id: "zve-sasha", name: "Саша Титов", age: "6 лет", parent: "Елена Титова", tone: "mint", groupId: "zvezda" },
+  { id: "kap-maxim", name: "Максим Белов", age: "3 года", parent: "Анна Белова", tone: "blue", groupId: "kapelka" },
+  { id: "kap-stesha", name: "Стеша Ильина", age: "3 года", parent: "Вера Ильина", tone: "coral", groupId: "kapelka" },
+  { id: "kap-timur", name: "Тимур Хан", age: "2 года", parent: "Алина Хан", tone: "yellow", groupId: "kapelka" },
+  { id: "kap-lyuba", name: "Люба Гусева", age: "3 года", parent: "Ирина Гусева", tone: "lilac", groupId: "kapelka" },
+  { id: "rad-matvey", name: "Матвей Романов", age: "6 лет", parent: "Светлана Романова", tone: "mint", groupId: "raduga" },
+  { id: "rad-nika", name: "Ника Соловьёва", age: "7 лет", parent: "Татьяна Соловьёва", tone: "lilac", groupId: "raduga" },
+  { id: "rad-egor", name: "Егор Дроздов", age: "6 лет", parent: "Виктор Дроздов", tone: "blue", groupId: "raduga" },
+  { id: "rad-anya", name: "Аня Кузьмина", age: "7 лет", parent: "Мария Кузьмина", tone: "coral", groupId: "raduga" },
+  { id: "rad-lyova", name: "Лёва Богданов", age: "6 лет", parent: "Оксана Богданова", tone: "yellow", groupId: "raduga" },
 ];
+
+type AttendanceMark = "present" | "absent";
+type AttendanceMap = Record<string, Record<string, AttendanceMark>>;
+
+/** Демо-«сегодня» кабинета: понедельник, 14 апреля 2025. */
+const TODAY_ISO = "2025-04-14";
+
+const attendanceMonths = [
+  { year: 2025, month: 2, label: "Март 2025", genitive: "марта", short: "марте" },
+  { year: 2025, month: 3, label: "Апрель 2025", genitive: "апреля", short: "апреле" },
+];
+
+const weekDayLabels = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+const isoWeekday = (iso: string) => new Date(`${iso}T00:00:00`).getDay();
+
+const isWorkingIso = (iso: string) => {
+  const weekday = isoWeekday(iso);
+  return weekday !== 0 && weekday !== 6;
+};
+
+const workingDayDates = (year: number, month: number) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const dates: string[] = [];
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = `${year}-${pad(month + 1)}-${pad(day)}`;
+    if (isWorkingIso(iso)) dates.push(iso);
+  }
+  return dates;
+};
+
+const monthDaysCount = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
+
+const hashValue = (value: string) => {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+};
+
+/** Правдоподобные отметки за рабочие дни марта и апреля 2025. */
+const buildInitialAttendance = (): AttendanceMap => {
+  const map: AttendanceMap = {};
+  kindergartenChildren.forEach((child, index) => {
+    const marks: Record<string, AttendanceMark> = {};
+    attendanceMonths.forEach(({ year, month }) => {
+      const days = workingDayDates(year, month);
+      const absentRate = 9 + (index % 5) * 3;
+      let absentCount = 0;
+      days.forEach((iso) => {
+        const absent = hashValue(`${child.id}:${iso}`) % 100 < absentRate;
+        marks[iso] = absent ? "absent" : "present";
+        if (absent) absentCount++;
+      });
+      // у каждого третьего ребёнка — короткий больничный в середине месяца
+      if (index % 3 === 1) {
+        const start = Math.max(0, Math.min(9, days.length - 3));
+        for (let i = start; i < start + 3 && i < days.length; i++) {
+          if (marks[days[i]] !== "absent") {
+            marks[days[i]] = "absent";
+            absentCount++;
+          }
+        }
+      }
+      // держим 1–5 пропусков в месяц: календарь остаётся правдоподобным
+      if (absentCount > 5) {
+        let extra = absentCount - 5;
+        for (let i = days.length - 1; i >= 0 && extra > 0; i--) {
+          if (marks[days[i]] === "absent") {
+            marks[days[i]] = "present";
+            extra--;
+          }
+        }
+      } else if (absentCount < 2) {
+        for (let i = 0; i < days.length && absentCount < 2; i++) {
+          if (marks[days[i]] !== "absent") {
+            marks[days[i]] = "absent";
+            absentCount++;
+          }
+        }
+      }
+    });
+    map[child.id] = marks;
+  });
+  return map;
+};
+
+const attendanceStats = (marks: Record<string, AttendanceMark> | undefined, year: number, month: number) => {
+  const workingDays = workingDayDates(year, month);
+  const total = workingDays.length;
+  const present = workingDays.filter((iso) => marks?.[iso] === "present").length;
+  return {
+    present,
+    absent: total - present,
+    total,
+    percent: total > 0 ? Math.round((present / total) * 100) : 0,
+  };
+};
+
+const monthStatsForGroup = (groupId: string, marks: AttendanceMap, year: number, month: number) => {
+  return kindergartenChildren
+    .filter((child) => child.groupId === groupId)
+    .reduce((acc, child) => {
+      const stats = attendanceStats(marks[child.id], year, month);
+      return {
+        present: acc.present + stats.present,
+        total: acc.total + stats.total,
+        children: acc.children + 1,
+      };
+    }, { present: 0, total: 0, children: 0 });
+};
+
+const childrenOfGroup = (groupId: string) => kindergartenChildren.filter((child) => child.groupId === groupId);
+
+const groupTitle = (groupId: string) => `Группа «${kindergartenGroups.find((group) => group.id === groupId)?.name ?? "Солнышко"}»`;
 
 type ChildReport = {
   appetite: string;
@@ -997,6 +1141,143 @@ function ChildReportEditor({ child, report, onSave }: {
   );
 }
 
+function AttendanceMonthSwitch({ monthIdx, onChange }: { monthIdx: number; onChange: (next: number) => void }) {
+  return (
+    <div className="att-month-switch">
+      <button
+        type="button"
+        className="att-month-btn prev"
+        onClick={() => onChange(Math.max(0, monthIdx - 1))}
+        disabled={monthIdx === 0}
+        aria-label="Предыдущий месяц"
+      >
+        <Icon name="chevron" size={16} />
+      </button>
+      <span>{attendanceMonths[monthIdx].label}</span>
+      <button
+        type="button"
+        className="att-month-btn next"
+        onClick={() => onChange(Math.min(attendanceMonths.length - 1, monthIdx + 1))}
+        disabled={monthIdx === attendanceMonths.length - 1}
+        aria-label="Следующий месяц"
+      >
+        <Icon name="chevron" size={16} />
+      </button>
+    </div>
+  );
+}
+
+function AttendanceCalendar({
+  monthIdx,
+  marks,
+  onToggle,
+  caption,
+}: {
+  monthIdx: number;
+  marks: Record<string, AttendanceMark> | undefined;
+  onToggle?: (iso: string) => void;
+  caption?: string;
+}) {
+  const { year, month, genitive } = attendanceMonths[monthIdx];
+  const cells = buildMonthCells(year, month);
+  return (
+    <div className="att-calendar">
+      {caption && <p className="att-calendar-caption">{caption}</p>}
+      <div className="att-weekdays">
+        {weekDayLabels.map((day) => <span key={day}>{day}</span>)}
+      </div>
+      <div className={`att-grid${onToggle ? " editable" : ""}`}>
+        {cells.map((cell) => {
+          const today = cell.isoDate === TODAY_ISO;
+          if (cell.outside) {
+            return <span className="att-cell outside" key={cell.isoDate}>{cell.day}</span>;
+          }
+          if (!isWorkingIso(cell.isoDate)) {
+            return <span className={`att-cell weekend${today ? " today" : ""}`} key={cell.isoDate}><b>{cell.day}</b></span>;
+          }
+          const mark = marks?.[cell.isoDate];
+          const state = mark === "present" ? "present" : mark === "absent" ? "absent" : "unmarked";
+          const label = mark === "present" ? "Присутствовал" : mark === "absent" ? "Отсутствовал" : "Без отметки";
+          const content = (
+            <>
+              <b>{cell.day}</b>
+              <i aria-hidden="true">{mark === "present" ? "✓" : mark === "absent" ? "✕" : "·"}</i>
+            </>
+          );
+          if (!onToggle) {
+            return (
+              <span className={`att-cell ${state}${today ? " today" : ""}`} key={cell.isoDate} title={`${cell.day} ${genitive} — ${label}`}>
+                {content}
+              </span>
+            );
+          }
+          return (
+            <button
+              type="button"
+              className={`att-cell ${state}${today ? " today" : ""}`}
+              key={cell.isoDate}
+              onClick={() => onToggle(cell.isoDate)}
+              aria-pressed={mark === "present"}
+              aria-label={`${cell.day} ${genitive}: ${label}. Нажмите, чтобы изменить отметку`}
+            >
+              {content}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AttendanceLegend() {
+  return (
+    <div className="att-legend">
+      <span><i className="att-dot present" /> Присутствовал</span>
+      <span><i className="att-dot absent" /> Отсутствовал</span>
+      <span><i className="att-dot weekend" /> Выходной</span>
+    </div>
+  );
+}
+
+function AttendanceSummary({
+  title,
+  present,
+  total,
+  year,
+  month,
+  female,
+  note,
+}: {
+  title: string;
+  present: number;
+  total: number;
+  year: number;
+  month: number;
+  female?: boolean;
+  note?: string;
+}) {
+  const percent = total > 0 ? Math.round((present / total) * 100) : 0;
+  const absent = total - present;
+  const weekends = Math.max(0, monthDaysCount(year, month) - total);
+  return (
+    <article className="panel att-summary-panel">
+      <p className="overline">{title}</p>
+      <div className="att-summary-main">
+        <strong>{present}/{total}</strong>
+        <span>рабочих дней</span>
+      </div>
+      <div className="att-progress"><i style={{ width: `${percent}%` }} /></div>
+      <div className="att-summary-percent"><strong>{percent}%</strong><span>посещаемость за месяц</span></div>
+      <div className="att-summary-rows">
+        <div><span className="att-dot present" /> {female ? "Присутствовала" : "Присутствовал"} <strong>{present}</strong></div>
+        <div><span className="att-dot absent" /> {female ? "Отсутствовала" : "Отсутствовал"} <strong>{absent}</strong></div>
+        <div><span className="att-dot weekend" /> Выходные дни <strong>{weekends}</strong></div>
+      </div>
+      {note && <p className="att-summary-note">{note}</p>}
+    </article>
+  );
+}
+
 export default function App() {
   const [authStage, setAuthStage] = useState<AuthStage>(() => {
     try {
@@ -1044,7 +1325,12 @@ export default function App() {
 
   const [active, setActive] = useState("Главная");
   const [roleMode, setRoleMode] = useState<RoleMode>("parent");
-  const [groupChildren, setGroupChildren] = useState(initialGroupChildren);
+  const [attendance, setAttendance] = useState<AttendanceMap>(() => buildInitialAttendance());
+  const [attendanceMonthIdx, setAttendanceMonthIdx] = useState(1);
+  const [attendanceChild, setAttendanceChild] = useState<string | null>(null);
+  const [directorAttendanceGroup, setDirectorAttendanceGroup] = useState<string | null>(null);
+  const [directorAttendanceChild, setDirectorAttendanceChild] = useState<string | null>(null);
+  const [directorRosterGroup, setDirectorRosterGroup] = useState<string | null>(null);
   const [childReports, setChildReports] = useState(initialChildReports);
   const [selectedReportChild, setSelectedReportChild] = useState("Соня Ковалева");
   const [pendingRegistrations, setPendingRegistrations] = useState(initialPendingRegistrations);
@@ -1164,7 +1450,7 @@ export default function App() {
   const mobileNavItems = roleMode === "parent"
     ? parentNav.filter((item) => item.label !== "Оповещения")
     : roleMode === "director"
-      ? directorNav.filter((item) => ["Главная", "Заявки", "Календарь", "Сообщения", "Меню"].includes(item.label))
+      ? directorNav.filter((item) => ["Главная", "Заявки", "Посещаемость", "Календарь", "Сообщения", "Меню"].includes(item.label))
       : navForRole;
   const visibleConversations = roleMode === "teacher" ? teacherConversations : roleMode === "director" ? directorConversations : conversations;
   const unreadCount = notifications.filter((item) => !readNotifications.includes(item.id)).length;
@@ -1173,6 +1459,11 @@ export default function App() {
   const activeChatDays = activeConversation ? [...new Set(activeConversation.messages.map((item) => item.day))] : [];
   const pendingRequestsCount = parentRequests.filter((item) => item.status === "Ожидает").length;
   const pendingRegistrationsCount = pendingRegistrations.filter((item) => item.status === "На проверке").length;
+  const attendanceMonth = attendanceMonths[attendanceMonthIdx];
+  const groupChildren: GroupChild[] = childrenOfGroup("sun").map((child) => ({
+    ...child,
+    present: attendance[child.id]?.[TODAY_ISO] === "present",
+  }));
   const filledReportsCount = groupChildren.filter((child) => childReports[child.name]?.filled).length;
   const presentChildrenCount = groupChildren.filter((child) => child.present).length;
 
@@ -1186,6 +1477,16 @@ export default function App() {
       setSelectedContact(null);
       setEmojiOpen(false);
     }
+    if (label !== "Посещаемость") {
+      setAttendanceChild(null);
+      setDirectorAttendanceGroup(null);
+      setDirectorAttendanceChild(null);
+    } else {
+      setAttendanceMonthIdx(1);
+    }
+    if (label !== "Группы и персонал") {
+      setDirectorRosterGroup(null);
+    }
   };
 
   const switchRole = (mode: RoleMode) => {
@@ -1198,6 +1499,11 @@ export default function App() {
     setEmojiOpen(false);
     setMessageOpen(false);
     setLightboxPhoto(null);
+    setAttendanceChild(null);
+    setAttendanceMonthIdx(1);
+    setDirectorAttendanceGroup(null);
+    setDirectorAttendanceChild(null);
+    setDirectorRosterGroup(null);
   };
 
   const openConversation = (index: number) => {
@@ -1261,7 +1567,17 @@ export default function App() {
   };
 
   const toggleChildAttendance = (name: string) => {
-    setGroupChildren((current) => current.map((child) => child.name === name ? { ...child, present: !child.present } : child));
+    const child = kindergartenChildren.find((item) => item.name === name);
+    if (!child) return;
+    toggleAttendanceDay(child.id, TODAY_ISO);
+  };
+
+  const toggleAttendanceDay = (childId: string, iso: string) => {
+    setAttendance((current) => {
+      const childMarks = current[childId] ?? {};
+      const nextMark: AttendanceMark = childMarks[iso] === "absent" ? "present" : "absent";
+      return { ...current, [childId]: { ...childMarks, [iso]: nextMark } };
+    });
   };
 
   const saveChildReport = (name: string, report: ChildReport) => {
@@ -1921,7 +2237,7 @@ export default function App() {
           </div>
         </div>
 
-        {roleMode === "parent" && !["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы"].includes(active) && <div className="content">
+        {roleMode === "parent" && !["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы", "Посещаемость"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
@@ -3059,34 +3375,391 @@ export default function App() {
           </div>
         )}
 
-        {roleMode === "director" && active === "Группы и персонал" && (
-          <div className="content section-view">
-            <section className="section-header">
-              <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика: воспитатели, помощники и смены по каждой группе.</p></div>
-              <span className="report-complete"><i /> 5 групп · 84 ребёнка</span>
-            </section>
-            <div className="staff-layout">
-              <section className="panel">
-                <div className="panel-heading"><div><p className="overline">Группы</p><h2>Группы и воспитатели</h2></div></div>
-                <div className="staff-groups-grid">
-                  {kindergartenGroups.map((group) => (
-                    <article className="staff-group-card" key={group.id}>
-                      <div className="group-name-cell">
-                        <span className={`group-dot ${group.tone}`} />
-                        <div><strong>Группа «{group.name}»</strong><small>{group.age} · {group.children} детей</small></div>
-                      </div>
-                      <div className="staff-group-people">
-                        <p><span>Воспитатель</span><strong>{group.teacher}</strong></p>
-                        <p><span>Помощник</span><strong>{group.assistant}</strong></p>
-                        <p><span>Смена</span><strong>08:00–18:00</strong></p>
-                      </div>
-                    </article>
-                  ))}
+        {roleMode === "parent" && active === "Посещаемость" && (() => {
+          const myChild = kindergartenChildren.find((child) => child.name === displayChildName)
+            ?? kindergartenChildren.find((child) => child.id === "sun-sonya")
+            ?? kindergartenChildren[0];
+          const marks = attendance[myChild.id];
+          const stats = attendanceStats(marks, attendanceMonth.year, attendanceMonth.month);
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">{displayGroup} · {myChild.name}</p>
+                  <h1>Посещаемость</h1>
+                  <p>Календарь посещений по рабочим дням садика: зелёные дни — ребёнок был в группе, красные — отсутствовал.</p>
                 </div>
+                <span className="report-complete"><i /> {stats.present}/{stats.total} рабочих дней · {stats.percent}%</span>
               </section>
+
+              <div className="attendance-layout">
+                <section className="panel attendance-calendar-panel">
+                  <div className="att-panel-head">
+                    <div><p className="overline">Календарь посещений</p><h2>{attendanceMonth.label}</h2></div>
+                    <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={setAttendanceMonthIdx} />
+                  </div>
+                  <AttendanceCalendar
+                    monthIdx={attendanceMonthIdx}
+                    marks={marks}
+                    caption={`${myChild.name} · ${stats.present} из ${stats.total} рабочих дней`}
+                  />
+                  <AttendanceLegend />
+                </section>
+
+                <aside className="attendance-side">
+                  <AttendanceSummary
+                    title="Итог месяца"
+                    present={stats.present}
+                    total={stats.total}
+                    year={attendanceMonth.year}
+                    month={attendanceMonth.month}
+                    female
+                    note="Считаем только рабочие дни садика — понедельник–пятница."
+                  />
+                  <article className="panel teacher-hint-card">
+                    <span className="card-icon mint"><Icon name="check" /></span>
+                    <h3>Отметки ставит воспитатель</h3>
+                    <p>Когда Мария Сергеевна отмечает ребёнка в группе, календарь и итог месяца обновляются здесь сразу.</p>
+                  </article>
+                </aside>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
+
+        {roleMode === "teacher" && active === "Посещаемость" && (() => {
+          const selected = attendanceChild ? groupChildren.find((child) => child.name === attendanceChild) ?? null : null;
+
+          if (!selected) {
+            const monthTotals = groupChildren.reduce((acc, child) => {
+              const stats = attendanceStats(attendance[child.id], attendanceMonth.year, attendanceMonth.month);
+              return { present: acc.present + stats.present, total: acc.total + stats.total };
+            }, { present: 0, total: 0 });
+            return (
+              <div className="content section-view">
+                <section className="section-header">
+                  <div>
+                    <p className="eyebrow">Группа «Солнышко» · {groupChildren.length} детей в списке</p>
+                    <h1>Посещаемость</h1>
+                    <p>Выберите ребёнка, чтобы открыть календарь и отметить дни. Счётчик считается только по рабочим дням месяца.</p>
+                  </div>
+                  <span className="report-complete"><i /> {monthTotals.present}/{monthTotals.total} рабочих дней в группе</span>
+                </section>
+
+                <section className="panel att-list-panel">
+                  <div className="att-list-head">
+                    <div><p className="overline">Список детей</p><h2>{attendanceMonth.label}</h2></div>
+                    <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={setAttendanceMonthIdx} />
+                  </div>
+                  <div className="att-children-list">
+                    {groupChildren.map((child) => {
+                      const stats = attendanceStats(attendance[child.id], attendanceMonth.year, attendanceMonth.month);
+                      return (
+                        <button type="button" className="att-child-row" key={child.id} onClick={() => setAttendanceChild(child.name)}>
+                          <span className={`child-avatar ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                          <span className="att-child-copy">
+                            <strong>{child.name}</strong>
+                            <small>{child.age} · {child.parent}</small>
+                          </span>
+                          <span className={`att-status-pill ${child.present ? "present" : "absent"}`}>
+                            <i /> {child.present ? "В садике" : "Отсутствует"}
+                          </span>
+                          <span className="att-child-stats">{stats.present}/{stats.total} рабочих дней · {stats.percent}%</span>
+                          <Icon name="chevron" size={16} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            );
+          }
+
+          const marks = attendance[selected.id];
+          const stats = attendanceStats(marks, attendanceMonth.year, attendanceMonth.month);
+          return (
+            <div className="content section-view">
+              <button type="button" className="kid-folder-back" onClick={() => setAttendanceChild(null)}>← Все дети</button>
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">Группа «Солнышко» · {selected.age} · {selected.parent}</p>
+                  <h1>{selected.name}</h1>
+                  <p>Нажмите на рабочий день, чтобы переключить отметку: {stats.present}/{stats.total} рабочих дней · {stats.percent}%.</p>
+                </div>
+                <span className={`att-status-pill ${selected.present ? "present" : "absent"}`}>
+                  <i /> {selected.present ? "В садике" : "Отсутствует"}
+                </span>
+              </section>
+
+              <div className="attendance-layout">
+                <section className="panel attendance-calendar-panel">
+                  <div className="att-panel-head">
+                    <div><p className="overline">Календарь посещений</p><h2>{attendanceMonth.label}</h2></div>
+                    <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={setAttendanceMonthIdx} />
+                  </div>
+                  <AttendanceCalendar
+                    monthIdx={attendanceMonthIdx}
+                    marks={marks}
+                    onToggle={(iso) => toggleAttendanceDay(selected.id, iso)}
+                    caption="Нажмите на рабочий день, чтобы переключить отметку"
+                  />
+                  <AttendanceLegend />
+                </section>
+
+                <aside className="attendance-side">
+                  <AttendanceSummary
+                    title="Итог месяца"
+                    present={stats.present}
+                    total={stats.total}
+                    year={attendanceMonth.year}
+                    month={attendanceMonth.month}
+                    note="Счётчик обновляется сразу после каждой отметки и виден родителям."
+                  />
+                  <article className="panel teacher-hint-card">
+                    <span className="card-icon coral"><Icon name="bell" /></span>
+                    <h3>Родитель увидит изменение</h3>
+                    <p>Отметка в календаре сразу появляется в кабинете родителя и в сводке директора.</p>
+                  </article>
+                </aside>
+              </div>
+            </div>
+          );
+        })()}
+
+        {roleMode === "director" && active === "Посещаемость" && (() => {
+          const openGroup = directorAttendanceGroup ? kindergartenGroups.find((group) => group.id === directorAttendanceGroup) ?? null : null;
+          const openChild = directorAttendanceChild ? kindergartenChildren.find((child) => child.name === directorAttendanceChild) ?? null : null;
+
+          if (openGroup && openChild) {
+            const marks = attendance[openChild.id];
+            const stats = attendanceStats(marks, attendanceMonth.year, attendanceMonth.month);
+            return (
+              <div className="content section-view">
+                <button type="button" className="kid-folder-back" onClick={() => setDirectorAttendanceChild(null)}>← Дети группы</button>
+                <section className="section-header">
+                  <div>
+                    <p className="eyebrow">Группа «{openGroup.name}» · {openChild.age} · родитель: {openChild.parent}</p>
+                    <h1>{openChild.name}</h1>
+                    <p>Календарь посещений только для чтения: отметки ставит воспитатель группы.</p>
+                  </div>
+                  <span className={`att-status-pill ${attendance[openChild.id]?.[TODAY_ISO] === "present" ? "present" : "absent"}`}>
+                    <i /> {attendance[openChild.id]?.[TODAY_ISO] === "present" ? "В садике" : "Отсутствует"}
+                  </span>
+                </section>
+
+                <div className="attendance-layout">
+                  <section className="panel attendance-calendar-panel">
+                    <div className="att-panel-head">
+                      <div><p className="overline">Календарь посещений</p><h2>{attendanceMonth.label}</h2></div>
+                      <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={setAttendanceMonthIdx} />
+                    </div>
+                    <AttendanceCalendar
+                      monthIdx={attendanceMonthIdx}
+                      marks={marks}
+                      caption={`${openChild.name} · ${stats.present} из ${stats.total} рабочих дней`}
+                    />
+                    <AttendanceLegend />
+                  </section>
+
+                  <aside className="attendance-side">
+                    <AttendanceSummary
+                      title="Итог месяца"
+                      present={stats.present}
+                      total={stats.total}
+                      year={attendanceMonth.year}
+                      month={attendanceMonth.month}
+                      note="Только рабочие дни садика — понедельник–пятница."
+                    />
+                    <article className="panel teacher-hint-card">
+                      <span className="card-icon mint"><Icon name="users" /></span>
+                      <h3>Воспитатель: {openGroup.teacher}</h3>
+                      <p>Помощник — {openGroup.assistant}. Смена группы: 08:00–18:00.</p>
+                    </article>
+                  </aside>
+                </div>
+              </div>
+            );
+          }
+
+          if (openGroup) {
+            const roster = childrenOfGroup(openGroup.id);
+            const presentToday = roster.filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
+            const groupStats = monthStatsForGroup(openGroup.id, attendance, attendanceMonth.year, attendanceMonth.month);
+            const groupPercent = groupStats.total > 0 ? Math.round((groupStats.present / groupStats.total) * 100) : 0;
+            return (
+              <div className="content section-view">
+                <button type="button" className="kid-folder-back" onClick={() => setDirectorAttendanceGroup(null)}>← Все группы</button>
+                <section className="section-header">
+                  <div>
+                    <p className="eyebrow">Детский сад №12 «Радуга» · {openGroup.age}</p>
+                    <h1>Группа «{openGroup.name}»</h1>
+                    <p>Воспитатель — {openGroup.teacher}. Выберите ребёнка, чтобы открыть календарь посещений.</p>
+                  </div>
+                  <span className="report-complete"><i /> {groupStats.present}/{groupStats.total} рабочих дней · {groupPercent}%</span>
+                </section>
+
+                <section className="panel att-list-panel">
+                  <div className="att-list-head">
+                    <div><p className="overline">Дети группы</p><h2>{attendanceMonth.label}</h2></div>
+                    <AttendanceMonthSwitch monthIdx={attendanceMonthIdx} onChange={setAttendanceMonthIdx} />
+                  </div>
+                  <div className="att-children-list">
+                    {roster.map((child) => {
+                      const stats = attendanceStats(attendance[child.id], attendanceMonth.year, attendanceMonth.month);
+                      const presentTodayChild = attendance[child.id]?.[TODAY_ISO] === "present";
+                      return (
+                        <button type="button" className="att-child-row" key={child.id} onClick={() => setDirectorAttendanceChild(child.name)}>
+                          <span className={`child-avatar ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                          <span className="att-child-copy">
+                            <strong>{child.name}</strong>
+                            <small>{child.age} · {child.parent}</small>
+                          </span>
+                          <span className={`att-status-pill ${presentTodayChild ? "present" : "absent"}`}>
+                            <i /> {presentTodayChild ? "В садике" : "Отсутствует"}
+                          </span>
+                          <span className="att-child-stats">{stats.present}/{stats.total} рабочих дней · {stats.percent}%</span>
+                          <Icon name="chevron" size={16} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="att-list-footnote">{presentToday} из {roster.length} детей в садике сегодня · средняя посещаемость группы {groupPercent}%</p>
+                </section>
+              </div>
+            );
+          }
+
+          const groupCards = kindergartenGroups.map((group) => {
+            const roster = childrenOfGroup(group.id);
+            const presentToday = roster.filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
+            const stats = monthStatsForGroup(group.id, attendance, attendanceMonth.year, attendanceMonth.month);
+            const percent = stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
+            return { group, roster, presentToday, ...stats, percent };
+          });
+          const overall = groupCards.reduce((acc, card) => ({ present: acc.present + card.present, total: acc.total + card.total }), { present: 0, total: 0 });
+          const overallPercent = overall.total > 0 ? Math.round((overall.present / overall.total) * 100) : 0;
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">Детский сад №12 «Радуга» · 5 групп</p>
+                  <h1>Посещаемость</h1>
+                  <p>Откройте группу, чтобы увидеть детей и календарь посещений каждого ребёнка.</p>
+                </div>
+                <span className="report-complete"><i /> {overall.present}/{overall.total} рабочих дней · {overallPercent}%</span>
+              </section>
+
+              <div className="att-group-grid">
+                {groupCards.map(({ group, roster, presentToday, present, total, percent }) => (
+                  <button type="button" className="att-group-card" key={group.id} onClick={() => setDirectorAttendanceGroup(group.id)}>
+                    <span className="att-group-top">
+                      <span className={`group-dot ${group.tone}`} />
+                      <span className="att-group-name"><strong>Группа «{group.name}»</strong><small>{group.age} · {roster.length} детей</small></span>
+                      <Icon name="chevron" size={16} />
+                    </span>
+                    <span className="att-group-teacher"><span>Воспитатель</span><strong>{group.teacher}</strong></span>
+                    <span className="att-group-today">
+                      <span className={`att-status-pill ${presentToday === roster.length ? "present" : "absent"}`}>
+                        <i /> {presentToday} из {roster.length} в садике
+                      </span>
+                    </span>
+                    <span className="att-group-month">
+                      <span className="att-group-percent">{percent}%</span>
+                      <span className="att-group-days">{present}/{total} рабочих дней</span>
+                    </span>
+                    <span className="att-progress"><i style={{ width: `${percent}%` }} /></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {roleMode === "director" && active === "Группы и персонал" && (() => {
+          const openGroup = directorRosterGroup ? kindergartenGroups.find((group) => group.id === directorRosterGroup) ?? null : null;
+
+          if (openGroup) {
+            const roster = childrenOfGroup(openGroup.id);
+            const presentToday = roster.filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
+            const groupStats = monthStatsForGroup(openGroup.id, attendance, attendanceMonth.year, attendanceMonth.month);
+            const groupPercent = groupStats.total > 0 ? Math.round((groupStats.present / groupStats.total) * 100) : 0;
+            return (
+              <div className="content section-view">
+                <button type="button" className="kid-folder-back" onClick={() => setDirectorRosterGroup(null)}>← Все группы</button>
+                <section className="section-header">
+                  <div>
+                    <p className="eyebrow">Детский сад №12 «Радуга» · {openGroup.age}</p>
+                    <h1>Группа «{openGroup.name}»</h1>
+                    <p>Воспитатель — {openGroup.teacher}, помощник — {openGroup.assistant}. Смена группы 08:00–18:00.</p>
+                  </div>
+                  <span className="report-complete"><i /> {roster.length} детей в списке</span>
+                </section>
+
+                <section className="panel">
+                  <div className="panel-heading">
+                    <div><p className="overline">Дети группы</p><h2>Список детей</h2></div>
+                    <span className="attendance-summary">{presentToday} в садике · {roster.length - presentToday} отсутствует</span>
+                  </div>
+                  <div className="roster-list">
+                    {roster.map((child) => {
+                      const presentTodayChild = attendance[child.id]?.[TODAY_ISO] === "present";
+                      const stats = attendanceStats(attendance[child.id], attendanceMonth.year, attendanceMonth.month);
+                      return (
+                        <article className="roster-row" key={child.id}>
+                          <span className={`child-avatar small ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                          <div className="roster-copy">
+                            <strong>{child.name}</strong>
+                            <span>{child.age} · родитель: {child.parent}</span>
+                          </div>
+                          <span className={`att-status-pill ${presentTodayChild ? "present" : "absent"}`}>
+                            <i /> {presentTodayChild ? "В садике" : "Отсутствует"}
+                          </span>
+                          <span className="roster-stats">{stats.present}/{stats.total} · {stats.percent}%</span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  <p className="att-list-footnote">Средняя посещаемость группы за {attendanceMonth.label.toLowerCase()}: {groupPercent}%</p>
+                </section>
+              </div>
+            );
+          }
+
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1><p>Пять групп садика: воспитатели, помощники и смены по каждой группе. Нажмите на группу, чтобы открыть список детей.</p></div>
+                <span className="report-complete"><i /> 5 групп · 84 ребёнка</span>
+              </section>
+              <div className="staff-layout">
+                <section className="panel">
+                  <div className="panel-heading"><div><p className="overline">Группы</p><h2>Группы и воспитатели</h2></div><span className="attendance-summary">Нажмите на группу — откроется список детей</span></div>
+                  <div className="staff-groups-grid">
+                    {kindergartenGroups.map((group) => {
+                      const presentToday = childrenOfGroup(group.id).filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
+                      return (
+                        <button type="button" className="staff-group-card clickable" key={group.id} onClick={() => setDirectorRosterGroup(group.id)}>
+                          <span className="staff-group-card-top">
+                            <span className="group-name-cell">
+                              <span className={`group-dot ${group.tone}`} />
+                              <span><strong>Группа «{group.name}»</strong><small>{group.age} · {group.children} детей</small></span>
+                            </span>
+                            <Icon name="chevron" size={16} />
+                          </span>
+                          <span className="staff-group-people">
+                            <span><span>Воспитатель</span><strong>{group.teacher}</strong></span>
+                            <span><span>Помощник</span><strong>{group.assistant}</strong></span>
+                            <span><span>Сегодня</span><strong>{presentToday} в садике</strong></span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            </div>
+          );
+        })()}
 
         {roleMode === "director" && active === "Объявления" && (
           <div className="content section-view">
