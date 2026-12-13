@@ -69,7 +69,7 @@ const navItems: { label: string; icon: IconName }[] = [
 
 type ParentRequestItem = {
   id: number;
-  category: "Лекарства" | "Прогулка" | "Кто заберёт" | "Другое";
+  category: string;
   when: string;
   text: string;
   status: "Ожидает" | "Принято" | "Выполнено";
@@ -487,7 +487,8 @@ export default function App() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiCategory, setEmojiCategory] = useState(0);
   const [parentRequests, setParentRequests] = useState<ParentRequestItem[]>(initialParentRequests);
-  const [reqCategory, setReqCategory] = useState<ParentRequestItem["category"]>("Лекарства");
+  const [reqCategory, setReqCategory] = useState<"Лекарства" | "Прогулка" | "Кто заберёт" | "Другое">("Лекарства");
+  const [reqCustomCategory, setReqCustomCategory] = useState("");
   const [reqWhen, setReqWhen] = useState("Сегодня, после обеда");
   const [reqText, setReqText] = useState("");
   const [calendarMonthIdx, setCalendarMonthIdx] = useState(2);
@@ -1622,7 +1623,7 @@ export default function App() {
                     setParentRequests((current) => [
                       {
                         id: Date.now(),
-                        category: reqCategory,
+                        category: reqCategory === "Другое" && reqCustomCategory.trim() ? reqCustomCategory.trim() : reqCategory,
                         when: reqWhen.trim() || "Сегодня",
                         text: reqText.trim(),
                         status: "Ожидает",
@@ -1630,6 +1631,7 @@ export default function App() {
                       ...current,
                     ]);
                     setReqText("");
+                    setReqCustomCategory("");
                   }}
                 >
                   <label>
@@ -1647,6 +1649,20 @@ export default function App() {
                       ))}
                     </div>
                   </label>
+
+                  {reqCategory === "Другое" && (
+                    <label>
+                      <span>Своя категория</span>
+                      <input
+                        type="text"
+                        value={reqCustomCategory}
+                        onChange={(event) => setReqCustomCategory(event.target.value)}
+                        placeholder="Например: Бассейн, Логопед, Аллергия"
+                        autoFocus
+                        required
+                      />
+                    </label>
+                  )}
 
                   <label>
                     <span>Когда это нужно</span>
