@@ -896,7 +896,6 @@ export default function App() {
                   <div key={meal}><span>{meal}</span><strong>{weekMenu[menuDay].meals[index]}</strong></div>
                 ))}
               </div>
-              <p className="allergy-note">Меню составлено с учётом пищевых особенностей Сони</p>
             </article>
 
             <article className="panel home-book-card" onClick={() => setActive("Отчёты")}>
