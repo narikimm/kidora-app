@@ -3683,3 +3683,171 @@ body {
   .notification-history.feed-unified { gap: 9px; }
   .feed-card .notification-state.feed-calendar-btn { grid-column: 2; width: max-content; }
 }
+
+/* Registration role switch & teacher application form */
+.auth-role-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: #f4f1f9;
+}
+.auth-role-switch button {
+  height: 38px;
+  border-radius: 12px;
+  color: #7d7791;
+  font-size: 11px;
+  font-weight: 800;
+}
+.auth-role-switch button.active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 6px 16px rgba(96, 84, 128, .12);
+}
+.auth-choice-cards {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.auth-choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 15px;
+  text-align: left;
+  border: 1.5px solid #ece7f3;
+  border-radius: 15px;
+  background: #fcfbfe;
+  color: var(--ink);
+  transition: .16s ease;
+}
+.auth-choice-card strong { font-size: 11.5px; }
+.auth-choice-card span { color: #8b859d; font-size: 10px; line-height: 1.45; }
+.auth-choice-card:hover { border-color: #d8cdea; background: #fbf8ff; }
+.auth-choice-card.active {
+  border-color: #c9bbe8;
+  background: linear-gradient(120deg, #f7f1ff, #eef7ff);
+  box-shadow: 0 8px 20px rgba(120, 106, 160, .08);
+}
+.auth-choice-sub {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.auth-choice-sub button {
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #f5f3f8;
+  color: #7d7791;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.auth-choice-sub button.active { background: #e6f2ec; color: #2f7259; }
+
+/* Director applications: teacher block */
+.apps-block { display: grid; gap: 12px; margin-bottom: 22px; }
+.apps-block-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.apps-block-head h2 { margin: 0; font-size: 17px; }
+.apps-block-head > span { color: #98a19d; font-size: 10px; font-weight: 700; }
+.teacher-app-badge {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.teacher-app-badge.replace { background: #e8f0fb; color: #3d6285; }
+.teacher-app-badge.expand { background: #f6edfa; color: #6d4f86; }
+.teacher-app-card .registration-child { margin-top: 12px; }
+.teacher-app-grid strong { word-break: break-word; }
+
+/* Director groups & staff management */
+.staff-section-header { align-items: flex-start; }
+.staff-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.staff-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffd659, #ffc334);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(232, 173, 44, .18);
+}
+.staff-form-panel { margin-bottom: 18px; animation: eventFormIn .22s ease both; }
+.staff-form-close { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: #f5f1f8; color: #8a7f98; }
+.staff-mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; margin: 14px 0 16px; border-radius: 14px; background: #f4f1f9; }
+.staff-mode-switch button { min-height: 36px; padding: 6px 10px; border-radius: 11px; color: #7d7791; font-size: 10.5px; font-weight: 800; line-height: 1.3; }
+.staff-mode-switch button.active { background: #fff; color: var(--ink); box-shadow: 0 6px 16px rgba(96, 84, 128, .1); }
+.staff-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.staff-form-grid label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.staff-form-grid label > span { color: #6b6680; font-size: 10px; font-weight: 700; }
+.staff-form-grid input, .staff-form-grid select {
+  width: 100%;
+  height: 41px;
+  padding: 0 12px;
+  border: 1.5px solid #ebe6f1;
+  border-radius: 12px;
+  background: #fcfbfe;
+  color: var(--ink);
+  font-size: 11px;
+  outline: none;
+}
+.staff-form-grid input:focus, .staff-form-grid select:focus { border-color: #c9bbe8; background: #fff; }
+.staff-form-note-field { grid-column: span 3; }
+.staff-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.staff-form-actions .request-submit-btn { width: auto; padding: 0 16px; }
+.staff-form-cancel { height: 38px; padding: 0 14px; border-radius: 11px; background: #f3effa; color: #5e5684; font-size: 10px; font-weight: 700; }
+.staff-form-error { margin: 12px 0 0; padding: 10px 13px; border-radius: 11px; background: #ffece8; color: #a1493c; font-size: 10.5px; font-weight: 700; }
+.staff-form-notice { margin: 0 0 14px; padding: 11px 14px; border-radius: 13px; background: #e6f5ee; color: #2f7259; font-size: 10.5px; font-weight: 700; line-height: 1.45; }
+.staff-layout.split { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
+.staff-group-open { display: flex; flex-direction: column; width: 100%; text-align: left; color: inherit; }
+.staff-quick-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 11px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #eef5f0;
+  color: #3f7259;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.staff-quick-change:hover { background: #e0efe6; }
+.staff-archive-panel .panel-heading { align-items: center; }
+.staff-archive-list { display: grid; gap: 2px; margin-top: 12px; }
+.staff-archive-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0f1ed; }
+.staff-archive-row:last-child { border-bottom: 0; }
+.staff-archive-row .avatar { width: 34px; height: 34px; flex: none; font-size: 10px; }
+.staff-archive-row > div { display: flex; flex-direction: column; min-width: 0; }
+.staff-archive-row strong { font-size: 11px; }
+.staff-archive-row span { margin-top: 2px; color: #8b958f; font-size: 9.5px; }
+.staff-archive-row small { margin-top: 3px; color: #a3aca7; font-size: 9px; line-height: 1.4; }
+
+@media (max-width: 1100px) {
+  .staff-layout.split { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .staff-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staff-form-note-field { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .auth-role-switch button { font-size: 10.5px; }
+  .apps-block-head h2 { font-size: 15.5px; }
+  .staff-form-grid { grid-template-columns: 1fr; }
+  .staff-form-note-field { grid-column: span 1; }
+  .staff-header-actions { justify-content: flex-start; }
+  .staff-add-button { width: 100%; justify-content: center; }
+  .staff-mode-switch button { font-size: 9.5px; }
+  .staff-form-actions .request-submit-btn { width: 100%; justify-content: center; }
+}

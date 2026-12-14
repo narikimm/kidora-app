@@ -858,49 +858,53 @@ const hashValue = (value: string) => {
   return hash >>> 0;
 };
 
-/** Правдоподобные отметки за рабочие дни марта и апреля 2025. */
+/** Правдоподобные отметки за рабочие дни марта и апреля 2025 для одного ребёнка. */
+const buildChildAttendanceMarks = (childId: string, index: number): Record<string, AttendanceMark> => {
+  const marks: Record<string, AttendanceMark> = {};
+  attendanceMonths.forEach(({ year, month }) => {
+    const days = workingDayDates(year, month);
+    const absentRate = 9 + (index % 5) * 3;
+    let absentCount = 0;
+    days.forEach((iso) => {
+      const absent = hashValue(`${childId}:${iso}`) % 100 < absentRate;
+      marks[iso] = absent ? "absent" : "present";
+      if (absent) absentCount++;
+    });
+    // у каждого третьего ребёнка — короткий больничный в середине месяца
+    if (index % 3 === 1) {
+      const start = Math.max(0, Math.min(9, days.length - 3));
+      for (let i = start; i < start + 3 && i < days.length; i++) {
+        if (marks[days[i]] !== "absent") {
+          marks[days[i]] = "absent";
+          absentCount++;
+        }
+      }
+    }
+    // держим 1–5 пропусков в месяц: календарь остаётся правдоподобным
+    if (absentCount > 5) {
+      let extra = absentCount - 5;
+      for (let i = days.length - 1; i >= 0 && extra > 0; i--) {
+        if (marks[days[i]] === "absent") {
+          marks[days[i]] = "present";
+          extra--;
+        }
+      }
+    } else if (absentCount < 2) {
+      for (let i = 0; i < days.length && absentCount < 2; i++) {
+        if (marks[days[i]] !== "absent") {
+          marks[days[i]] = "absent";
+          absentCount++;
+        }
+      }
+    }
+  });
+  return marks;
+};
+
 const buildInitialAttendance = (): AttendanceMap => {
   const map: AttendanceMap = {};
   kindergartenChildren.forEach((child, index) => {
-    const marks: Record<string, AttendanceMark> = {};
-    attendanceMonths.forEach(({ year, month }) => {
-      const days = workingDayDates(year, month);
-      const absentRate = 9 + (index % 5) * 3;
-      let absentCount = 0;
-      days.forEach((iso) => {
-        const absent = hashValue(`${child.id}:${iso}`) % 100 < absentRate;
-        marks[iso] = absent ? "absent" : "present";
-        if (absent) absentCount++;
-      });
-      // у каждого третьего ребёнка — короткий больничный в середине месяца
-      if (index % 3 === 1) {
-        const start = Math.max(0, Math.min(9, days.length - 3));
-        for (let i = start; i < start + 3 && i < days.length; i++) {
-          if (marks[days[i]] !== "absent") {
-            marks[days[i]] = "absent";
-            absentCount++;
-          }
-        }
-      }
-      // держим 1–5 пропусков в месяц: календарь остаётся правдоподобным
-      if (absentCount > 5) {
-        let extra = absentCount - 5;
-        for (let i = days.length - 1; i >= 0 && extra > 0; i--) {
-          if (marks[days[i]] === "absent") {
-            marks[days[i]] = "present";
-            extra--;
-          }
-        }
-      } else if (absentCount < 2) {
-        for (let i = 0; i < days.length && absentCount < 2; i++) {
-          if (marks[days[i]] !== "absent") {
-            marks[days[i]] = "absent";
-            absentCount++;
-          }
-        }
-      }
-    });
-    map[child.id] = marks;
+    map[child.id] = buildChildAttendanceMarks(child.id, index);
   });
   return map;
 };
@@ -917,8 +921,8 @@ const attendanceStats = (marks: Record<string, AttendanceMark> | undefined, year
   };
 };
 
-const monthStatsForGroup = (groupId: string, marks: AttendanceMap, year: number, month: number) => {
-  return kindergartenChildren
+const monthStatsForGroup = (groupId: string, marks: AttendanceMap, year: number, month: number, list: KindergartenChild[] = kindergartenChildren) => {
+  return list
     .filter((child) => child.groupId === groupId)
     .reduce((acc, child) => {
       const stats = attendanceStats(marks[child.id], year, month);
@@ -930,7 +934,8 @@ const monthStatsForGroup = (groupId: string, marks: AttendanceMap, year: number,
     }, { present: 0, total: 0, children: 0 });
 };
 
-const childrenOfGroup = (groupId: string) => kindergartenChildren.filter((child) => child.groupId === groupId);
+const childrenOfGroup = (groupId: string, list: KindergartenChild[] = kindergartenChildren) =>
+  list.filter((child) => child.groupId === groupId);
 
 const childrenCountLabel = (count: number) => {
   const tail = count % 100;
@@ -943,7 +948,24 @@ const childrenCountLabel = (count: number) => {
 
 const absentWord = (count: number) => (count === 1 ? "отсутствует" : "отсутствуют");
 
-const groupTitle = (groupId: string) => `Группа «${kindergartenGroups.find((group) => group.id === groupId)?.name ?? "Солнышко"}»`;
+const groupTitle = (groupId: string) => `Группа «${initialKindergartenGroups.find((group) => group.id === groupId)?.name ?? "Солнышко"}»`;
+
+const groupNameOf = (group: { name: string }) => `Группа «${group.name}»`;
+
+const groupsCountLabel = (count: number) => {
+  const last = count % 100;
+  const lastDigit = count % 10;
+  if (last >= 11 && last <= 14) return "групп";
+  if (lastDigit === 1) return "группа";
+  if (lastDigit >= 2 && lastDigit <= 4) return "группы";
+  return "групп";
+};
+
+const NEW_GROUP_CHILDREN: { name: string; age: string; parent: string }[] = [
+  { name: "Тихон Мельников", age: "3 года", parent: "Марина Мельникова" },
+  { name: "Ася Гринько", age: "4 года", parent: "Ольга Гринько" },
+  { name: "Лев Шульц", age: "3 года", parent: "Ирина Шульц" },
+];
 
 type ChildReport = {
   appetite: string;
@@ -1063,10 +1085,78 @@ const initialPendingRegistrations: PendingRegistration[] = [
   },
 ];
 
+type TeacherPosition = "Воспитатель" | "Старший воспитатель" | "Младший воспитатель";
+
+type TeacherAppointmentMode = "replace" | "expand";
+
+type TeacherApplicationStatus = "На проверке" | "Одобрено · Доступ открыт" | "Отклонено";
+
+type TeacherApplication = {
+  id: number;
+  teacherName: string;
+  position: TeacherPosition;
+  phone: string;
+  phoneVerified: boolean;
+  kindergarten: string;
+  mode: TeacherAppointmentMode;
+  groupId: string | null;
+  replaceTeacher: string;
+  newGroupName: string;
+  note: string;
+  received: string;
+  status: TeacherApplicationStatus;
+};
+
+const initialTeacherApplications: TeacherApplication[] = [
+  {
+    id: 101,
+    teacherName: "Наталья Игоревна Кузнецова",
+    position: "Старший воспитатель",
+    phone: "+7 916 340-55-12",
+    phoneVerified: true,
+    kindergarten: "Детский сад №12 «Радуга»",
+    mode: "replace",
+    groupId: "zvezda",
+    replaceTeacher: "Ольга Смирнова",
+    newGroupName: "",
+    note: "Ольга Андреевна уволилась 11 апреля, группу нужно принять с понедельника. Стаж 9 лет, вела подготовительную группу.",
+    received: "Сегодня, 07:55",
+    status: "На проверке",
+  },
+  {
+    id: 102,
+    teacherName: "Дарья Павловна Ершова",
+    position: "Воспитатель",
+    phone: "+7 903 617-24-88",
+    phoneVerified: true,
+    kindergarten: "Детский сад №12 «Радуга»",
+    mode: "expand",
+    groupId: null,
+    replaceTeacher: "",
+    newGroupName: "Облачко",
+    note: "Открываем группу для детей 3–4 лет при расширении садика, воспитатель нужен с первого дня.",
+    received: "Вчера, 18:20",
+    status: "На проверке",
+  },
+];
+
+type RetiredTeacher = {
+  id: number;
+  name: string;
+  group: string;
+  since: string;
+  reason: string;
+};
+
+const initialRetiredTeachers: RetiredTeacher[] = [
+  { id: 1, name: "Тамара Ильинична Мороз", group: "Радуга", since: "3 апреля", reason: "перевод в другой садик" },
+];
+
 type KindergartenGroup = {
   id: string;
   name: string;
   teacher: string;
+  extraTeachers?: string[];
   assistant: string;
   age: string;
   children: number;
@@ -1076,10 +1166,10 @@ type KindergartenGroup = {
   tone: "yellow" | "blue" | "lilac" | "mint" | "coral";
 };
 
-const kindergartenGroups: KindergartenGroup[] = [
+const initialKindergartenGroups: KindergartenGroup[] = [
   { id: "sun", name: "Солнышко", teacher: "Мария Сергеевна", assistant: "Ольга Андреевна", age: "3–4 года", children: 18, present: 16, reports: 80, requests: 3, tone: "yellow" },
   { id: "romashka", name: "Ромашка", teacher: "Анна Викторовна", assistant: "Галина Петровна", age: "4–5 лет", children: 17, present: 16, reports: 94, requests: 2, tone: "lilac" },
-  { id: "zvezda", name: "Звёздочки", teacher: "Наталья Игоревна", assistant: "Мария Алексеевна", age: "5–6 лет", children: 18, present: 17, reports: 89, requests: 1, tone: "blue" },
+  { id: "zvezda", name: "Звёздочки", teacher: "Ольга Смирнова", assistant: "Мария Алексеевна", age: "5–6 лет", children: 18, present: 17, reports: 89, requests: 1, tone: "blue" },
   { id: "kapelka", name: "Капелька", teacher: "Татьяна Петровна", assistant: "Оксана Юрьевна", age: "2–3 года", children: 14, present: 13, reports: 93, requests: 0, tone: "mint" },
   { id: "raduga", name: "Радуга", teacher: "Ирина Васильевна", assistant: "Светлана Николаевна", age: "6–7 лет", children: 17, present: 16, reports: 100, requests: 3, tone: "coral" },
 ];
@@ -1264,10 +1354,12 @@ function TeacherRequestCard({ item, onStatus, onNote }: {
   );
 }
 
-function ChildReportEditor({ child, report, onSave }: {
+function ChildReportEditor({ child, report, onSave, teacherName, teacherGroup }: {
   child: string;
   report: ChildReport;
   onSave: (report: ChildReport) => void;
+  teacherName: string;
+  teacherGroup: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [appetite, setAppetite] = useState(report.appetite);
@@ -1307,7 +1399,7 @@ function ChildReportEditor({ child, report, onSave }: {
     >
       <div className="report-form-heading">
         <div className="avatar avatar-teacher">М</div>
-        <p><strong>Отчёт о дне · {child}</strong><span>Мария Сергеевна · воспитатель группы «Солнышко»</span></p>
+        <p><strong>Отчёт о дне · {child}</strong><span>{teacherName} · воспитатель группы «{teacherGroup}»</span></p>
       </div>
 
       {!editing ? (
@@ -1520,32 +1612,360 @@ function AttendanceSummary({
   );
 }
 
+type SavedAuth = {
+  stage?: AuthStage;
+  profile?: RegistrationProfile;
+  regRole?: "parent" | "teacher";
+  teacherDraft?: TeacherApplication | null;
+};
+
+const readSavedAuth = (): SavedAuth => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved) as SavedAuth;
+  } catch {
+    // ignore storage errors
+  }
+  return {};
+};
+
+const KINDERGARTEN_OPTIONS = ["Детский сад №12 «Радуга»"];
+
+const TEACHER_POSITIONS: TeacherPosition[] = ["Воспитатель", "Старший воспитатель", "Младший воспитатель"];
+
+const todayTimeLabel = () => {
+  const now = new Date();
+  const time = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  return `Сегодня, ${time}`;
+};
+
+function TeacherRegistrationForm({
+  groups,
+  initial,
+  initialStep,
+  onSubmit,
+}: {
+  groups: KindergartenGroup[];
+  initial: TeacherApplication | null;
+  initialStep: 1 | 2;
+  onSubmit: (draft: Omit<TeacherApplication, "id" | "received" | "status">) => void;
+}) {
+  const initialExpandTarget: "existing" | "new" = initial && initial.mode === "expand" && initial.newGroupName ? "new" : "existing";
+  const [step, setStep] = useState<1 | 2>(initialStep);
+  const [name, setName] = useState(initial?.teacherName ?? "");
+  const [position, setPosition] = useState<TeacherPosition>(initial?.position ?? "Воспитатель");
+  const [phone, setPhone] = useState(initial?.phone ?? "");
+  const [phoneVerified, setPhoneVerified] = useState(Boolean(initial?.phoneVerified));
+  const [kindergarten, setKindergarten] = useState(initial?.kindergarten ?? KINDERGARTEN_OPTIONS[0]);
+  const [mode, setMode] = useState<TeacherAppointmentMode>(initial?.mode ?? "replace");
+  const [expandTarget, setExpandTarget] = useState<"existing" | "new">(initialExpandTarget);
+  const [groupId, setGroupId] = useState(initial?.groupId ?? groups[0]?.id ?? "");
+  const [newGroupName, setNewGroupName] = useState(initial?.newGroupName ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [sentCode, setSentCode] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [codeTimer, setCodeTimer] = useState(0);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (codeTimer <= 0) return;
+    const id = window.setTimeout(() => setCodeTimer((t) => t - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [codeTimer]);
+
+  const targetGroup = groups.find((group) => group.id === groupId) ?? groups[0];
+  const wantsNewGroup = mode === "expand" && expandTarget === "new";
+
+  const sendVerificationCode = () => {
+    setError("");
+    if (name.trim().split(/\s+/).filter(Boolean).length < 2) {
+      setError("Укажите, пожалуйста, ваши имя, отчество и фамилию.");
+      return;
+    }
+    if (phone.replace(/\D/g, "").length < 8) {
+      setError("Введите корректный номер телефона для получения кода.");
+      return;
+    }
+    setSentCode(String(Math.floor(1000 + Math.random() * 9000)));
+    setCodeInput("");
+    setCodeTimer(60);
+  };
+
+  const verifyPhone = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    if (name.trim().split(/\s+/).filter(Boolean).length < 2) {
+      setError("Укажите ФИО воспитателя — так он попадёт в заявку директору.");
+      return;
+    }
+    if (!sentCode) {
+      setError("Сначала запросите идентификационный код на ваш номер.");
+      return;
+    }
+    if (codeInput.trim() !== sentCode) {
+      setError("Неверный код. Проверьте цифры из SMS и попробуйте снова.");
+      return;
+    }
+    setPhoneVerified(true);
+    setStep(2);
+  };
+
+  const submitApplication = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    if (wantsNewGroup && newGroupName.trim().length < 2) {
+      setError("Введите название новой группы, например «Облачко».");
+      return;
+    }
+    onSubmit({
+      teacherName: name.trim(),
+      position,
+      phone,
+      phoneVerified,
+      kindergarten,
+      mode: wantsNewGroup ? "expand" : mode,
+      groupId: wantsNewGroup ? null : targetGroup?.id ?? null,
+      replaceTeacher: mode === "replace" ? targetGroup?.teacher ?? "" : "",
+      newGroupName: wantsNewGroup ? newGroupName.trim() : "",
+      note: note.trim(),
+    });
+  };
+
+  return (
+    <>
+      <div className="auth-steps" role="tablist" aria-label="Шаги регистрации воспитателя">
+        <button
+          type="button"
+          className={`auth-step-pill ${step === 1 ? "active" : ""} ${phoneVerified ? "done" : ""}`}
+          onClick={() => setStep(1)}
+        >
+          <b>1</b> Личность и телефон {phoneVerified && "✓"}
+        </button>
+        <button
+          type="button"
+          className={`auth-step-pill ${step === 2 ? "active" : ""}`}
+          disabled={!phoneVerified}
+          onClick={() => phoneVerified && setStep(2)}
+        >
+          <b>2</b> Группа и формат
+        </button>
+        <span className="auth-step-pill">
+          <b>3</b> Проверка директора
+        </span>
+      </div>
+
+      {step === 1 ? (
+        <form className="auth-form" onSubmit={verifyPhone}>
+          <h1>Регистрация воспитателя</h1>
+          <p className="auth-subtitle">Подтвердите личность по коду из SMS — директор увидит заявку с проверенным номером телефона.</p>
+
+          <label className="auth-field">
+            <span>ФИО воспитателя</span>
+            <input
+              type="text"
+              placeholder="Например, Иванова Мария Петровна"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+
+          <label className="auth-field">
+            <span>Должность</span>
+            <select value={position} onChange={(event) => setPosition(event.target.value as TeacherPosition)}>
+              {TEACHER_POSITIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+
+          <div className="auth-phone-row">
+            <label className="auth-field">
+              <span>Номер телефона</span>
+              <input
+                type="tel"
+                placeholder="+7 999 123-45-67"
+                value={phone}
+                onChange={(event) => { setPhone(event.target.value); setPhoneVerified(false); }}
+              />
+            </label>
+            <button
+              type="button"
+              className="auth-secondary-btn"
+              onClick={sendVerificationCode}
+              disabled={codeTimer > 0}
+            >
+              {codeTimer > 0 ? `Повторить (${codeTimer} с)` : sentCode ? "Отправить снова" : "Получить код"}
+            </button>
+          </div>
+
+          {sentCode && (
+            <div className="sms-preview-box" role="status">
+              <Icon name="message" size={16} />
+              <div>
+                <strong>SMS от Kidora (демо-имитация)</strong>
+                <span>Ваш идентификационный код для подтверждения личности: <b>{sentCode}</b></span>
+              </div>
+            </div>
+          )}
+
+          {sentCode && (
+            <label className="auth-field">
+              <span>Идентификационный код из SMS (4 цифры)</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                className="code-input"
+                placeholder="• • • •"
+                value={codeInput}
+                onChange={(event) => setCodeInput(event.target.value.replace(/\D/g, ""))}
+              />
+            </label>
+          )}
+
+          {error && <p className="auth-error">{error}</p>}
+
+          <div className="auth-actions">
+            <button type="submit" className="auth-primary-btn" disabled={!sentCode}>
+              Подтвердить номер и выбрать группу
+            </button>
+          </div>
+        </form>
+      ) : (
+        <form className="auth-form" onSubmit={submitApplication}>
+          <div className="verified-phone-banner">
+            <Icon name="check" size={15} />
+            <span>Телефон <strong>{phone}</strong> подтверждён</span>
+          </div>
+          <h1>Группа и формат назначения</h1>
+          <p className="auth-subtitle">Выберите, куда и почему вы приходите: на смену воспитателя в группе или на расширение садика.</p>
+
+          <label className="auth-field">
+            <span>Детский сад</span>
+            <select value={kindergarten} onChange={(event) => setKindergarten(event.target.value)}>
+              {KINDERGARTEN_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+
+          <div className="auth-choice-cards" role="radiogroup" aria-label="Формат назначения">
+            <button
+              type="button"
+              className={`auth-choice-card ${mode === "replace" ? "active" : ""}`}
+              onClick={() => setMode("replace")}
+              aria-pressed={mode === "replace"}
+            >
+              <strong>Смена воспитателя в группе</strong>
+              <span>Заменяете воспитателя, который уволился или перешёл в другую группу</span>
+            </button>
+            <button
+              type="button"
+              className={`auth-choice-card ${mode === "expand" ? "active" : ""}`}
+              onClick={() => setMode("expand")}
+              aria-pressed={mode === "expand"}
+            >
+              <strong>Расширение садика / новая группа</strong>
+              <span>Дополнительный воспитатель в группу или новая группа</span>
+            </button>
+          </div>
+
+          {mode === "expand" && (
+            <div className="auth-choice-sub" role="radiogroup" aria-label="Куда добавить воспитателя">
+              <button
+                type="button"
+                className={expandTarget === "existing" ? "active" : ""}
+                onClick={() => setExpandTarget("existing")}
+                aria-pressed={expandTarget === "existing"}
+              >
+                Во вторые воспитатели группы
+              </button>
+              <button
+                type="button"
+                className={expandTarget === "new" ? "active" : ""}
+                onClick={() => setExpandTarget("new")}
+                aria-pressed={expandTarget === "new"}
+              >
+                Новая группа
+              </button>
+            </div>
+          )}
+
+          {wantsNewGroup ? (
+            <label className="auth-field">
+              <span>Название новой группы</span>
+              <input
+                type="text"
+                placeholder="Например, Облачко"
+                value={newGroupName}
+                onChange={(event) => setNewGroupName(event.target.value)}
+              />
+            </label>
+          ) : (
+            <label className="auth-field">
+              <span>{mode === "replace" ? "Группа, в которой меняете воспитателя" : "Группа, куда добавляетесь"}</span>
+              <select value={groupId} onChange={(event) => setGroupId(event.target.value)}>
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name} · сейчас {group.teacher}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="auth-field">
+            <span>Комментарий для директора (необязательно)</span>
+            <input
+              type="text"
+              placeholder="Например: с понедельника, стаж 9 лет, вела подготовительную группу"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+
+          {error && <p className="auth-error">{error}</p>}
+
+          <div className="auth-actions split">
+            <button type="button" className="auth-secondary-btn" onClick={() => setStep(1)}>
+              ← Назад
+            </button>
+            <button type="submit" className="auth-primary-btn">
+              Отправить заявку директору
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
 export default function App() {
-  const [authStage, setAuthStage] = useState<AuthStage>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as { stage?: AuthStage };
-        if (parsed.stage) return parsed.stage;
-      }
-    } catch {
-      // ignore storage errors
+  const [authStage, setAuthStage] = useState<AuthStage>(() => readSavedAuth().stage ?? "register");
+  const [profile, setProfile] = useState<RegistrationProfile>(() => readSavedAuth().profile ?? emptyProfile);
+  const [regRole, setRegRole] = useState<"parent" | "teacher">(() => readSavedAuth().regRole ?? "parent");
+  const [teacherDraft, setTeacherDraft] = useState<TeacherApplication | null>(() => readSavedAuth().teacherDraft ?? null);
+  const [teacherApplications, setTeacherApplications] = useState<TeacherApplication[]>(() => {
+    const draft = readSavedAuth().teacherDraft;
+    if (draft && !initialTeacherApplications.some((item) => item.id === draft.id)) {
+      return [draft, ...initialTeacherApplications];
     }
-    return "register";
+    return initialTeacherApplications;
   });
-  const [profile, setProfile] = useState<RegistrationProfile>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as { profile?: RegistrationProfile };
-        if (parsed.profile) return parsed.profile;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return emptyProfile;
-  });
+  const [groups, setGroups] = useState<KindergartenGroup[]>(initialKindergartenGroups);
+  const [childrenList, setChildrenList] = useState<KindergartenChild[]>(kindergartenChildren);
+  const [retiredTeachers, setRetiredTeachers] = useState<RetiredTeacher[]>(initialRetiredTeachers);
+  const [teacherGroupId, setTeacherGroupId] = useState("sun");
+  const [teacherIdentityName, setTeacherIdentityName] = useState("Мария Сергеевна");
+  const [teacherIdentityPosition, setTeacherIdentityPosition] = useState("Воспитатель");
+  const [staffFormOpen, setStaffFormOpen] = useState(false);
+  const [staffMode, setStaffMode] = useState<TeacherAppointmentMode>("replace");
+  const [staffName, setStaffName] = useState("");
+  const [staffPosition, setStaffPosition] = useState<TeacherPosition>("Воспитатель");
+  const [staffPhone, setStaffPhone] = useState("");
+  const [staffGroupId, setStaffGroupId] = useState("sun");
+  const [staffExpandTarget, setStaffExpandTarget] = useState<"existing" | "new">("existing");
+  const [staffNewGroup, setStaffNewGroup] = useState("");
+  const [staffNote, setStaffNote] = useState("");
+  const [staffNotice, setStaffNotice] = useState("");
   const [regStep, setRegStep] = useState<1 | 2>(1);
+  const [teacherStartStep, setTeacherStartStep] = useState<1 | 2>(1);
   const [sentCode, setSentCode] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState("");
   const [codeTimer, setCodeTimer] = useState(0);
@@ -1553,11 +1973,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stage: authStage, profile }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ stage: authStage, profile, regRole, teacherDraft }));
     } catch {
       // ignore storage errors
     }
-  }, [authStage, profile]);
+  }, [authStage, profile, regRole, teacherDraft]);
 
   useEffect(() => {
     if (codeTimer <= 0) return;
@@ -1693,7 +2113,18 @@ export default function App() {
       ],
     },
   ];
-  const roleProfile = roleMeta.find((item) => item.id === roleMode) ?? roleMeta[0];
+  const teacherGroup = groups.find((group) => group.id === teacherGroupId) ?? groups[0];
+  const teacherGroupName = teacherGroup?.name ?? "Солнышко";
+  const teacherGroupLabel = `Группа «${teacherGroupName}»`;
+  const currentRoleMeta = roleMeta.map((role) => role.id === "teacher"
+    ? {
+      ...role,
+      name: teacherIdentityName,
+      role: `${teacherIdentityPosition} · «${teacherGroupName}»`,
+      initials: getInitials(teacherIdentityName, "ВС"),
+    }
+    : role);
+  const roleProfile = currentRoleMeta.find((item) => item.id === roleMode) ?? currentRoleMeta[0];
   const navForRole = roleMode === "parent" ? parentNav : roleMode === "teacher" ? teacherNav : directorNav;
   const mobileNavItems = roleMode === "parent"
     ? parentNav.filter((item) => item.label !== "Оповещения")
@@ -1706,11 +2137,16 @@ export default function App() {
   const activeChatDays = activeConversation ? [...new Set(activeConversation.messages.map((item) => item.day))] : [];
   const pendingRequestsCount = parentRequests.filter((item) => item.status === "Ожидает").length;
   const pendingRegistrationsCount = pendingRegistrations.filter((item) => item.status === "На проверке").length;
+  const pendingTeacherApplications = teacherApplications.filter((item) => item.status === "На проверке");
+  const pendingTeacherApplicationsCount = pendingTeacherApplications.length;
+  const pendingApplicationsTotal = pendingRegistrationsCount + pendingTeacherApplicationsCount;
   const attendanceMonth = attendanceMonths[attendanceMonthIdx];
-  const groupChildren: GroupChild[] = childrenOfGroup("sun").map((child) => ({
+  const groupChildren: GroupChild[] = childrenOfGroup(teacherGroupId, childrenList).map((child) => ({
     ...child,
     present: attendance[child.id]?.[TODAY_ISO] === "present",
   }));
+  const totalChildren = groups.reduce((sum, group) => sum + group.children, 0);
+  const directorGroupSubtitle = `${groups.length} ${groupsCountLabel(groups.length)} · ${totalChildren} ${childrenCountLabel(totalChildren)}`;
   const filledReportsCount = groupChildren.filter((child) => childReports[child.name]?.filled).length;
   const presentChildrenCount = groupChildren.filter((child) => child.present).length;
   const upcomingActivities = [...events]
@@ -2176,9 +2612,160 @@ export default function App() {
     setAuthStage("pending");
   };
 
+  const submitTeacherApplication = (draft: Omit<TeacherApplication, "id" | "received" | "status">) => {
+    const application: TeacherApplication = {
+      ...draft,
+      id: Date.now(),
+      received: todayTimeLabel(),
+      status: "На проверке",
+    };
+    setTeacherApplications((current) => [application, ...current]);
+    setTeacherDraft(application);
+    setTeacherStartStep(1);
+    setAuthError("");
+    setAuthStage("pending");
+  };
+
+  const ensureNewGroup = (rawName: string, teacherName: string) => {
+    const name = rawName.trim();
+    const id = `group-${Date.now()}`;
+    const created: KindergartenChild[] = NEW_GROUP_CHILDREN.map((child, index) => ({
+      id: `${id}-${index + 1}`,
+      name: child.name,
+      age: child.age,
+      parent: child.parent,
+      tone: (["yellow", "blue", "lilac", "mint", "coral"] as ChildTone[])[index % 5],
+      groupId: id,
+    }));
+    const marks = Object.fromEntries(created.map((child, index) => [child.id, buildChildAttendanceMarks(child.id, index + 17)]));
+    const presentCount = created.filter((child) => marks[child.id][TODAY_ISO] === "present").length;
+    const newGroup: KindergartenGroup = {
+      id,
+      name,
+      teacher: teacherName,
+      assistant: "не назначен",
+      age: "3–4 года",
+      children: created.length,
+      present: presentCount,
+      reports: 0,
+      requests: 0,
+      tone: "mint",
+    };
+    setChildrenList((current) => [...current, ...created]);
+    setAttendance((current) => ({ ...current, ...marks }));
+    setGroups((current) => [...current, newGroup]);
+    return newGroup;
+  };
+
+  const applyTeacherAppointment = (application: TeacherApplication) => {
+    if (application.mode === "replace" && application.groupId) {
+      const target = groups.find((group) => group.id === application.groupId);
+      if (!target) return null;
+      setGroups((current) => current.map((group) => group.id === target.id ? { ...group, teacher: application.teacherName } : group));
+      if (target.teacher && target.teacher !== application.teacherName) {
+        setRetiredTeachers((current) => [{
+          id: Date.now(),
+          name: target.teacher,
+          group: target.name,
+          since: "сегодня",
+          reason: `замена · вместо неё — ${application.teacherName}`,
+        }, ...current]);
+      }
+      return { groupId: target.id, groupName: target.name };
+    }
+    if (application.groupId) {
+      const target = groups.find((group) => group.id === application.groupId);
+      if (!target) return null;
+      setGroups((current) => current.map((group) => group.id === target.id
+        ? { ...group, extraTeachers: [...(group.extraTeachers ?? []), application.teacherName] }
+        : group));
+      return { groupId: target.id, groupName: target.name };
+    }
+    const newGroup = ensureNewGroup(application.newGroupName || "Новая группа", application.teacherName);
+    return { groupId: newGroup.id, groupName: newGroup.name };
+  };
+
+  const decideTeacherApplication = (id: number, status: TeacherApplicationStatus) => {
+    const application = teacherApplications.find((item) => item.id === id);
+    if (!application || application.status !== "На проверке") return null;
+    setTeacherApplications((current) => current.map((item) => item.id === id ? { ...item, status } : item));
+    setTeacherDraft((current) => current && current.id === id ? { ...current, status } : current);
+    if (status === "Отклонено") return null;
+    return applyTeacherAppointment(application);
+  };
+
+  const approveTeacherFromPending = () => {
+    const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
+    if (!pendingApplication) return;
+    const placement = decideTeacherApplication(pendingApplication.id, "Одобрено · Доступ открыт");
+    if (placement) {
+      setTeacherGroupId(placement.groupId);
+      setTeacherIdentityName(pendingApplication.teacherName);
+      setTeacherIdentityPosition(pendingApplication.position);
+    }
+    setRoleMode("teacher");
+    setActive("Главная");
+    setAuthStage("app");
+  };
+
+  const rejectTeacherFromPending = () => {
+    const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
+    if (pendingApplication) decideTeacherApplication(pendingApplication.id, "Отклонено");
+    setAuthStage("rejected");
+  };
+
+  const saveStaffAssignment = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStaffNotice("");
+    const name = staffName.trim();
+    if (name.split(/\s+/).filter(Boolean).length < 2) {
+      setStaffNotice("Укажите ФИО воспитателя — имя, отчество и фамилию.");
+      return;
+    }
+    const creatingNewGroup = staffMode === "expand" && staffExpandTarget === "new";
+    if (creatingNewGroup) {
+      const groupName = staffNewGroup.trim();
+      if (groupName.length < 2) {
+        setStaffNotice("Введите название новой группы, например «Облачко».");
+        return;
+      }
+      const newGroup = ensureNewGroup(groupName, name);
+      setStaffNotice(`Группа «${newGroup.name}» добавлена в садик · воспитатель ${name}.`);
+    } else {
+      const target = groups.find((group) => group.id === staffGroupId);
+      if (!target) return;
+      if (staffMode === "replace") {
+        setGroups((current) => current.map((group) => group.id === target.id ? { ...group, teacher: name } : group));
+        if (target.teacher && target.teacher !== name) {
+          setRetiredTeachers((current) => [{
+            id: Date.now(),
+            name: target.teacher,
+            group: target.name,
+            since: "сегодня",
+            reason: `замена · вместо неё — ${name}`,
+          }, ...current]);
+        }
+        setStaffNotice(`Группа «${target.name}»: новый воспитатель — ${name}. ${target.teacher} в архиве.`);
+      } else {
+        setGroups((current) => current.map((group) => group.id === target.id
+          ? { ...group, extraTeachers: [...(group.extraTeachers ?? []), name] }
+          : group));
+        setStaffNotice(`В группу «${target.name}» добавлен второй воспитатель — ${name}.`);
+      }
+    }
+    setStaffName("");
+    setStaffPhone("");
+    setStaffNote("");
+    setStaffNewGroup("");
+    setStaffFormOpen(false);
+  };
+
   const enterDemoAccount = () => {
     setProfile(defaultDemoProfile);
     setAuthError("");
+    setRegRole("parent");
+    setRoleMode("parent");
+    setActive("Главная");
     setAuthStage("app");
   };
 
@@ -2189,6 +2776,14 @@ export default function App() {
     setCodeTimer(0);
     setRegStep(1);
     setAuthError("");
+    setRegRole("parent");
+    setTeacherDraft(null);
+    setTeacherStartStep(1);
+    setTeacherIdentityName("Мария Сергеевна");
+    setTeacherIdentityPosition("Воспитатель");
+    setTeacherGroupId("sun");
+    setRoleMode("parent");
+    setActive("Главная");
     setAuthStage("register");
   };
 
@@ -2218,6 +2813,35 @@ export default function App() {
 
           {authStage === "register" && (
             <>
+              <div className="auth-role-switch" role="tablist" aria-label="Тип регистрации">
+                <button
+                  type="button"
+                  className={regRole === "parent" ? "active" : ""}
+                  onClick={() => { setRegRole("parent"); setAuthError(""); }}
+                  aria-pressed={regRole === "parent"}
+                >
+                  Родитель
+                </button>
+                <button
+                  type="button"
+                  className={regRole === "teacher" ? "active" : ""}
+                  onClick={() => { setRegRole("teacher"); setAuthError(""); }}
+                  aria-pressed={regRole === "teacher"}
+                >
+                  Воспитатель
+                </button>
+              </div>
+
+              {regRole === "teacher" ? (
+                <TeacherRegistrationForm
+                  key={teacherDraft ? `draft-${teacherDraft.id}-${teacherStartStep}` : "new"}
+                  groups={groups}
+                  initial={teacherDraft}
+                  initialStep={teacherStartStep}
+                  onSubmit={submitTeacherApplication}
+                />
+              ) : (
+                <>
               <div className="auth-steps" role="tablist" aria-label="Шаги регистрации">
                 <button
                   type="button"
@@ -2393,10 +3017,61 @@ export default function App() {
                   </div>
                 </form>
               )}
+                </>
+              )}
             </>
           )}
 
-          {authStage === "pending" && (
+          {authStage === "pending" && regRole === "teacher" && (() => {
+            const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
+            const placementLabel = pendingApplication
+              ? pendingApplication.mode === "replace"
+                ? `Смена воспитателя · ${groupNameOf(groups.find((group) => group.id === pendingApplication.groupId) ?? { name: "Солнышко" })}`
+                : pendingApplication.groupId
+                  ? `Расширение · второй воспитатель в ${groupNameOf(groups.find((group) => group.id === pendingApplication.groupId) ?? { name: "Солнышко" })}`
+                  : `Расширение · новая группа «${pendingApplication.newGroupName}»`
+              : "";
+            const targetGroup = pendingApplication?.groupId
+              ? groups.find((group) => group.id === pendingApplication.groupId) ?? null
+              : null;
+            const replaceLabel = pendingApplication?.mode === "replace" && targetGroup
+              ? `${groupNameOf(targetGroup)} · сейчас ${targetGroup.teacher}`
+              : targetGroup
+                ? `${groupNameOf(targetGroup)} · сейчас ${targetGroup.teacher}`
+                : pendingApplication
+                  ? `Новая группа «${pendingApplication.newGroupName}»`
+                  : "";
+            return (
+              <div className="auth-status-view">
+                <span className="pending-badge">На проверке у директора</span>
+                <h1>Заявка отправлена</h1>
+                <p className="auth-subtitle">Директор <strong>{pendingApplication?.kindergarten ?? "Детский сад №12 «Радуга»"}</strong> проверит данные и подтвердит назначение. Кабинет воспитателя откроется сразу после решения.</p>
+
+                <div className="auth-summary-card">
+                  <div><span>Воспитатель</span><strong>{pendingApplication?.teacherName ?? "—"} · {pendingApplication?.position ?? "Воспитатель"}</strong></div>
+                  <div><span>Телефон</span><strong>{pendingApplication?.phone ?? "—"} · подтверждён ✓</strong></div>
+                  <div><span>Формат</span><strong>{placementLabel || "—"}</strong></div>
+                  <div><span>Группа</span><strong>{replaceLabel}</strong></div>
+                  {pendingApplication?.note && <div><span>Комментарий</span><strong>{pendingApplication.note}</strong></div>}
+                </div>
+
+                <div className="kindergarten-demo-panel">
+                  <p className="overline">Демо-панель директора (для проверки)</p>
+                  <p>В прототипе без сервера решение директора можно проверить прямо здесь — от него зависит состав групп в садике.</p>
+                  <div className="demo-decision-buttons">
+                    <button type="button" className="approve-btn" onClick={approveTeacherFromPending}>
+                      ✓ Директор одобрил
+                    </button>
+                    <button type="button" className="reject-btn" onClick={rejectTeacherFromPending}>
+                      ✕ Директор отклонил
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {authStage === "pending" && regRole === "parent" && (
             <div className="auth-status-view">
               <span className="pending-badge">На проверке у садика</span>
               <h1>Заявка отправлена</h1>
@@ -2424,7 +3099,28 @@ export default function App() {
             </div>
           )}
 
-          {authStage === "rejected" && (
+          {authStage === "rejected" && regRole === "teacher" && (
+            <div className="auth-status-view">
+              <span className="rejected-badge">Заявка отклонена директором</span>
+              <h1>Директор не принял заявку</h1>
+              <p className="auth-subtitle">Директор <strong>{teacherDraft?.kindergarten ?? "Детского сада №12 «Радуга»"}</strong> не подтвердил назначение{teacherDraft?.mode === "replace" ? " на замену в выбранной группе" : " в выбранную группу"}. Проверьте ФИО, должность и формат назначения — и отправьте заявку снова.</p>
+              <div className="auth-actions">
+                <button
+                  type="button"
+                  className="auth-primary-btn"
+                  onClick={() => {
+                    setRegRole("teacher");
+                    setTeacherStartStep(2);
+                    setAuthStage("register");
+                  }}
+                >
+                  Исправить анкету воспитателя
+                </button>
+              </div>
+            </div>
+          )}
+
+          {authStage === "rejected" && regRole === "parent" && (
             <div className="auth-status-view">
               <span className="rejected-badge">Заявка отклонена садиком</span>
               <h1>Ребёнок не найден в списке группы</h1>
@@ -2471,7 +3167,7 @@ export default function App() {
           {navForRole.map((item) => {
             const badge =
               item.label === "Просьбы" && roleMode === "teacher" ? pendingRequestsCount
-                : item.label === "Заявки" ? pendingRegistrationsCount
+                : item.label === "Заявки" ? pendingApplicationsTotal
                   : item.label === "Сообщения" ? unreadMessagesCount
                     : item.label === "Оповещения" ? unreadCount
                       : 0;
@@ -2501,7 +3197,7 @@ export default function App() {
         <div className="user-mini">
           <div className={`avatar avatar-${roleMode}`}>{roleMode === "parent" ? parentInitials : roleProfile.initials}</div>
           <div><strong>{roleMode === "parent" ? displayParentName : roleProfile.name}</strong><span>{roleMode === "parent" ? profile.relation : roleProfile.role}</span></div>
-          {roleMode === "parent" && (
+          {roleMode !== "director" && (
             <button onClick={startNewRegistration} title="Выйти / новая регистрация" aria-label="Выйти и перейти к регистрации"><Icon name="chevron" size={17} /></button>
           )}
         </div>
@@ -2543,14 +3239,14 @@ export default function App() {
             <div className="staff-context">
               <span className={`avatar staff-avatar ${roleMode}`}>{roleProfile.initials}</span>
               <div className="child-profile-copy">
-                <span className="child-label">{roleMode === "teacher" ? "Воспитатель группы" : "Директор садика"}</span>
-                <strong>{roleMode === "teacher" ? "Группа «Солнышко»" : "Детский сад №12 «Радуга»"}</strong>
-                <small>{roleMode === "teacher" ? `18 детей · сегодня ${12 + presentChildrenCount}` : "5 групп · 84 ребёнка"}</small>
+                <span className="child-label">{roleMode === "teacher" ? teacherIdentityPosition : "Директор садика"}</span>
+                <strong>{roleMode === "teacher" ? teacherGroupLabel : "Детский сад №12 «Радуга»"}</strong>
+                <small>{roleMode === "teacher" ? `${teacherGroup?.children ?? 0} ${childrenCountLabel(teacherGroup?.children ?? 0)} · сегодня ${teacherGroup?.present ?? 0}` : directorGroupSubtitle}</small>
               </div>
             </div>
           )}
           <div className="role-switcher" role="group" aria-label="Переключение роли">
-            {roleMeta.map((role) => (
+            {currentRoleMeta.map((role) => (
               <button
                 key={role.id}
                 type="button"
@@ -2574,7 +3270,7 @@ export default function App() {
 
         <div className="mobile-role-bar">
           <div className="role-switcher compact" role="group" aria-label="Переключение роли">
-            {roleMeta.map((role) => (
+            {currentRoleMeta.map((role) => (
               <button
                 key={role.id}
                 type="button"
@@ -2766,7 +3462,7 @@ export default function App() {
             <div className="content section-view">
               <section className="section-header">
                 <div>
-                  <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
+                  <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : roleMode === "teacher" ? teacherGroupLabel : displayGroup}</p>
                   <h1>{roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "Календарь активностей"}</h1>
                 </div>
               </section>
@@ -2939,7 +3635,7 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header">
               <div>
-                <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
+                <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : roleMode === "teacher" ? teacherGroupLabel : displayGroup}</p>
                 <h1>Сообщения</h1>
               </div>
               <button className="month-button" onClick={() => { setMessageRecipient(activeConversation?.name ?? visibleConversations[0].name); setMessageOpen(true); }}><Icon name="plus" size={16} /> Новое сообщение</button>
@@ -3124,7 +3820,7 @@ export default function App() {
 
                 {reportEditing ? (
                   <form className="report-form" onSubmit={saveReport}>
-                    <div className="report-form-heading"><div className="avatar avatar-teacher">М</div><p><strong>Заполнение отчёта</strong><span>Мария Сергеевна · воспитатель</span></p></div>
+                    <div className="report-form-heading"><div className="avatar avatar-teacher">{getInitials(teacherIdentityName, "В")}</div><p><strong>Заполнение отчёта</strong><span>{teacherIdentityName} · {teacherIdentityPosition.toLowerCase()}</span></p></div>
 
                     <div className="report-degree-grid">
                       <div className="degree-group">
@@ -3176,7 +3872,7 @@ export default function App() {
                       <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{reports[reportDay].temperature}</strong></div>
                     </div>
 
-                    <div className="report-author"><div className="avatar avatar-teacher">М</div><p><strong>Мария Сергеевна</strong><span>Воспитатель · заполнено в 17:20</span></p></div>
+                    <div className="report-author"><div className="avatar avatar-teacher">{getInitials(teacherIdentityName, "В")}</div><p><strong>{teacherIdentityName}</strong><span>{teacherIdentityPosition} · заполнено в 17:20</span></p></div>
 
                     <div className="report-day-summary single-report-box">
                       <p className="overline">Отчёт воспитателя за день</p>
@@ -3193,7 +3889,7 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header albums-header">
               <div>
-                <p className="eyebrow">Группа «Солнышко»</p>
+                <p className="eyebrow">{roleMode === "teacher" ? teacherGroupLabel : displayGroup}</p>
                 <h1>{roleMode === "teacher" ? "Фотоальбомы группы" : "Дни Сони в фотографиях"}</h1>
               </div>
               <div className="albums-header-actions">
@@ -3470,7 +4166,7 @@ export default function App() {
             <section className="hero-card role-hero teacher-hero">
               <div className="hero-copy">
                 <div className="role-hero-top">
-                  <span className="status-pill"><i /> Группа «Солнышко» · 18 детей</span>
+                  <span className="status-pill"><i /> {teacherGroupLabel} · {teacherGroup?.children ?? 0} {childrenCountLabel(teacherGroup?.children ?? 0)}</span>
                   <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                 </div>
                 <h2>Счастливый ребёнок — спокойные родители</h2>
@@ -3674,7 +4370,7 @@ export default function App() {
           return (
             <div className="content section-view">
               <section className="section-header reports-header">
-                <div><p className="eyebrow">Группа «Солнышко»</p><h1>Отчёты о днях</h1></div>
+                <div><p className="eyebrow">{teacherGroupLabel}</p><h1>Отчёты о днях</h1></div>
                 <span className="report-complete"><i /> Заполнено {filledReportsCount} из {groupChildren.length}</span>
               </section>
               <TabArtHeader
@@ -3717,7 +4413,7 @@ export default function App() {
                     <div><span className="metric-icon yellow"><Icon name="heart" /></span><small>Настроение</small><strong>{report.moodLevel}</strong></div>
                     <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{report.temperature}</strong></div>
                   </div>
-                  <ChildReportEditor key={selected.name} child={selected.name} report={report} onSave={(next) => saveChildReport(selected.name, next)} />
+                  <ChildReportEditor key={selected.name} child={selected.name} report={report} teacherName={teacherIdentityName} teacherGroup={teacherGroupName} onSave={(next) => saveChildReport(selected.name, next)} />
                 </section>
               </div>
             </div>
@@ -3725,12 +4421,12 @@ export default function App() {
         })()}
 
         {roleMode === "director" && active === "Главная" && (() => {
-          const totalPresent = kindergartenGroups.reduce((sum, group) =>
+          const totalPresent = groups.reduce((sum, group) =>
             sum + (group.id === "sun" ? 12 + presentChildrenCount : group.present), 0);
-          const reportCompletion = Math.round(kindergartenGroups.reduce((sum, group) => {
+          const reportCompletion = Math.round(groups.reduce((sum, group) => {
             const percent = group.id === "sun" ? Math.round((filledReportsCount / groupChildren.length) * 100) : group.reports;
             return sum + percent * group.children;
-          }, 0) / 84);
+          }, 0) / (totalChildren || 1));
           return (
             <div className="content section-view">
               <section className="welcome-row">
@@ -3743,7 +4439,7 @@ export default function App() {
               <section className="hero-card role-hero director-hero">
                 <div className="hero-copy">
                   <div className="role-hero-top">
-                    <span className="status-pill"><i /> Детский сад №12 «Радуга» · 5 групп</span>
+                    <span className="status-pill"><i /> Детский сад №12 «Радуга» · {groups.length} {groupsCountLabel(groups.length)}</span>
                     <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                   </div>
                   <h2>Счастливый ребёнок — спокойные родители</h2>
@@ -3761,19 +4457,19 @@ export default function App() {
                 <article className="panel staff-kpi">
                   <span className="metric-icon mint"><Icon name="users" /></span>
                   <p>Всего детей</p>
-                  <strong>84</strong>
-                  <small>в пяти группах садика</small>
+                  <strong>{totalChildren}</strong>
+                  <small>во всех группах садика</small>
                 </article>
                 <article className="panel staff-kpi">
                   <span className="metric-icon blue"><Icon name="walk" /></span>
                   <p>Сегодня в садике</p>
-                  <strong>{totalPresent} · {Math.round((totalPresent / 84) * 100)}%</strong>
+                  <strong>{totalPresent} · {Math.round((totalPresent / (totalChildren || 1)) * 100)}%</strong>
                   <small>от всей численности детей</small>
                 </article>
                 <article className="panel staff-kpi">
                   <span className="metric-icon coral"><Icon name="clipboard" /></span>
                   <p>Новых заявок</p>
-                  <strong>{pendingRegistrationsCount}</strong>
+                  <strong>{pendingApplicationsTotal}</strong>
                   <small>ожидают проверки директора</small>
                 </article>
                 <article className="panel staff-kpi">
@@ -3827,19 +4523,18 @@ export default function App() {
             <section className="section-header">
               <div>
                 <p className="eyebrow">Детский сад №12 «Радуга»</p>
-                <h1>Заявки родителей</h1>
+                <h1>Заявки</h1>
               </div>
-              <span className="report-complete"><i /> {pendingRegistrationsCount} на проверке</span>
+              <span className="report-complete"><i /> {pendingApplicationsTotal} на проверке</span>
             </section>
             <section className="hero-card role-hero director-hero role-hero-compact director-apps-hero">
               <div className="hero-copy">
                 <span className="status-pill"><i /> Проверка заявок</span>
-                <h2>Новые семьи в «Радуге»</h2>
-                <p>Проверьте данные ребёнка и подтвердите доступ к кабинету — родитель получит уведомление сразу.</p>
+                <h2>Новые семьи и воспитатели</h2>
+                <p>Подтвердите ребёнка из списка группы или назначение воспитателя — состав групп и кабинеты обновятся сразу.</p>
                 <div className="role-hero-facts">
-                  <span><strong>{pendingRegistrationsCount}</strong> на проверке</span>
-                  <span><strong>{pendingRegistrations.filter((item) => item.status === "Подтверждено · Доступ открыт").length}</strong> подтверждено</span>
-                  <span><strong>{pendingRegistrations.filter((item) => item.status === "Отклонено").length}</strong> отклонено</span>
+                  <span><strong>{pendingTeacherApplicationsCount}</strong> {pendingTeacherApplicationsCount === 1 ? "заявка воспитателя" : "заявки воспитателей"}</span>
+                  <span><strong>{pendingRegistrationsCount}</strong> заявки родителей</span>
                 </div>
               </div>
               <div className="hero-illustration role-hero-art">
@@ -3849,39 +4544,106 @@ export default function App() {
                 </picture>
               </div>
             </section>
-            <div className="registration-list">
-              {pendingRegistrations.map((registration) => (
-                <article className={`panel registration-card ${registration.status !== "На проверке" ? "decided" : ""}`} key={registration.id}>
-                  <div className="registration-card-top">
-                    <div className="registration-person">
-                      <span className="avatar avatar-parent">{getInitials(registration.parentName, "Р")}</span>
-                      <div><strong>{registration.parentName}</strong><span>родитель · {registration.received}</span></div>
+
+            <section className="apps-block">
+              <div className="apps-block-head">
+                <div><p className="overline">Воспитатели</p><h2>Назначения в группы</h2></div>
+                <span>{teacherApplications.length} всего</span>
+              </div>
+              <div className="registration-list">
+                {teacherApplications.map((application) => {
+                  const target = application.groupId ? groups.find((group) => group.id === application.groupId) ?? null : null;
+                  const badge = application.mode === "replace"
+                    ? "Воспитатель · Смена в группе"
+                    : application.groupId
+                      ? "Воспитатель · Второй воспитатель"
+                      : "Воспитатель · Новая группа / расширение";
+                  return (
+                    <article className={`panel registration-card teacher-app-card ${application.status !== "На проверке" ? "decided" : ""}`} key={application.id}>
+                      <div className="registration-card-top">
+                        <div className="registration-person">
+                          <span className="avatar avatar-teacher">{getInitials(application.teacherName, "В")}</span>
+                          <div><strong>{application.teacherName}</strong><span>{application.position} · {application.received}</span></div>
+                        </div>
+                        <span className={`registration-status ${application.status === "Одобрено · Доступ открыт" ? "approved" : application.status === "Отклонено" ? "rejected" : "pending"}`}>
+                          {application.status}
+                        </span>
+                      </div>
+                      <span className={`teacher-app-badge ${application.mode === "replace" ? "replace" : "expand"}`}>{badge}</span>
+                      <div className="registration-child teacher-app-grid">
+                        <div>
+                          <span>Группа</span>
+                          <strong>{target
+                            ? `${groupNameOf(target)}${application.mode === "replace" ? ` · сейчас ${target.teacher}` : " · второй воспитатель"}`
+                            : `Новая группа «${application.newGroupName}»`}</strong>
+                        </div>
+                        <div><span>Должность</span><strong>{application.position}</strong></div>
+                        <div><span>Телефон</span><strong>{application.phone} · подтверждён по SMS ✓</strong></div>
+                      </div>
+                      {application.note && <p className="registration-note">{application.note}</p>}
+                      {application.status === "На проверке" ? (
+                        <div className="registration-actions">
+                          <button type="button" className="approve-btn" onClick={() => decideTeacherApplication(application.id, "Одобрено · Доступ открыт")}>
+                            ✓ {application.mode === "replace" ? "Одобрить замену" : "Одобрить назначение"}
+                          </button>
+                          <button type="button" className="reject-btn" onClick={() => decideTeacherApplication(application.id, "Отклонено")}>
+                            ✕ Отклонить
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="registration-decided">
+                          {application.status === "Одобрено · Доступ открыт"
+                            ? application.mode === "replace"
+                              ? "Одобрено · воспитатель назначен в группу"
+                              : "Одобрено · группа и воспитатель добавлены"
+                            : "Отклонено · воспитатель увидит отказ"}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="apps-block">
+              <div className="apps-block-head">
+                <div><p className="overline">Родители</p><h2>Зачисление в группы</h2></div>
+                <span>{pendingRegistrationsCount} на проверке</span>
+              </div>
+              <div className="registration-list">
+                {pendingRegistrations.map((registration) => (
+                  <article className={`panel registration-card ${registration.status !== "На проверке" ? "decided" : ""}`} key={registration.id}>
+                    <div className="registration-card-top">
+                      <div className="registration-person">
+                        <span className="avatar avatar-parent">{getInitials(registration.parentName, "Р")}</span>
+                        <div><strong>{registration.parentName}</strong><span>родитель · {registration.received}</span></div>
+                      </div>
+                      <span className={`registration-status ${registration.status === "Подтверждено · Доступ открыт" ? "approved" : registration.status === "Отклонено" ? "rejected" : "pending"}`}>
+                        {registration.status}
+                      </span>
                     </div>
-                    <span className={`registration-status ${registration.status === "Подтверждено · Доступ открыт" ? "approved" : registration.status === "Отклонено" ? "rejected" : "pending"}`}>
-                      {registration.status}
-                    </span>
-                  </div>
-                  <div className="registration-child">
-                    <div><span>Ребёнок</span><strong>{registration.childName}, {registration.childAge}</strong></div>
-                    <div><span>Группа</span><strong>{registration.group}</strong></div>
-                    <div><span>Телефон</span><strong>{registration.phone} {registration.phoneVerified ? "· подтверждён по SMS ✓" : "· не подтверждён"}</strong></div>
-                  </div>
-                  {registration.note && <p className="registration-note">{registration.note}</p>}
-                  {registration.status === "На проверке" ? (
-                    <div className="registration-actions">
-                      <button type="button" className="approve-btn" onClick={() => decideRegistration(registration.id, "Подтверждено · Доступ открыт")}>
-                        ✓ Подтвердить
-                      </button>
-                      <button type="button" className="reject-btn" onClick={() => decideRegistration(registration.id, "Отклонено")}>
-                        ✕ Отклонить
-                      </button>
+                    <div className="registration-child">
+                      <div><span>Ребёнок</span><strong>{registration.childName}, {registration.childAge}</strong></div>
+                      <div><span>Группа</span><strong>{registration.group}</strong></div>
+                      <div><span>Телефон</span><strong>{registration.phone} {registration.phoneVerified ? "· подтверждён по SMS ✓" : "· не подтверждён"}</strong></div>
                     </div>
-                  ) : (
-                    <p className="registration-decided">Решение сохранено · родитель получит уведомление</p>
-                  )}
-                </article>
-              ))}
-            </div>
+                    {registration.note && <p className="registration-note">{registration.note}</p>}
+                    {registration.status === "На проверке" ? (
+                      <div className="registration-actions">
+                        <button type="button" className="approve-btn" onClick={() => decideRegistration(registration.id, "Подтверждено · Доступ открыт")}>
+                          ✓ Подтвердить
+                        </button>
+                        <button type="button" className="reject-btn" onClick={() => decideRegistration(registration.id, "Отклонено")}>
+                          ✕ Отклонить
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="registration-decided">Решение сохранено · родитель получит уведомление</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 
@@ -3957,7 +4719,7 @@ export default function App() {
               <div className="content section-view">
                 <section className="section-header">
                   <div>
-                    <p className="eyebrow">Группа «Солнышко» · {groupChildren.length} {childrenCountLabel(groupChildren.length)} в списке</p>
+                    <p className="eyebrow">{teacherGroupLabel} · {groupChildren.length} {childrenCountLabel(groupChildren.length)} в списке</p>
                     <h1>Посещаемость</h1>
                   </div>
                   <span className="report-complete"><i /> Средняя посещаемость группы · {groupAverage}%</span>
@@ -4007,7 +4769,7 @@ export default function App() {
               <button type="button" className="kid-folder-back" onClick={() => { setAttendanceChild(null); setAttendanceDate(null); setAttendanceEditing(false); setAttendanceNotice(""); }}>← Все дети</button>
               <section className="section-header">
                 <div>
-                  <p className="eyebrow">Группа «Солнышко» · {selected.age} · {selected.parent}</p>
+                  <p className="eyebrow">{teacherGroupLabel} · {selected.age} · {selected.parent}</p>
                   <h1>{selected.name}</h1>
                   <p>Выберите рабочий день в календаре, затем нажмите «Изменить ответ», отметьте «Присутствовал» или «Отсутствовал» и нажмите «Сохранить». Сейчас: {stats.present}/{stats.total} рабочих дней · {stats.percent}%.</p>
                 </div>
@@ -4102,7 +4864,7 @@ export default function App() {
         })()}
 
         {roleMode === "director" && active === "Посещаемость" && (() => {
-          const openGroup = directorAttendanceGroup ? kindergartenGroups.find((group) => group.id === directorAttendanceGroup) ?? null : null;
+          const openGroup = directorAttendanceGroup ? groups.find((group) => group.id === directorAttendanceGroup) ?? null : null;
           const openChild = directorAttendanceChild ? kindergartenChildren.find((child) => child.name === directorAttendanceChild) ?? null : null;
 
           if (openGroup && openChild) {
@@ -4157,9 +4919,9 @@ export default function App() {
           }
 
           if (openGroup) {
-            const roster = childrenOfGroup(openGroup.id);
+            const roster = childrenOfGroup(openGroup.id, childrenList);
             const presentToday = roster.filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
-            const groupStats = monthStatsForGroup(openGroup.id, attendance, attendanceMonth.year, attendanceMonth.month);
+            const groupStats = monthStatsForGroup(openGroup.id, attendance, attendanceMonth.year, attendanceMonth.month, childrenList);
             const groupPercent = groupStats.total > 0 ? Math.round((groupStats.present / groupStats.total) * 100) : 0;
             return (
               <div className="content section-view">
@@ -4204,10 +4966,10 @@ export default function App() {
             );
           }
 
-          const groupCards = kindergartenGroups.map((group) => {
-            const roster = childrenOfGroup(group.id);
+          const groupCards = groups.map((group) => {
+            const roster = childrenOfGroup(group.id, childrenList);
             const presentToday = roster.filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
-            const stats = monthStatsForGroup(group.id, attendance, attendanceMonth.year, attendanceMonth.month);
+            const stats = monthStatsForGroup(group.id, attendance, attendanceMonth.year, attendanceMonth.month, childrenList);
             const percent = stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
             return { group, roster, presentToday, ...stats, percent };
           });
@@ -4217,7 +4979,7 @@ export default function App() {
             <div className="content section-view">
               <section className="section-header">
                 <div>
-                  <p className="eyebrow">Детский сад №12 «Радуга» · 5 групп</p>
+                  <p className="eyebrow">Детский сад №12 «Радуга» · {groups.length} {groupsCountLabel(groups.length)}</p>
                   <h1>Посещаемость</h1>
                 </div>
                 <span className="report-complete"><i /> Средняя посещаемость садика · {overallPercent}%</span>
@@ -4258,12 +5020,12 @@ export default function App() {
         })()}
 
         {roleMode === "director" && active === "Группы и персонал" && (() => {
-          const openGroup = directorRosterGroup ? kindergartenGroups.find((group) => group.id === directorRosterGroup) ?? null : null;
+          const openGroup = directorRosterGroup ? groups.find((group) => group.id === directorRosterGroup) ?? null : null;
 
           if (openGroup) {
-            const roster = childrenOfGroup(openGroup.id);
+            const roster = childrenOfGroup(openGroup.id, childrenList);
             const presentToday = roster.filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
-            const groupStats = monthStatsForGroup(openGroup.id, attendance, attendanceMonth.year, attendanceMonth.month);
+            const groupStats = monthStatsForGroup(openGroup.id, attendance, attendanceMonth.year, attendanceMonth.month, childrenList);
             const groupPercent = groupStats.total > 0 ? Math.round((groupStats.present / groupStats.total) * 100) : 0;
             return (
               <div className="content section-view">
@@ -4272,7 +5034,7 @@ export default function App() {
                   <div>
                     <p className="eyebrow">Детский сад №12 «Радуга» · {openGroup.age}</p>
                     <h1>Группа «{openGroup.name}»</h1>
-                    <p>Воспитатель — {openGroup.teacher}, помощник — {openGroup.assistant}. Смена группы 08:00–18:00.</p>
+                    <p>Воспитатель — {openGroup.teacher}{openGroup.extraTeachers && openGroup.extraTeachers.length > 0 ? `, второй воспитатель — ${openGroup.extraTeachers.join(", ")}` : ""}, помощник — {openGroup.assistant}. Смена группы 08:00–18:00.</p>
                   </div>
                   <span className="report-complete"><i /> {roster.length} {childrenCountLabel(roster.length)} в списке</span>
                 </section>
@@ -4309,41 +5071,220 @@ export default function App() {
 
           return (
             <div className="content section-view">
-              <section className="section-header">
+              <section className="section-header staff-section-header">
                 <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Группы и персонал</h1></div>
-                <span className="report-complete"><i /> 5 групп · 84 ребёнка</span>
+                <div className="staff-header-actions">
+                  <span className="report-complete"><i /> {groups.length} {groupsCountLabel(groups.length)} · {totalChildren} {childrenCountLabel(totalChildren)}</span>
+                  <button
+                    type="button"
+                    className="staff-add-button"
+                    onClick={() => { setStaffFormOpen((open) => !open); setStaffNotice(""); }}
+                  >
+                    <Icon name="plus" size={15} /> {staffFormOpen ? "Свернуть форму" : "Добавить или сменить воспитателя"}
+                  </button>
+                </div>
               </section>
               <TabArtHeader
                 art="groups"
                 tone="mint"
                 overline="Группы и персонал"
-                title="Пять групп «Радуги»"
-                badge="5 групп · 84 ребёнка"
+                title={groups.length === 5 ? "Пять групп «Радуги»" : `${groups.length} ${groupsCountLabel(groups.length)} «Радуги»`}
+                badge={`${groups.length} ${groupsCountLabel(groups.length)} · ${totalChildren} ${childrenCountLabel(totalChildren)}`}
               />
-              <div className="staff-layout">
+
+              {staffFormOpen && (
+                <section className="panel staff-form-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <p className="overline">Персонал</p>
+                      <h2>{staffMode === "replace" ? "Сменить воспитателя в группе" : "Добавить воспитателя или группу"}</h2>
+                    </div>
+                    <button type="button" className="staff-form-close" onClick={() => setStaffFormOpen(false)} aria-label="Закрыть форму">
+                      <Icon name="close" size={16} />
+                    </button>
+                  </div>
+
+                  <div className="staff-mode-switch" role="tablist" aria-label="Режим изменения">
+                    <button
+                      type="button"
+                      className={staffMode === "replace" ? "active" : ""}
+                      onClick={() => setStaffMode("replace")}
+                      aria-pressed={staffMode === "replace"}
+                    >
+                      Заменить воспитателя
+                    </button>
+                    <button
+                      type="button"
+                      className={staffMode === "expand" ? "active" : ""}
+                      onClick={() => setStaffMode("expand")}
+                      aria-pressed={staffMode === "expand"}
+                    >
+                      Добавить воспитателя / новую группу
+                    </button>
+                  </div>
+
+                  <form className="staff-form" onSubmit={saveStaffAssignment}>
+                    <div className="staff-form-grid">
+                      <label>
+                        <span>ФИО воспитателя</span>
+                        <input
+                          type="text"
+                          placeholder="Например, Соколова Мария Петровна"
+                          value={staffName}
+                          onChange={(event) => setStaffName(event.target.value)}
+                        />
+                      </label>
+                      <label>
+                        <span>Должность</span>
+                        <select value={staffPosition} onChange={(event) => setStaffPosition(event.target.value as TeacherPosition)}>
+                          {TEACHER_POSITIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Телефон</span>
+                        <input
+                          type="tel"
+                          placeholder="+7 999 123-45-67"
+                          value={staffPhone}
+                          onChange={(event) => setStaffPhone(event.target.value)}
+                        />
+                      </label>
+                      {staffMode === "expand" ? (
+                        <label>
+                          <span>Куда добавить</span>
+                          <select
+                            value={staffExpandTarget === "new" ? "new" : staffGroupId}
+                            onChange={(event) => {
+                              if (event.target.value === "new") {
+                                setStaffExpandTarget("new");
+                              } else {
+                                setStaffExpandTarget("existing");
+                                setStaffGroupId(event.target.value);
+                              }
+                            }}
+                          >
+                            {groups.map((group) => (
+                              <option key={group.id} value={group.id}>
+                                Группа «{group.name}» · сейчас {group.teacher}
+                              </option>
+                            ))}
+                            <option value="new">Новая группа</option>
+                          </select>
+                        </label>
+                      ) : (
+                        <label>
+                          <span>Группа</span>
+                          <select value={staffGroupId} onChange={(event) => setStaffGroupId(event.target.value)}>
+                            {groups.map((group) => (
+                              <option key={group.id} value={group.id}>
+                                Группа «{group.name}» · сейчас {group.teacher}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {staffMode === "expand" && staffExpandTarget === "new" && (
+                        <label>
+                          <span>Название новой группы</span>
+                          <input
+                            type="text"
+                            placeholder="Например, Облачко"
+                            value={staffNewGroup}
+                            onChange={(event) => setStaffNewGroup(event.target.value)}
+                          />
+                        </label>
+                      )}
+                      <label className="staff-form-note-field">
+                        <span>Примечание (необязательно)</span>
+                        <input
+                          type="text"
+                          placeholder="Например: с понедельника, стаж 9 лет"
+                          value={staffNote}
+                          onChange={(event) => setStaffNote(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                    {staffNotice && <p className="staff-form-error">{staffNotice}</p>}
+                    <div className="staff-form-actions">
+                      <button type="button" className="staff-form-cancel" onClick={() => setStaffFormOpen(false)}>Отмена</button>
+                      <button type="submit" className="request-submit-btn">
+                        <Icon name="check" size={15} /> Сохранить изменение
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
+              {staffNotice && !staffFormOpen && <p className="staff-form-notice">{staffNotice}</p>}
+
+              <div className="staff-layout split">
                 <section className="panel">
                   <div className="panel-heading"><div><p className="overline">Группы</p><h2>Группы и воспитатели</h2></div><span className="attendance-summary">Нажмите на группу — откроется список детей</span></div>
                   <div className="staff-groups-grid">
-                    {kindergartenGroups.map((group) => {
-                      const presentToday = childrenOfGroup(group.id).filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
+                    {groups.map((group) => {
+                      const presentToday = childrenOfGroup(group.id, childrenList).filter((child) => attendance[child.id]?.[TODAY_ISO] === "present").length;
                       return (
-                        <button type="button" className="staff-group-card clickable" key={group.id} onClick={() => setDirectorRosterGroup(group.id)}>
-                          <span className="staff-group-card-top">
-                            <span className="group-name-cell">
-                              <span className={`group-dot ${group.tone}`} />
-                              <span><strong>Группа «{group.name}»</strong><small>{group.age} · {group.children} детей</small></span>
+                        <article className="staff-group-card" key={group.id}>
+                          <button type="button" className="staff-group-open" onClick={() => setDirectorRosterGroup(group.id)}>
+                            <span className="staff-group-card-top">
+                              <span className="group-name-cell">
+                                <span className={`group-dot ${group.tone}`} />
+                                <span><strong>Группа «{group.name}»</strong><small>{group.age} · {group.children} {childrenCountLabel(group.children)}</small></span>
+                              </span>
+                              <Icon name="chevron" size={16} />
                             </span>
-                            <Icon name="chevron" size={16} />
-                          </span>
-                          <span className="staff-group-people">
-                            <span><span>Воспитатель</span><strong>{group.teacher}</strong></span>
-                            <span><span>Помощник</span><strong>{group.assistant}</strong></span>
-                            <span><span>Сегодня</span><strong>{presentToday} в садике</strong></span>
-                          </span>
-                        </button>
+                            <span className="staff-group-people">
+                              <span><span>Воспитатель</span><strong>{group.teacher}</strong></span>
+                              {group.extraTeachers && group.extraTeachers.length > 0 && (
+                                <span><span>Второй воспитатель</span><strong>{group.extraTeachers.join(", ")}</strong></span>
+                              )}
+                              <span><span>Помощник</span><strong>{group.assistant}</strong></span>
+                              <span><span>Сегодня</span><strong>{presentToday} в садике</strong></span>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="staff-quick-change"
+                            onClick={() => {
+                              setStaffMode("replace");
+                              setStaffExpandTarget("existing");
+                              setStaffGroupId(group.id);
+                              setStaffName("");
+                              setStaffPhone("");
+                              setStaffNote("");
+                              setStaffNotice("");
+                              setStaffFormOpen(true);
+                            }}
+                          >
+                            <Icon name="users" size={13} /> Сменить воспитателя
+                          </button>
+                        </article>
                       );
                     })}
                   </div>
+                </section>
+
+                <section className="panel staff-archive-panel">
+                  <div className="panel-heading">
+                    <div><p className="overline">Архив</p><h2>Снятые с групп</h2></div>
+                    <span className="attendance-summary">{retiredTeachers.length}</span>
+                  </div>
+                  {retiredTeachers.length === 0 ? (
+                    <p className="mini-cal-empty">Пока никто не снят с группы.</p>
+                  ) : (
+                    <div className="staff-archive-list">
+                      {retiredTeachers.map((teacher) => (
+                        <div className="staff-archive-row" key={teacher.id}>
+                          <span className="avatar avatar-teacher">{getInitials(teacher.name, "В")}</span>
+                          <div>
+                            <strong>{teacher.name}</strong>
+                            <span>Группа «{teacher.group}» · {teacher.since}</span>
+                            <small>{teacher.reason}</small>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </section>
               </div>
             </div>
@@ -4372,7 +5313,7 @@ export default function App() {
                     <span>Кому</span>
                     <select value={announcementTarget} onChange={(event) => setAnnouncementTarget(event.target.value)}>
                       <option value="Все группы">Все группы</option>
-                      {kindergartenGroups.map((group) => <option key={group.id} value={`Группа «${group.name}»`}>Группа «{group.name}»</option>)}
+                      {groups.map((group) => <option key={group.id} value={`Группа «${group.name}»`}>Группа «{group.name}»</option>)}
                     </select>
                   </label>
                   <label><span>Текст объявления</span><textarea value={announcementText} onChange={(event) => setAnnouncementText(event.target.value)} placeholder="Что нужно сообщить родителям..." required /></label>
