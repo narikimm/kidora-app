@@ -952,6 +952,13 @@ const groupTitle = (groupId: string) => `Группа «${initialKindergartenGro
 
 const groupNameOf = (group: { name: string }) => `Группа «${group.name}»`;
 
+/** «Кузнецова Наталья Игоревна» → «Наталья Игоревна» для карточек групп и шапки. */
+const shortTeacherName = (fullName: string) => {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 3) return `${parts[1]} ${parts[2]}`;
+  return parts.join(" ");
+};
+
 const groupsCountLabel = (count: number) => {
   const last = count % 100;
   const lastDigit = count % 10;
@@ -1110,7 +1117,7 @@ type TeacherApplication = {
 const initialTeacherApplications: TeacherApplication[] = [
   {
     id: 101,
-    teacherName: "Наталья Игоревна Кузнецова",
+    teacherName: "Кузнецова Наталья Игоревна",
     position: "Старший воспитатель",
     phone: "+7 916 340-55-12",
     phoneVerified: true,
@@ -1119,13 +1126,13 @@ const initialTeacherApplications: TeacherApplication[] = [
     groupId: "zvezda",
     replaceTeacher: "Ольга Смирнова",
     newGroupName: "",
-    note: "Ольга Андреевна уволилась 11 апреля, группу нужно принять с понедельника. Стаж 9 лет, вела подготовительную группу.",
+    note: "Ольга Смирнова уволилась 11 апреля, группу нужно принять с понедельника. Стаж 9 лет, вела подготовительную группу.",
     received: "Сегодня, 07:55",
     status: "На проверке",
   },
   {
     id: 102,
-    teacherName: "Дарья Павловна Ершова",
+    teacherName: "Ершова Дарья Павловна",
     position: "Воспитатель",
     phone: "+7 903 617-24-88",
     phoneVerified: true,
@@ -2119,9 +2126,9 @@ export default function App() {
   const currentRoleMeta = roleMeta.map((role) => role.id === "teacher"
     ? {
       ...role,
-      name: teacherIdentityName,
+      name: shortTeacherName(teacherIdentityName),
       role: `${teacherIdentityPosition} · «${teacherGroupName}»`,
-      initials: getInitials(teacherIdentityName, "ВС"),
+      initials: getInitials(shortTeacherName(teacherIdentityName), "ВС"),
     }
     : role);
   const roleProfile = currentRoleMeta.find((item) => item.id === roleMode) ?? currentRoleMeta[0];
@@ -2661,14 +2668,14 @@ export default function App() {
     if (application.mode === "replace" && application.groupId) {
       const target = groups.find((group) => group.id === application.groupId);
       if (!target) return null;
-      setGroups((current) => current.map((group) => group.id === target.id ? { ...group, teacher: application.teacherName } : group));
-      if (target.teacher && target.teacher !== application.teacherName) {
+      setGroups((current) => current.map((group) => group.id === target.id ? { ...group, teacher: shortTeacherName(application.teacherName) } : group));
+      if (target.teacher && target.teacher !== shortTeacherName(application.teacherName)) {
         setRetiredTeachers((current) => [{
           id: Date.now(),
           name: target.teacher,
           group: target.name,
           since: "сегодня",
-          reason: `замена · вместо неё — ${application.teacherName}`,
+          reason: `замена · вместо неё — ${shortTeacherName(application.teacherName)}`,
         }, ...current]);
       }
       return { groupId: target.id, groupName: target.name };
@@ -2677,11 +2684,11 @@ export default function App() {
       const target = groups.find((group) => group.id === application.groupId);
       if (!target) return null;
       setGroups((current) => current.map((group) => group.id === target.id
-        ? { ...group, extraTeachers: [...(group.extraTeachers ?? []), application.teacherName] }
+        ? { ...group, extraTeachers: [...(group.extraTeachers ?? []), shortTeacherName(application.teacherName)] }
         : group));
       return { groupId: target.id, groupName: target.name };
     }
-    const newGroup = ensureNewGroup(application.newGroupName || "Новая группа", application.teacherName);
+    const newGroup = ensureNewGroup(application.newGroupName || "Новая группа", shortTeacherName(application.teacherName));
     return { groupId: newGroup.id, groupName: newGroup.name };
   };
 
@@ -2729,28 +2736,28 @@ export default function App() {
         setStaffNotice("Введите название новой группы, например «Облачко».");
         return;
       }
-      const newGroup = ensureNewGroup(groupName, name);
-      setStaffNotice(`Группа «${newGroup.name}» добавлена в садик · воспитатель ${name}.`);
+      const newGroup = ensureNewGroup(groupName, shortTeacherName(name));
+      setStaffNotice(`Группа «${newGroup.name}» добавлена в садик · воспитатель ${shortTeacherName(name)}.`);
     } else {
       const target = groups.find((group) => group.id === staffGroupId);
       if (!target) return;
       if (staffMode === "replace") {
-        setGroups((current) => current.map((group) => group.id === target.id ? { ...group, teacher: name } : group));
-        if (target.teacher && target.teacher !== name) {
+        setGroups((current) => current.map((group) => group.id === target.id ? { ...group, teacher: shortTeacherName(name) } : group));
+        if (target.teacher && target.teacher !== shortTeacherName(name)) {
           setRetiredTeachers((current) => [{
             id: Date.now(),
             name: target.teacher,
             group: target.name,
             since: "сегодня",
-            reason: `замена · вместо неё — ${name}`,
+            reason: `замена · вместо неё — ${shortTeacherName(name)}`,
           }, ...current]);
         }
-        setStaffNotice(`Группа «${target.name}»: новый воспитатель — ${name}. ${target.teacher} в архиве.`);
+        setStaffNotice(`Группа «${target.name}»: новый воспитатель — ${shortTeacherName(name)}. ${target.teacher} в архиве.`);
       } else {
         setGroups((current) => current.map((group) => group.id === target.id
-          ? { ...group, extraTeachers: [...(group.extraTeachers ?? []), name] }
+          ? { ...group, extraTeachers: [...(group.extraTeachers ?? []), shortTeacherName(name)] }
           : group));
-        setStaffNotice(`В группу «${target.name}» добавлен второй воспитатель — ${name}.`);
+        setStaffNotice(`В группу «${target.name}» добавлен второй воспитатель — ${shortTeacherName(name)}.`);
       }
     }
     setStaffName("");
@@ -3820,7 +3827,7 @@ export default function App() {
 
                 {reportEditing ? (
                   <form className="report-form" onSubmit={saveReport}>
-                    <div className="report-form-heading"><div className="avatar avatar-teacher">{getInitials(teacherIdentityName, "В")}</div><p><strong>Заполнение отчёта</strong><span>{teacherIdentityName} · {teacherIdentityPosition.toLowerCase()}</span></p></div>
+                    <div className="report-form-heading"><div className="avatar avatar-teacher">{getInitials(shortTeacherName(teacherIdentityName), "В")}</div><p><strong>Заполнение отчёта</strong><span>{shortTeacherName(teacherIdentityName)} · {teacherIdentityPosition.toLowerCase()}</span></p></div>
 
                     <div className="report-degree-grid">
                       <div className="degree-group">
@@ -3872,7 +3879,7 @@ export default function App() {
                       <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{reports[reportDay].temperature}</strong></div>
                     </div>
 
-                    <div className="report-author"><div className="avatar avatar-teacher">{getInitials(teacherIdentityName, "В")}</div><p><strong>{teacherIdentityName}</strong><span>{teacherIdentityPosition} · заполнено в 17:20</span></p></div>
+                    <div className="report-author"><div className="avatar avatar-teacher">{getInitials(shortTeacherName(teacherIdentityName), "В")}</div><p><strong>{shortTeacherName(teacherIdentityName)}</strong><span>{teacherIdentityPosition} · заполнено в 17:20</span></p></div>
 
                     <div className="report-day-summary single-report-box">
                       <p className="overline">Отчёт воспитателя за день</p>
@@ -4184,8 +4191,8 @@ export default function App() {
               <article className="panel staff-kpi">
                 <span className="metric-icon mint"><Icon name="users" /></span>
                 <p>Детей сегодня</p>
-                <strong>{12 + presentChildrenCount} из 18</strong>
-                <small>{presentChildrenCount} из 5 карточек отмечены «В группе»</small>
+                <strong>{teacherGroup?.present ?? 0} из {teacherGroup?.children ?? 0}</strong>
+                <small>{presentChildrenCount} из {groupChildren.length} карточек отмечены «В группе»</small>
               </article>
               <article className="panel staff-kpi">
                 <span className="metric-icon coral"><Icon name="clipboard" /></span>
@@ -4413,7 +4420,7 @@ export default function App() {
                     <div><span className="metric-icon yellow"><Icon name="heart" /></span><small>Настроение</small><strong>{report.moodLevel}</strong></div>
                     <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{report.temperature}</strong></div>
                   </div>
-                  <ChildReportEditor key={selected.name} child={selected.name} report={report} teacherName={teacherIdentityName} teacherGroup={teacherGroupName} onSave={(next) => saveChildReport(selected.name, next)} />
+                  <ChildReportEditor key={selected.name} child={selected.name} report={report} teacherName={shortTeacherName(teacherIdentityName)} teacherGroup={teacherGroupName} onSave={(next) => saveChildReport(selected.name, next)} />
                 </section>
               </div>
             </div>
@@ -4574,7 +4581,13 @@ export default function App() {
                         <div>
                           <span>Группа</span>
                           <strong>{target
-                            ? `${groupNameOf(target)}${application.mode === "replace" ? ` · сейчас ${target.teacher}` : " · второй воспитатель"}`
+                            ? application.mode === "replace"
+                              ? application.status === "На проверке"
+                                ? `${groupNameOf(target)} · сейчас ${target.teacher}`
+                                : application.status === "Отклонено"
+                                  ? `${groupNameOf(target)} · замена отклонена`
+                                  : `${groupNameOf(target)} · воспитатель назначен`
+                              : `${groupNameOf(target)} · второй воспитатель`
                             : `Новая группа «${application.newGroupName}»`}</strong>
                         </div>
                         <div><span>Должность</span><strong>{application.position}</strong></div>
