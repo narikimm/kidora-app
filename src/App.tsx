@@ -3460,15 +3460,21 @@ export default function App() {
 
         {roleMode === "teacher" && active === "Главная" && (
           <div className="content section-view">
+            <section className="welcome-row">
+              <div>
+                <p className="eyebrow">Понедельник, 14 апреля</p>
+                <h1>Добрый день, {roleProfile.name}!</h1>
+              </div>
+            </section>
+
             <section className="hero-card role-hero teacher-hero">
               <div className="hero-copy">
                 <div className="role-hero-top">
                   <span className="status-pill"><i /> Группа «Солнышко» · 18 детей</span>
                   <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                 </div>
-                <h1>Добрый день, Мария Сергеевна!</h1>
-                <p className="role-hero-slogan">Счастливый ребёнок — спокойные родители</p>
-                <p className="role-hero-subline">Бережная забота, яркие открытия и счастливое детство каждый день.</p>
+                <h2>Счастливый ребёнок — спокойные родители</h2>
+                <p>Бережная забота, яркие открытия и счастливое детство каждый день.</p>
               </div>
               <div className="hero-illustration role-hero-art">
                 <picture>
@@ -3727,15 +3733,21 @@ export default function App() {
           }, 0) / 84);
           return (
             <div className="content section-view">
+              <section className="welcome-row">
+                <div>
+                  <p className="eyebrow">Понедельник, 14 апреля</p>
+                  <h1>Добрый день, {roleProfile.name}!</h1>
+                </div>
+              </section>
+
               <section className="hero-card role-hero director-hero">
                 <div className="hero-copy">
                   <div className="role-hero-top">
                     <span className="status-pill"><i /> Детский сад №12 «Радуга» · 5 групп</span>
                     <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
                   </div>
-                  <h1>Добрый день, Елена Викторовна!</h1>
-                  <p className="role-hero-slogan">Счастливый ребёнок — спокойные родители</p>
-                  <p className="role-hero-subline">Бережная забота, яркие открытия и счастливое детство каждый день.</p>
+                  <h2>Счастливый ребёнок — спокойные родители</h2>
+                  <p>Бережная забота, яркие открытия и счастливое детство каждый день.</p>
                 </div>
                 <div className="hero-illustration role-hero-art">
                   <picture>
