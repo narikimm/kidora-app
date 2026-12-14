@@ -2675,7 +2675,7 @@ export default function App() {
           name: target.teacher,
           group: target.name,
           since: "сегодня",
-          reason: `замена · вместо неё — ${shortTeacherName(application.teacherName)}`,
+          reason: `замена воспитателя · в группе теперь ${shortTeacherName(application.teacherName)}`,
         }, ...current]);
       }
       return { groupId: target.id, groupName: target.name };
@@ -2749,7 +2749,7 @@ export default function App() {
             name: target.teacher,
             group: target.name,
             since: "сегодня",
-            reason: `замена · вместо неё — ${shortTeacherName(name)}`,
+            reason: `замена воспитателя · в группе теперь ${shortTeacherName(name)}`,
           }, ...current]);
         }
         setStaffNotice(`Группа «${target.name}»: новый воспитатель — ${shortTeacherName(name)}. ${target.teacher} в архиве.`);
