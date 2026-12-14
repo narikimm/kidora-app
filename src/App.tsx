@@ -3033,10 +3033,10 @@ export default function App() {
             const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
             const placementLabel = pendingApplication
               ? pendingApplication.mode === "replace"
-                ? `Смена воспитателя · ${groupNameOf(groups.find((group) => group.id === pendingApplication.groupId) ?? { name: "Солнышко" })}`
+                ? "Смена воспитателя в группе"
                 : pendingApplication.groupId
-                  ? `Расширение · второй воспитатель в ${groupNameOf(groups.find((group) => group.id === pendingApplication.groupId) ?? { name: "Солнышко" })}`
-                  : `Расширение · новая группа «${pendingApplication.newGroupName}»`
+                  ? "Расширение · второй воспитатель"
+                  : "Расширение · новая группа"
               : "";
             const targetGroup = pendingApplication?.groupId
               ? groups.find((group) => group.id === pendingApplication.groupId) ?? null
