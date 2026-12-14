@@ -2769,24 +2769,6 @@ export default function App() {
                   <p className="eyebrow">{roleMode === "director" ? "Детский сад №12 «Радуга»" : "Группа «Солнышко»"}</p>
                   <h1>{roleMode === "director" ? "Календарь садика" : roleMode === "teacher" ? "Календарь группы" : "Календарь активностей"}</h1>
                 </div>
-                {roleMode === "director" && (
-                  <button
-                    type="button"
-                    className={`month-button event-add-toggle ${eventFormOpen ? "is-open" : ""}`}
-                    onClick={() => {
-                      const nextOpen = !eventFormOpen;
-                      if (nextOpen) {
-                        setEventDate(selectedCalDate);
-                        setEventNotice("");
-                      }
-                      setEventFormOpen(nextOpen);
-                    }}
-                    aria-expanded={eventFormOpen}
-                    aria-controls="director-event-form"
-                  >
-                    <Icon name="plus" size={16} /> {eventFormOpen ? "Скрыть форму" : "Добавить событие"}
-                  </button>
-                )}
               </section>
               <TabArtHeader
                 art="calendar"
@@ -2885,6 +2867,29 @@ export default function App() {
                     })}
                   </div>
                   <div className="calendar-legend"><span><i className="green" />Выезды</span><span><i className="lilac" />Культура</span><span><i className="coral" />Экскурсии</span></div>
+                  {roleMode === "director" && (
+                    <div className="calendar-card-footer">
+                      <button
+                        type="button"
+                        className={`month-button event-add-toggle calendar-bottom-add ${eventFormOpen ? "is-open" : ""}`}
+                        onClick={() => {
+                          const nextOpen = !eventFormOpen;
+                          if (nextOpen) {
+                            setEventDate(selectedCalDate);
+                            setEventNotice("");
+                          }
+                          setEventFormOpen(nextOpen);
+                          if (nextOpen) {
+                            requestAnimationFrame(() => document.getElementById("director-event-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+                          }
+                        }}
+                        aria-expanded={eventFormOpen}
+                        aria-controls="director-event-form"
+                      >
+                        <Icon name="plus" size={16} /> {eventFormOpen ? "Скрыть форму" : "Добавить событие"}
+                      </button>
+                    </div>
+                  )}
                 </article>
                 <div className="activity-list">
                   <div className="panel selected-day-box">

@@ -3650,6 +3650,21 @@ body {
 .event-add-toggle.is-open { color: #6a4f96; background: #fff; border-color: #ded1f2; box-shadow: none; }
 .event-add-toggle.is-open:hover { background: #f7f2ff; }
 .event-add-toggle.is-open svg { transform: rotate(45deg); }
+.calendar-card-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #f2ecf7;
+}
+.calendar-bottom-add {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 16px;
+  border-radius: 13px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.calendar-bottom-add svg { transform: none; }
+.calendar-bottom-add.is-open svg { transform: rotate(45deg); }
 .event-form-panel { animation: eventFormIn .24s ease both; }
 @keyframes eventFormIn {
   from { opacity: 0; transform: translateY(-8px); }
@@ -3686,6 +3701,8 @@ body {
 @media (max-width: 760px) {
   .event-add-toggle { display: inline-flex; padding: 9px 12px; font-size: 9.5px; }
   .event-add-toggle svg { width: 14px; height: 14px; }
+  .calendar-bottom-add { display: flex; padding: 12px 14px; font-size: 10.5px; }
+  .calendar-bottom-add svg { width: 15px; height: 15px; }
   .notification-history.feed-unified { gap: 9px; }
   .feed-card .notification-state.feed-calendar-btn { grid-column: 2; width: max-content; }
   .role-hero .hero-copy > p.role-hero-slogan { font-size: 14px; margin-top: 4px; }
