@@ -2650,7 +2650,7 @@ export default function App() {
       id,
       name,
       teacher: teacherName,
-      assistant: "не назначен",
+      assistant: "Не назначен",
       age: "3–4 года",
       children: created.length,
       present: presentCount,
@@ -4540,8 +4540,8 @@ export default function App() {
                 <h2>Новые семьи и воспитатели</h2>
                 <p>Подтвердите ребёнка из списка группы или назначение воспитателя — состав групп и кабинеты обновятся сразу.</p>
                 <div className="role-hero-facts">
-                  <span><strong>{pendingTeacherApplicationsCount}</strong> {pendingTeacherApplicationsCount === 1 ? "заявка воспитателя" : "заявки воспитателей"}</span>
-                  <span><strong>{pendingRegistrationsCount}</strong> заявки родителей</span>
+                  <span><strong>{pendingTeacherApplicationsCount}</strong> от воспитателей</span>
+                  <span><strong>{pendingRegistrationsCount}</strong> от родителей</span>
                 </div>
               </div>
               <div className="hero-illustration role-hero-art">
