@@ -336,10 +336,12 @@ function TabArtHeader({
 function HomeEventsPanel({
   events,
   onOpenCalendar,
+  onAddEvent,
   aside,
 }: {
   events: CalendarEventItem[];
   onOpenCalendar: (isoDate: string, monthIdx: number) => void;
+  onAddEvent?: (isoDate: string, monthIdx: number) => void;
   aside: ReactNode;
 }) {
   const todayMonthIdx = (() => {
@@ -432,9 +434,20 @@ function HomeEventsPanel({
             <p className="mini-cal-empty">Особых мероприятий нет — обычный день по расписанию группы.</p>
           )}
         </div>
-        <button type="button" className="mini-cal-open" onClick={() => onOpenCalendar(selectedDate, monthIdx)}>
-          Открыть календарь <Icon name="chevron" size={14} />
-        </button>
+        {onAddEvent ? (
+          <div className="home-aside-foot">
+            <button type="button" className="mini-cal-open home-aside-link" onClick={() => onOpenCalendar(selectedDate, monthIdx)}>
+              Открыть календарь <Icon name="chevron" size={14} />
+            </button>
+            <button type="button" className="home-aside-add" onClick={() => onAddEvent(selectedDate, monthIdx)}>
+              <Icon name="plus" size={13} /> Новое
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="mini-cal-open" onClick={() => onOpenCalendar(selectedDate, monthIdx)}>
+            Открыть календарь <Icon name="chevron" size={14} />
+          </button>
+        )}
       </article>
 
       {aside}
@@ -1789,6 +1802,16 @@ export default function App() {
   const openCalendarAt = (isoDate: string, monthIdx: number) => {
     setCalendarMonthIdx(monthIdx);
     setSelectedCalDate(isoDate);
+    setEventFormOpen(false);
+    switchSection("Календарь");
+  };
+
+  const openAddEventAt = (isoDate: string, monthIdx: number) => {
+    setCalendarMonthIdx(monthIdx);
+    setSelectedCalDate(isoDate);
+    setEventDate(isoDate);
+    setEventNotice("");
+    setEventFormOpen(true);
     switchSection("Календарь");
   };
 
@@ -2750,7 +2773,14 @@ export default function App() {
                   <button
                     type="button"
                     className={`month-button event-add-toggle ${eventFormOpen ? "is-open" : ""}`}
-                    onClick={() => setEventFormOpen((current) => !current)}
+                    onClick={() => {
+                      const nextOpen = !eventFormOpen;
+                      if (nextOpen) {
+                        setEventDate(selectedCalDate);
+                        setEventNotice("");
+                      }
+                      setEventFormOpen(nextOpen);
+                    }}
                     aria-expanded={eventFormOpen}
                     aria-controls="director-event-form"
                   >
@@ -3740,6 +3770,7 @@ export default function App() {
               <HomeEventsPanel
                 events={events}
                 onOpenCalendar={openCalendarAt}
+                onAddEvent={openAddEventAt}
                 aside={(
                   <article className="panel mini-cal-upcoming home-aside">
                     <div className="mini-cal-upcoming-head">
