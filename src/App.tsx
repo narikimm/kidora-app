@@ -2550,13 +2550,13 @@ export default function App() {
   };
 
   const submitTeacherApplication = (draft: Omit<TeacherApplication, "id" | "received" | "status">) => {
-    const application: TeacherApplication = {
-      ...draft,
-      id: Date.now(),
-      received: todayTimeLabel(),
-      status: "На проверке",
-    };
-    setTeacherApplications((current) => [application, ...current]);
+    const editingPending = teacherDraft && teacherDraft.status === "На проверке" ? teacherDraft : null;
+    const application: TeacherApplication = editingPending
+      ? { ...draft, id: editingPending.id, received: editingPending.received, status: "На проверке" }
+      : { ...draft, id: Date.now(), received: todayTimeLabel(), status: "На проверке" };
+    setTeacherApplications((current) => editingPending
+      ? current.map((item) => item.id === editingPending.id ? application : item)
+      : [application, ...current]);
     setTeacherDraft(application);
     setTeacherStartStep(1);
     setAuthError("");
@@ -2629,26 +2629,6 @@ export default function App() {
     setTeacherDraft((current) => current && current.id === id ? { ...current, status } : current);
     if (status === "Отклонено") return null;
     return applyTeacherAppointment(application);
-  };
-
-  const approveTeacherFromPending = () => {
-    const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
-    if (!pendingApplication) return;
-    const placement = decideTeacherApplication(pendingApplication.id, "Одобрено · Доступ открыт");
-    if (placement) {
-      setTeacherGroupId(placement.groupId);
-      setTeacherIdentityName(pendingApplication.teacherName);
-      setTeacherIdentityPosition(pendingApplication.position);
-    }
-    setRoleMode("teacher");
-    setActive("Главная");
-    setAuthStage("app");
-  };
-
-  const rejectTeacherFromPending = () => {
-    const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
-    if (pendingApplication) decideTeacherApplication(pendingApplication.id, "Отклонено");
-    setAuthStage("rejected");
   };
 
   const saveStaffAssignment = (event: FormEvent<HTMLFormElement>) => {
@@ -2982,17 +2962,26 @@ export default function App() {
                   <div><span>Группа</span><strong>{groupLabel}</strong></div>
                 </div>
 
-                <div className="kindergarten-demo-panel">
-                  <p className="overline">Демо-панель директора (для проверки)</p>
-                  <p>В прототипе без сервера решение директора можно проверить прямо здесь — от него зависит состав групп в садике.</p>
-                  <div className="demo-decision-buttons">
-                    <button type="button" className="approve-btn" onClick={approveTeacherFromPending}>
-                      ✓ Директор одобрил
-                    </button>
-                    <button type="button" className="reject-btn" onClick={rejectTeacherFromPending}>
-                      ✕ Директор отклонил
-                    </button>
+                <div className="sms-result-note" role="status">
+                  <span className="sms-result-note-icon" aria-hidden="true"><Icon name="message" size={18} /></span>
+                  <div>
+                    <strong>Решение придёт в SMS</strong>
+                    <p>Директор рассмотрит заявку, а результат мы отправим сообщением на ваш номер телефона <b>{pendingApplication?.phone ?? "—"}</b>.</p>
                   </div>
+                </div>
+
+                <div className="auth-actions">
+                  <button
+                    type="button"
+                    className="auth-secondary-btn pending-edit-btn"
+                    onClick={() => {
+                      setRegRole("teacher");
+                      setTeacherStartStep(2);
+                      setAuthStage("register");
+                    }}
+                  >
+                    ← Изменить данные
+                  </button>
                 </div>
               </div>
             );
