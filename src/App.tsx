@@ -1657,18 +1657,13 @@ function TeacherRegistrationForm({
   initialStep: 1 | 2;
   onSubmit: (draft: Omit<TeacherApplication, "id" | "received" | "status">) => void;
 }) {
-  const initialExpandTarget: "existing" | "new" = initial && initial.mode === "expand" && initial.newGroupName ? "new" : "existing";
   const [step, setStep] = useState<1 | 2>(initialStep);
   const [name, setName] = useState(initial?.teacherName ?? "");
   const [position, setPosition] = useState<TeacherPosition>(initial?.position ?? "Воспитатель");
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [phoneVerified, setPhoneVerified] = useState(Boolean(initial?.phoneVerified));
   const [kindergarten, setKindergarten] = useState(initial?.kindergarten ?? KINDERGARTEN_OPTIONS[0]);
-  const [mode, setMode] = useState<TeacherAppointmentMode>(initial?.mode ?? "replace");
-  const [expandTarget, setExpandTarget] = useState<"existing" | "new">(initialExpandTarget);
   const [groupId, setGroupId] = useState(initial?.groupId ?? groups[0]?.id ?? "");
-  const [newGroupName, setNewGroupName] = useState(initial?.newGroupName ?? "");
-  const [note, setNote] = useState(initial?.note ?? "");
   const [sentCode, setSentCode] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState("");
   const [codeTimer, setCodeTimer] = useState(0);
@@ -1681,7 +1676,6 @@ function TeacherRegistrationForm({
   }, [codeTimer]);
 
   const targetGroup = groups.find((group) => group.id === groupId) ?? groups[0];
-  const wantsNewGroup = mode === "expand" && expandTarget === "new";
 
   const sendVerificationCode = () => {
     setError("");
@@ -1720,8 +1714,8 @@ function TeacherRegistrationForm({
   const submitApplication = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    if (wantsNewGroup && newGroupName.trim().length < 2) {
-      setError("Введите название новой группы, например «Облачко».");
+    if (!targetGroup) {
+      setError("Выберите группу детского сада.");
       return;
     }
     onSubmit({
@@ -1730,11 +1724,11 @@ function TeacherRegistrationForm({
       phone,
       phoneVerified,
       kindergarten,
-      mode: wantsNewGroup ? "expand" : mode,
-      groupId: wantsNewGroup ? null : targetGroup?.id ?? null,
-      replaceTeacher: mode === "replace" ? targetGroup?.teacher ?? "" : "",
-      newGroupName: wantsNewGroup ? newGroupName.trim() : "",
-      note: note.trim(),
+      mode: "replace",
+      groupId: targetGroup.id,
+      replaceTeacher: targetGroup.teacher ?? "",
+      newGroupName: "",
+      note: "",
     });
   };
 
@@ -1754,7 +1748,7 @@ function TeacherRegistrationForm({
           disabled={!phoneVerified}
           onClick={() => phoneVerified && setStep(2)}
         >
-          <b>2</b> Группа и формат
+          <b>2</b> Садик и группа
         </button>
         <span className="auth-step-pill">
           <b>3</b> Проверка директора
@@ -1842,8 +1836,8 @@ function TeacherRegistrationForm({
             <Icon name="check" size={15} />
             <span>Телефон <strong>{phone}</strong> подтверждён</span>
           </div>
-          <h1>Группа и формат назначения</h1>
-          <p className="auth-subtitle">Выберите, куда и почему вы приходите: на смену воспитателя в группе или на расширение садика.</p>
+          <h1>Садик и группа</h1>
+          <p className="auth-subtitle">Выберите детский сад и группу, в которой будете работать.</p>
 
           <label className="auth-field">
             <span>Детский сад</span>
@@ -1852,79 +1846,15 @@ function TeacherRegistrationForm({
             </select>
           </label>
 
-          <div className="auth-choice-cards" role="radiogroup" aria-label="Формат назначения">
-            <button
-              type="button"
-              className={`auth-choice-card ${mode === "replace" ? "active" : ""}`}
-              onClick={() => setMode("replace")}
-              aria-pressed={mode === "replace"}
-            >
-              <strong>Смена воспитателя в группе</strong>
-              <span>Заменяете воспитателя, который уволился или перешёл в другую группу</span>
-            </button>
-            <button
-              type="button"
-              className={`auth-choice-card ${mode === "expand" ? "active" : ""}`}
-              onClick={() => setMode("expand")}
-              aria-pressed={mode === "expand"}
-            >
-              <strong>Расширение садика / новая группа</strong>
-              <span>Дополнительный воспитатель в группу или новая группа</span>
-            </button>
-          </div>
-
-          {mode === "expand" && (
-            <div className="auth-choice-sub" role="radiogroup" aria-label="Куда добавить воспитателя">
-              <button
-                type="button"
-                className={expandTarget === "existing" ? "active" : ""}
-                onClick={() => setExpandTarget("existing")}
-                aria-pressed={expandTarget === "existing"}
-              >
-                Во вторые воспитатели группы
-              </button>
-              <button
-                type="button"
-                className={expandTarget === "new" ? "active" : ""}
-                onClick={() => setExpandTarget("new")}
-                aria-pressed={expandTarget === "new"}
-              >
-                Новая группа
-              </button>
-            </div>
-          )}
-
-          {wantsNewGroup ? (
-            <label className="auth-field">
-              <span>Название новой группы</span>
-              <input
-                type="text"
-                placeholder="Например, Облачко"
-                value={newGroupName}
-                onChange={(event) => setNewGroupName(event.target.value)}
-              />
-            </label>
-          ) : (
-            <label className="auth-field">
-              <span>{mode === "replace" ? "Группа, в которой меняете воспитателя" : "Группа, куда добавляетесь"}</span>
-              <select value={groupId} onChange={(event) => setGroupId(event.target.value)}>
-                {groups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name} · сейчас {group.teacher}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
           <label className="auth-field">
-            <span>Комментарий для директора (необязательно)</span>
-            <input
-              type="text"
-              placeholder="Например: с понедельника, стаж 9 лет, вела подготовительную группу"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
+            <span>Группа</span>
+            <select value={groupId} onChange={(event) => setGroupId(event.target.value)}>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name} · {group.age}
+                </option>
+              ))}
+            </select>
           </label>
 
           {error && <p className="auth-error">{error}</p>}
@@ -3031,23 +2961,14 @@ export default function App() {
 
           {authStage === "pending" && regRole === "teacher" && (() => {
             const pendingApplication = teacherDraft ?? teacherApplications.find((item) => item.status === "На проверке") ?? null;
-            const placementLabel = pendingApplication
-              ? pendingApplication.mode === "replace"
-                ? "Смена воспитателя в группе"
-                : pendingApplication.groupId
-                  ? "Расширение · второй воспитатель"
-                  : "Расширение · новая группа"
-              : "";
             const targetGroup = pendingApplication?.groupId
               ? groups.find((group) => group.id === pendingApplication.groupId) ?? null
               : null;
-            const replaceLabel = pendingApplication?.mode === "replace" && targetGroup
-              ? `${groupNameOf(targetGroup)} · сейчас ${targetGroup.teacher}`
-              : targetGroup
-                ? `${groupNameOf(targetGroup)} · сейчас ${targetGroup.teacher}`
-                : pendingApplication
-                  ? `Новая группа «${pendingApplication.newGroupName}»`
-                  : "";
+            const groupLabel = targetGroup
+              ? groupNameOf(targetGroup)
+              : pendingApplication?.newGroupName
+                ? `Новая группа «${pendingApplication.newGroupName}»`
+                : "—";
             return (
               <div className="auth-status-view">
                 <span className="pending-badge">На проверке у директора</span>
@@ -3057,9 +2978,8 @@ export default function App() {
                 <div className="auth-summary-card">
                   <div><span>Воспитатель</span><strong>{pendingApplication?.teacherName ?? "—"} · {pendingApplication?.position ?? "Воспитатель"}</strong></div>
                   <div><span>Телефон</span><strong>{pendingApplication?.phone ?? "—"} · подтверждён ✓</strong></div>
-                  <div><span>Формат</span><strong>{placementLabel || "—"}</strong></div>
-                  <div><span>Группа</span><strong>{replaceLabel}</strong></div>
-                  {pendingApplication?.note && <div><span>Комментарий</span><strong>{pendingApplication.note}</strong></div>}
+                  <div><span>Садик</span><strong>{pendingApplication?.kindergarten ?? "Детский сад №12 «Радуга»"}</strong></div>
+                  <div><span>Группа</span><strong>{groupLabel}</strong></div>
                 </div>
 
                 <div className="kindergarten-demo-panel">
@@ -3110,7 +3030,7 @@ export default function App() {
             <div className="auth-status-view">
               <span className="rejected-badge">Заявка отклонена директором</span>
               <h1>Директор не принял заявку</h1>
-              <p className="auth-subtitle">Директор <strong>{teacherDraft?.kindergarten ?? "Детского сада №12 «Радуга»"}</strong> не подтвердил назначение{teacherDraft?.mode === "replace" ? " на замену в выбранной группе" : " в выбранную группу"}. Проверьте ФИО, должность и формат назначения — и отправьте заявку снова.</p>
+              <p className="auth-subtitle">Директор <strong>{teacherDraft?.kindergarten ?? "Детского сада №12 «Радуга»"}</strong> не подтвердил назначение в выбранную группу. Проверьте ФИО, должность и группу — и отправьте заявку снова.</p>
               <div className="auth-actions">
                 <button
                   type="button"
