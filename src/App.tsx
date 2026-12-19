@@ -5313,7 +5313,7 @@ export default function App() {
               art="menu"
               tone="peach"
               overline="Питание"
-              title="Меню на неделю"
+              title="Меню"
               badge="14–18 апреля"
             />
             <div className="menu-editor-layout parent-menu-layout">
