@@ -78,6 +78,7 @@ const parentNav: NavItem[] = [
   { label: "Сообщения", icon: "message" },
   { label: "Оповещения", icon: "bell" },
   { label: "Календарь", icon: "calendar" },
+  { label: "Меню", icon: "food" },
   { label: "Альбомы", icon: "gallery" },
   { label: "Отчёты", icon: "document" },
   { label: "Посещаемость", icon: "check" },
@@ -3200,7 +3201,7 @@ export default function App() {
           </div>
         </div>
 
-        {roleMode === "parent" && !["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы", "Посещаемость"].includes(active) && <div className="content">
+        {roleMode === "parent" && !["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы", "Посещаемость", "Меню"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
               <p className="eyebrow">Понедельник, 14 апреля</p>
@@ -3224,23 +3225,43 @@ export default function App() {
               </div>
             </article>
 
-            <article className="notice-card reminders-card">
+            <article
+              className="notice-card reminders-card clickable-card"
+              role="button"
+              tabIndex={0}
+              aria-label="Оповещения — открыть вкладку Оповещения"
+              onClick={() => switchSection("Оповещения")}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Оповещения"); }
+              }}
+            >
               <div className="notice-top">
                 <span className="card-icon coral"><Icon name="bell" /></span>
                 <span className="new-label">{remindersRead ? "Просмотрено" : "2 важных"}</span>
               </div>
-              <p className="overline">Не забудьте</p>
+              <p className="overline">Оповещения</p>
               <h3>Важные напоминания</h3>
               <div className="reminder-list">
                 <div><time>Завтра</time><p><strong>Подготовить для прогулки</strong><span>Резиновые сапоги и запасные варежки</span></p></div>
                 <div><time>17 апр</time><p><strong>Родительское собрание</strong><span>Начало в 18:30, музыкальный зал</span></p></div>
               </div>
-              <button onClick={() => remindersRead ? setActive("Оповещения") : setReadNotifications((current) => [...new Set([...current, "notif-1", "notif-2", "ann-1"])])}>{remindersRead ? "Все оповещения" : "Отметить прочитанным"}<Icon name="chevron" size={15} /></button>
+              <button onClick={(event) => { event.stopPropagation(); if (remindersRead) switchSection("Оповещения"); else setReadNotifications((current) => [...new Set([...current, "notif-1", "notif-2", "ann-1"])]); }}>{remindersRead ? "Все оповещения" : "Отметить прочитанным"}<Icon name="chevron" size={15} /></button>
             </article>
           </section>
 
           <section className="dashboard-grid home-cards-grid">
-            <article className="panel quick-panel">
+            <article
+              className="panel quick-panel clickable-card"
+              role="button"
+              tabIndex={0}
+              aria-label="Итоги дня — открыть вкладку Отчёты"
+              onClick={() => switchSection("Отчёты")}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Отчёты"); }
+              }}
+            >
               <div className="panel-heading"><div><p className="overline">Показатели · по окончании дня</p><h2>Итоги дня</h2></div><span className="updated">заполнено в 17:30</span></div>
               <div className="metrics metrics-four">
                 <div><span className="metric-icon mint"><Icon name="food" /></span><p>Аппетит</p><strong>{reports[0].appetite}</strong><i><b style={{ width: "82%" }} /></i></div>
@@ -3250,14 +3271,24 @@ export default function App() {
               </div>
             </article>
 
-            <article className="panel menu-panel">
+            <article
+              className="panel menu-panel clickable-card"
+              role="button"
+              tabIndex={0}
+              aria-label="Меню на неделю — открыть вкладку Меню"
+              onClick={() => switchSection("Меню")}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Меню"); }
+              }}
+            >
               <div className="panel-heading">
                 <div><p className="overline">Питание</p><h2>Меню на неделю</h2></div>
                 <span className="menu-week">14–18 апреля</span>
               </div>
               <div className="menu-days">
                 {menuItems.map((item, index) => (
-                  <button key={item.day} className={menuDay === index ? "selected" : ""} onClick={() => setMenuDay(index)}>
+                  <button key={item.day} className={menuDay === index ? "selected" : ""} onClick={(event) => { event.stopPropagation(); setMenuDay(index); }}>
                     <span>{item.day}</span><strong>{item.date}</strong>
                   </button>
                 ))}
@@ -3278,15 +3309,25 @@ export default function App() {
               </div>
             </article>
 
-            <article className="panel album-panel">
+            <article
+              className="panel album-panel clickable-card"
+              role="button"
+              tabIndex={0}
+              aria-label="Новый альбом — открыть вкладку Альбомы"
+              onClick={() => switchSection("Альбомы")}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Альбомы"); }
+              }}
+            >
               <div className="album-copy">
                 <div><p className="overline">Новый альбом</p><h2>Весенние прогулки</h2><span>8 новых фотографий</span></div>
-                <button aria-label="Открыть альбом" onClick={() => setActive("Альбомы")}><Icon name="chevron" size={18} /></button>
+                <button aria-label="Открыть альбом" onClick={(event) => { event.stopPropagation(); switchSection("Альбомы"); }}><Icon name="chevron" size={18} /></button>
               </div>
               <div className="photo-strip" aria-label="Предпросмотр фотографий">
-                <div className="photo photo-1 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-walk.webp" alt="Весенняя прогулка" /><span>8</span></div>
-                <div className="photo photo-2 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-painting.webp" alt="Рисование в группе" /></div>
-                <div className="photo photo-3 real-photo" onClick={() => setActive("Альбомы")}><img src="./photo-storytime.webp" alt="Чтение сказок" /></div>
+                <div className="photo photo-1 real-photo" onClick={(event) => { event.stopPropagation(); switchSection("Альбомы"); }}><img src="./photo-walk.webp" alt="Весенняя прогулка" /><span>8</span></div>
+                <div className="photo photo-2 real-photo" onClick={(event) => { event.stopPropagation(); switchSection("Альбомы"); }}><img src="./photo-painting.webp" alt="Рисование в группе" /></div>
+                <div className="photo photo-3 real-photo" onClick={(event) => { event.stopPropagation(); switchSection("Альбомы"); }}><img src="./photo-storytime.webp" alt="Чтение сказок" /></div>
               </div>
             </article>
           </section>
@@ -5255,6 +5296,54 @@ export default function App() {
                       <p>{announcement.text}</p>
                       <span className="announcement-author">{announcement.author} · администрация</span>
                     </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {roleMode === "parent" && active === "Меню" && (
+          <div className="content section-view">
+            <section className="section-header">
+              <div><p className="eyebrow">{displayGroup}</p><h1>Меню на неделю</h1></div>
+              <span className="report-complete"><i /> 14–18 апреля</span>
+            </section>
+            <TabArtHeader
+              art="menu"
+              tone="peach"
+              overline="Питание"
+              title="Меню на неделю"
+              badge="14–18 апреля"
+            />
+            <div className="menu-editor-layout parent-menu-layout">
+              <section className="panel menu-editor-days-panel">
+                <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>Апрель 2025</h2></div></div>
+                <div className="menu-editor-days parent-menu-days">
+                  {menuItems.map((item, index) => (
+                    <button
+                      type="button"
+                      key={item.day}
+                      className={menuDay === index ? "selected" : ""}
+                      onClick={() => setMenuDay(index)}
+                    >
+                      <span>{item.day}</span>
+                      <strong>{item.date}</strong>
+                      <small>{item.meals[0]}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section className="panel parent-menu-day">
+                <div className="panel-heading">
+                  <div><p className="overline">{menuItems[menuDay].day} · {menuItems[menuDay].date} апреля</p><h2>Блюда дня</h2></div>
+                </div>
+                <div className="parent-meal-cards">
+                  {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
+                    <div className="parent-meal-card" key={meal}>
+                      <div className="parent-meal-icon"><Icon name="food" size={22} /></div>
+                      <div><span>{meal}</span><strong>{menuItems[menuDay].meals[index]}</strong></div>
+                    </div>
                   ))}
                 </div>
               </section>
