@@ -3637,6 +3637,10 @@ body {
   font-size: 9.5px;
   line-height: 1.45;
 }
+.home-aside-meta { color: #7b7188; font-size: 9.5px; font-weight: 700; line-height: 1.4; }
+.home-aside-meta + .home-aside-text { margin-top: 1px; }
+.application-kind.teacher { background: #e8f0fb; color: #3d6285; }
+.application-kind.family { background: #e6f4ee; color: #2f7259; }
 .home-aside-time { color: #a99bab; font-size: 8.5px; font-weight: 700; white-space: nowrap; }
 .home-aside-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; }
 .home-aside-link { margin-top: 0; padding-top: 0; }

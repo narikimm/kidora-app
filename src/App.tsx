@@ -2092,6 +2092,39 @@ export default function App() {
   const pendingTeacherApplications = teacherApplications.filter((item) => item.status === "На проверке");
   const pendingTeacherApplicationsCount = pendingTeacherApplications.length;
   const pendingApplicationsTotal = pendingRegistrationsCount + pendingTeacherApplicationsCount;
+  const receivedOrder = (value: string) => {
+    const match = value.match(/(\d{1,2}):(\d{2})/);
+    const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+    return (value.toLowerCase().startsWith("вчера") ? -1440 : 0) + minutes;
+  };
+  const pendingApplicationFeed = [
+    ...pendingTeacherApplications.map((application) => {
+      const target = application.groupId ? groups.find((group) => group.id === application.groupId) ?? null : null;
+      const groupLine = target
+        ? `${groupNameOf(target)} · ${application.mode === "replace" ? "замена" : "второй воспитатель"}`
+        : `Новая группа «${application.newGroupName}»`;
+      return {
+        key: `teacher-${application.id}`,
+        kind: "Воспитатель",
+        name: application.teacherName,
+        meta: `${application.position} · ${groupLine}`,
+        text: application.note || `${application.received} · ${application.phone}`,
+        received: application.received,
+      };
+    }),
+    ...pendingRegistrations
+      .filter((registration) => registration.status === "На проверке")
+      .map((registration) => ({
+        key: `family-${registration.id}`,
+        kind: "Семья",
+        name: registration.parentName,
+        meta: `${registration.childName}, ${registration.childAge} · ${registration.group}`,
+        text: registration.note || (registration.phoneVerified ? "Телефон подтверждён по SMS" : "Телефон не подтверждён"),
+        received: registration.received,
+      })),
+  ]
+    .sort((a, b) => receivedOrder(b.received) - receivedOrder(a.received))
+    .slice(0, 3);
   const attendanceMonth = attendanceMonths[attendanceMonthIdx];
   const groupChildren: GroupChild[] = childrenOfGroup(teacherGroupId, childrenList).map((child) => ({
     ...child,
@@ -4468,7 +4501,17 @@ export default function App() {
                   <strong>{totalPresent} · {Math.round((totalPresent / (totalChildren || 1)) * 100)}%</strong>
                   <small>от всей численности детей</small>
                 </article>
-                <article className="panel staff-kpi">
+                <article
+                  className="panel staff-kpi clickable-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Новых заявок — открыть вкладку Заявки"
+                  onClick={() => switchSection("Заявки")}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Заявки"); }
+                  }}
+                >
                   <span className="metric-icon coral"><Icon name="clipboard" /></span>
                   <p>Новых заявок</p>
                   <strong>{pendingApplicationsTotal}</strong>
@@ -4486,33 +4529,40 @@ export default function App() {
                 events={events}
                 onOpenCalendar={openCalendarAt}
                 onAddEvent={openAddEventAt}
+                clickableCalendar
                 aside={(
-                  <article className="panel mini-cal-upcoming home-aside">
+                  <article
+                    className="panel mini-cal-upcoming home-aside clickable-card"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Новые заявки — открыть вкладку Заявки"
+                    onClick={() => switchSection("Заявки")}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Заявки"); }
+                    }}
+                  >
                     <div className="mini-cal-upcoming-head">
-                      <div><p className="overline">Свежие</p><h2>Объявления</h2></div>
-                      <span>{announcements.length} всего</span>
+                      <div><p className="overline">Заявки</p><h2>Новые заявки</h2></div>
+                      <span>{pendingApplicationsTotal} на проверке</span>
                     </div>
                     <div className="home-aside-list">
-                      {announcements.slice(0, 2).map((item) => (
-                        <button type="button" className="home-aside-item" key={item.id} onClick={() => switchSection("Объявления")}>
+                      {pendingApplicationFeed.map((item) => (
+                        <button type="button" className="home-aside-item" key={item.key} onClick={(event) => { event.stopPropagation(); switchSection("Заявки"); }}>
                           <span className="home-aside-item-top">
-                            <span className="announcement-target"><Icon name="megaphone" size={12} />{item.target}</span>
-                            <time className="home-aside-time">{item.date}</time>
+                            <span className={`request-cat-pill application-kind ${item.kind === "Воспитатель" ? "teacher" : "family"}`}>{item.kind}</span>
+                            <span className="request-status pending">На проверке</span>
                           </span>
-                          <strong>{item.title}</strong>
+                          <strong>{item.name}</strong>
+                          <small className="home-aside-meta">{item.meta}</small>
                           <small className="home-aside-text">{item.text}</small>
                         </button>
                       ))}
-                      {announcements.length === 0 && <p className="mini-cal-empty">Объявлений пока нет — опубликуйте первое.</p>}
+                      {pendingApplicationFeed.length === 0 && <p className="mini-cal-empty">Новых заявок пока нет — все обращения проверены.</p>}
                     </div>
-                    <div className="home-aside-foot">
-                      <button type="button" className="mini-cal-open home-aside-link" onClick={() => switchSection("Объявления")}>
-                        Все объявления <Icon name="chevron" size={14} />
-                      </button>
-                      <button type="button" className="home-aside-add" onClick={() => switchSection("Объявления")}>
-                        <Icon name="plus" size={13} /> Новое
-                      </button>
-                    </div>
+                    <button type="button" className="mini-cal-open" onClick={(event) => { event.stopPropagation(); switchSection("Заявки"); }}>
+                      Все заявки <Icon name="chevron" size={14} />
+                    </button>
                   </article>
                 )}
               />
