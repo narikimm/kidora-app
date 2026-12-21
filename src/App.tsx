@@ -1081,14 +1081,16 @@ const buildInitialAttendance = (): AttendanceMap => {
 };
 
 const attendanceStats = (marks: Record<string, AttendanceMark> | undefined, year: number, month: number) => {
-  const workingDays = elapsedWorkingDayDates(year, month);
-  const total = workingDays.length;
-  const present = workingDays.filter((iso) => marks?.[iso] === "present").length;
+  const allDays = workingDayDates(year, month);
+  const elapsedDays = allDays.filter((iso) => iso <= TODAY_ISO);
+  // Прошедшие рабочие дни считаем в итог и процент; если месяц ещё впереди — показываем весь месяц без процента.
+  const total = elapsedDays.length > 0 ? elapsedDays.length : allDays.length;
+  const present = elapsedDays.filter((iso) => marks?.[iso] === "present").length;
   return {
     present,
-    absent: total - present,
+    absent: Math.max(0, elapsedDays.length - present),
     total,
-    percent: total > 0 ? Math.round((present / total) * 100) : 0,
+    percent: elapsedDays.length > 0 ? Math.round((present / elapsedDays.length) * 100) : 0,
   };
 };
 
@@ -1809,8 +1811,9 @@ function AttendanceSummary({
   female?: boolean;
   note?: string;
 }) {
-  const percent = total > 0 ? Math.round((present / total) * 100) : 0;
-  const absent = total - present;
+  const elapsed = elapsedWorkingDayDates(year, month).length;
+  const percent = elapsed > 0 ? Math.round((present / elapsed) * 100) : 0;
+  const absent = elapsed > 0 ? Math.max(0, elapsed - present) : 0;
   const weekends = Math.max(0, monthDaysCount(year, month) - workingDayDates(year, month).length);
   return (
     <article className="panel att-summary-panel">
