@@ -476,7 +476,8 @@ button { border: 0; }
 }
 
 @media (max-width: 430px) {
-  .weather { display: none; }
+  .welcome-row { flex-wrap: wrap; gap: 10px 12px; }
+  .weather { padding: 8px 11px; }
   .welcome-row h1 { font-size: 27px; }
   .timeline-item { grid-template-columns: 35px 36px 1fr; gap: 9px; }
   .timeline-item:not(:last-child):after { left: 62px; }
@@ -3991,4 +3992,19 @@ body {
 }
 @media (max-width: 560px) {
   .parent-menu-day { padding: 18px 16px; }
+}
+
+/* === Живая дата под погодой (все три профиля) === */
+.weather .weather-date {
+  display: block;
+  margin-top: 2px;
+  color: #8a8197;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.role-hero-weather .weather-date { font-size: 8px; }
+@media (max-width: 430px) {
+  .weather .weather-date { margin-top: 1px; font-size: 8px; }
 }

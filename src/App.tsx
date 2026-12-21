@@ -833,6 +833,18 @@ type AttendanceMap = Record<string, Record<string, AttendanceMark>>;
 /** Демо-«сегодня» кабинета: понедельник, 14 апреля 2025. */
 const TODAY_ISO = "2025-04-14";
 
+const RU_WEEKDAYS = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
+const RU_WEEKDAYS_SHORT = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+const RU_MONTHS_GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+
+/** Сегодняшняя реальная дата: «Понедельник, 21 декабря». */
+const formatCurrentDateFull = (now: Date) =>
+  `${RU_WEEKDAYS[now.getDay()]}, ${now.getDate()} ${RU_MONTHS_GENITIVE[now.getMonth()]}`;
+
+/** Компактная сегодняшняя дата для плашки погоды: «21 декабря, пн». */
+const formatCurrentDateShort = (now: Date) =>
+  `${now.getDate()} ${RU_MONTHS_GENITIVE[now.getMonth()]}, ${RU_WEEKDAYS_SHORT[now.getDay()]}`;
+
 const attendanceMonths = [
   { year: 2025, month: 2, label: "Март 2025", genitive: "марта", short: "марте" },
   { year: 2025, month: 3, label: "Апрель 2025", genitive: "апреля", short: "апреле" },
@@ -1979,6 +1991,17 @@ export default function App() {
 
   const [active, setActive] = useState("Главная");
   const [roleMode, setRoleMode] = useState<RoleMode>("parent");
+  const [today, setToday] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setToday((prev) => {
+        const next = new Date();
+        return prev.toDateString() === next.toDateString() ? prev : next;
+      });
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [attendance, setAttendance] = useState<AttendanceMap>(() => buildInitialAttendance());
   const [attendanceMonthIdx, setAttendanceMonthIdx] = useState(1);
   const [attendanceChild, setAttendanceChild] = useState<string | null>(null);
@@ -2121,6 +2144,8 @@ export default function App() {
     }
     : role);
   const roleProfile = currentRoleMeta.find((item) => item.id === roleMode) ?? currentRoleMeta[0];
+  const currentDateFull = formatCurrentDateFull(today);
+  const currentDateShort = formatCurrentDateShort(today);
   const navForRole = roleMode === "parent" ? parentNav : roleMode === "teacher" ? teacherNav : directorNav;
   const mobileNavItems = roleMode === "parent"
     ? parentNav.filter((item) => item.label !== "Оповещения")
@@ -3325,10 +3350,10 @@ export default function App() {
         {roleMode === "parent" && !["Календарь", "Сообщения", "Альбомы", "Отчёты", "Оповещения", "Просьбы", "Посещаемость", "Меню"].includes(active) && <div className="content">
           <section className="welcome-row">
             <div>
-              <p className="eyebrow">Понедельник, 14 апреля</p>
+              <p className="eyebrow">{currentDateFull}</p>
               <h1>Доброе утро, {activeFirstName}!</h1>
             </div>
-            <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span></div></div>
+            <div className="weather"><Icon name="sun" size={28} /><div><strong>+14°</strong><span>Ясно</span><small className="weather-date">{currentDateShort}</small></div></div>
           </section>
 
           <section className="summary-grid">
@@ -4236,7 +4261,7 @@ export default function App() {
           <div className="content section-view">
             <section className="welcome-row">
               <div>
-                <p className="eyebrow">Понедельник, 14 апреля</p>
+                <p className="eyebrow">{currentDateFull}</p>
                 <h1>Добрый день, {roleProfile.name}!</h1>
               </div>
             </section>
@@ -4245,7 +4270,7 @@ export default function App() {
               <div className="hero-copy">
                 <div className="role-hero-top">
                   <span className="status-pill"><i /> {teacherGroupLabel} · {teacherGroup?.children ?? 0} {childrenCountLabel(teacherGroup?.children ?? 0)}</span>
-                  <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
+                  <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span><small className="weather-date">{currentDateShort}</small></div></span>
                 </div>
                 <h2>Счастливый ребёнок — спокойные родители</h2>
                 <p>Бережная забота, яркие открытия и счастливое детство каждый день.</p>
@@ -4516,7 +4541,7 @@ export default function App() {
             <div className="content section-view">
               <section className="welcome-row">
                 <div>
-                  <p className="eyebrow">Понедельник, 14 апреля</p>
+                  <p className="eyebrow">{currentDateFull}</p>
                   <h1>Добрый день, {roleProfile.name}!</h1>
                 </div>
               </section>
@@ -4525,7 +4550,7 @@ export default function App() {
                 <div className="hero-copy">
                   <div className="role-hero-top">
                     <span className="status-pill"><i /> Детский сад №12 «Радуга» · {groups.length} {groupsCountLabel(groups.length)}</span>
-                    <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span></div></span>
+                    <span className="weather role-hero-weather"><Icon name="sun" size={22} /><div><strong>+14°</strong><span>Ясно</span><small className="weather-date">{currentDateShort}</small></div></span>
                   </div>
                   <h2>Счастливый ребёнок — спокойные родители</h2>
                   <p>Бережная забота, яркие открытия и счастливое детство каждый день.</p>
