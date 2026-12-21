@@ -338,11 +338,13 @@ function HomeEventsPanel({
   events,
   onOpenCalendar,
   onAddEvent,
+  clickableCalendar = false,
   aside,
 }: {
   events: CalendarEventItem[];
   onOpenCalendar: (isoDate: string, monthIdx: number) => void;
   onAddEvent?: (isoDate: string, monthIdx: number) => void;
+  clickableCalendar?: boolean;
   aside: ReactNode;
 }) {
   const todayMonthIdx = (() => {
@@ -361,7 +363,19 @@ function HomeEventsPanel({
 
   return (
     <section className="home-events-grid" aria-label="Календарь событий">
-      <article className="panel mini-cal-panel">
+      <article
+        className={`panel mini-cal-panel${clickableCalendar ? " clickable-card" : ""}`}
+        {...(clickableCalendar ? {
+          role: "button",
+          tabIndex: 0,
+          "aria-label": "Календарь событий — открыть вкладку Календарь",
+          onClick: () => onOpenCalendar(selectedDate, monthIdx),
+          onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpenCalendar(selectedDate, monthIdx); }
+          },
+        } : {})}
+      >
         <div className="mini-cal-head">
           <div>
             <p className="overline">Календарь событий</p>
@@ -371,7 +385,7 @@ function HomeEventsPanel({
             <button
               type="button"
               disabled={monthIdx === 0}
-              onClick={() => setMonthIdx((current) => Math.max(0, current - 1))}
+              onClick={(event) => { event.stopPropagation(); setMonthIdx((current) => Math.max(0, current - 1)); }}
               aria-label="Предыдущий месяц"
             >
               ←
@@ -379,7 +393,7 @@ function HomeEventsPanel({
             <button
               type="button"
               disabled={monthIdx === calendarMonths.length - 1}
-              onClick={() => setMonthIdx((current) => Math.min(calendarMonths.length - 1, current + 1))}
+              onClick={(event) => { event.stopPropagation(); setMonthIdx((current) => Math.min(calendarMonths.length - 1, current + 1)); }}
               aria-label="Следующий месяц"
             >
               →
@@ -397,8 +411,8 @@ function HomeEventsPanel({
                 type="button"
                 key={cell.isoDate}
                 disabled={cell.outside}
-                onClick={() => setSelectedDate(cell.isoDate)}
-                onDoubleClick={() => onOpenCalendar(cell.isoDate, monthIdx)}
+                onClick={(event) => { event.stopPropagation(); setSelectedDate(cell.isoDate); }}
+                onDoubleClick={(event) => { event.stopPropagation(); onOpenCalendar(cell.isoDate, monthIdx); }}
                 className={`mini-cal-day${cell.outside ? " outside" : ""}${cell.isoDate === TODAY_ISO ? " today" : ""}${cell.isoDate === selectedDate ? " selected" : ""}`}
                 aria-label={cell.outside ? `${cell.day} — другой месяц` : `${cell.day} ${monthObj.genitive}${dayEvents.length > 0 ? `, ${dayEvents.length} ${pluralEvents(dayEvents.length)}` : ""}`}
                 aria-pressed={cell.isoDate === selectedDate}
@@ -437,15 +451,15 @@ function HomeEventsPanel({
         </div>
         {onAddEvent ? (
           <div className="home-aside-foot">
-            <button type="button" className="mini-cal-open home-aside-link" onClick={() => onOpenCalendar(selectedDate, monthIdx)}>
+            <button type="button" className="mini-cal-open home-aside-link" onClick={(event) => { event.stopPropagation(); onOpenCalendar(selectedDate, monthIdx); }}>
               Открыть календарь <Icon name="chevron" size={14} />
             </button>
-            <button type="button" className="home-aside-add" onClick={() => onAddEvent(selectedDate, monthIdx)}>
+            <button type="button" className="home-aside-add" onClick={(event) => { event.stopPropagation(); onAddEvent(selectedDate, monthIdx); }}>
               <Icon name="plus" size={13} /> Новое
             </button>
           </div>
         ) : (
-          <button type="button" className="mini-cal-open" onClick={() => onOpenCalendar(selectedDate, monthIdx)}>
+          <button type="button" className="mini-cal-open" onClick={(event) => { event.stopPropagation(); onOpenCalendar(selectedDate, monthIdx); }}>
             Открыть календарь <Icon name="chevron" size={14} />
           </button>
         )}
@@ -4150,7 +4164,17 @@ export default function App() {
                 <strong>{pendingRequestsCount}</strong>
                 <small>из {parentRequests.length} обращений родителей</small>
               </article>
-              <article className="panel staff-kpi">
+              <article
+                className="panel staff-kpi clickable-card"
+                role="button"
+                tabIndex={0}
+                aria-label="Отчётов заполнено — открыть вкладку Отчёты"
+                onClick={() => switchSection("Отчёты")}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Отчёты"); }
+                }}
+              >
                 <span className="metric-icon lilac"><Icon name="document" /></span>
                 <p>Отчётов заполнено</p>
                 <strong>{filledReportsCount} из {groupChildren.length}</strong>
@@ -4158,7 +4182,17 @@ export default function App() {
               </article>
             </section>
 
-            <section className="panel group-panel">
+            <section
+              className="panel group-panel clickable-card"
+              role="button"
+              tabIndex={0}
+              aria-label="Отчёты — дети группы, открыть вкладку Отчёты"
+              onClick={() => switchSection("Отчёты")}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Отчёты"); }
+              }}
+            >
               <div className="panel-heading">
                 <div><p className="overline">Отчёты</p><h2>Дети группы</h2></div>
                 <span className="attendance-summary">{presentChildrenCount} в группе · {groupChildren.length - presentChildrenCount} {groupChildren.length - presentChildrenCount === 1 ? "отсутствует" : "отсутствуют"}</span>
@@ -4173,12 +4207,12 @@ export default function App() {
                     <button
                       type="button"
                       className={`attendance-toggle ${child.present ? "present" : "absent"}`}
-                      onClick={() => toggleChildAttendance(child.name)}
+                      onClick={(event) => { event.stopPropagation(); toggleChildAttendance(child.name); }}
                       aria-pressed={child.present}
                     >
                       <i /> {child.present ? "В группе" : "Отсутствует"}
                     </button>
-                    <button type="button" className="child-report-btn" onClick={() => openChildReport(child.name)}>
+                    <button type="button" className="child-report-btn" onClick={(event) => { event.stopPropagation(); openChildReport(child.name); }}>
                       <Icon name="document" size={14} /> {childReports[child.name]?.filled ? "Отчёт заполнен" : "Заполнить отчёт"}
                     </button>
                   </article>
@@ -4189,15 +4223,26 @@ export default function App() {
             <HomeEventsPanel
               events={events}
               onOpenCalendar={openCalendarAt}
+              clickableCalendar
               aside={(
-                <article className="panel mini-cal-upcoming home-aside">
+                <article
+                  className="panel mini-cal-upcoming home-aside clickable-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Оповещения о просьбах — открыть вкладку Просьбы"
+                  onClick={() => switchSection("Просьбы")}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Просьбы"); }
+                  }}
+                >
                   <div className="mini-cal-upcoming-head">
-                    <div><p className="overline">Входящие</p><h2>Оповещения о просьбах</h2></div>
+                    <div><p className="overline">Просьбы</p><h2>Оповещения о просьбах</h2></div>
                     <span>{pendingRequestsCount} новых</span>
                   </div>
                   <div className="home-aside-list">
                     {teacherAlertRequests.map((item) => (
-                      <button type="button" className="home-aside-item" key={item.id} onClick={() => switchSection("Просьбы")}>
+                      <button type="button" className="home-aside-item" key={item.id} onClick={(event) => { event.stopPropagation(); switchSection("Просьбы"); }}>
                         <span className="home-aside-item-top">
                           <span className="request-cat-pill">{item.category}</span>
                           <span className={`request-status ${item.status === "Принято" ? "accepted" : "pending"}`}>{item.status}</span>
@@ -4208,7 +4253,7 @@ export default function App() {
                     ))}
                     {teacherAlertRequests.length === 0 && <p className="mini-cal-empty">Новых просьб нет — все обращения выполнены.</p>}
                   </div>
-                  <button type="button" className="mini-cal-open" onClick={() => switchSection("Просьбы")}>
+                  <button type="button" className="mini-cal-open" onClick={(event) => { event.stopPropagation(); switchSection("Просьбы"); }}>
                     Все просьбы <Icon name="chevron" size={14} />
                   </button>
                 </article>
