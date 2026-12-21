@@ -3190,6 +3190,24 @@ body {
   .mobile-nav.dense button span { letter-spacing: -.2px; }
 }
 
+/* === Director: reports & requests === */
+.director-requests-panel { padding: 22px 24px; }
+.director-request-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.director-request-filter { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 10px; background: #f4f6f2; color: #68756f; font-size: 10px; font-weight: 800; }
+.director-request-filter b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: rgba(255,255,255,.8); color: #4a7f68; font-size: 9px; }
+.director-request-filter.active { background: #ffd053; color: var(--ink); }
+.director-request-filter.active b { background: rgba(255,255,255,.72); color: var(--ink); }
+.director-request-cards { gap: 14px; }
+.director-request-card { box-shadow: 0 10px 24px rgba(69,60,91,.05); }
+.request-staff-note.muted { color: #9aa39f; background: #f6f7f4; font-style: italic; }
+.director-requests-aside { position: static; }
+.director-report-author { margin: 0; color: #9aa39f; font-size: 10px; font-weight: 700; }
+.report-group-percent { padding: 7px 11px; color: #397d65; background: #e5f3ec; border-radius: 12px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+@media (max-width: 760px) {
+  .director-requests-panel { padding: 16px 14px; }
+  .director-report-layout .report-date-card { grid-template-columns: 46px 1fr auto; }
+}
+
 /* === Pastel role illustrations: teacher & director cabinets === */
 .role-hero {
   grid-template-columns: minmax(0, 1fr) 400px;

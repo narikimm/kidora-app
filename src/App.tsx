@@ -100,6 +100,8 @@ const directorNav: NavItem[] = [
   { label: "Заявки", icon: "clipboard" },
   { label: "Группы и персонал", icon: "users" },
   { label: "Посещаемость", icon: "check" },
+  { label: "Отчёты", icon: "document" },
+  { label: "Просьбы", icon: "clipboard" },
   { label: "Объявления", icon: "megaphone" },
   { label: "Календарь", icon: "calendar" },
   { label: "Сообщения", icon: "message" },
@@ -1041,6 +1043,44 @@ const initialChildReports: Record<string, ChildReport> = {
   },
 };
 
+const directorReportDays = [
+  { iso: "2025-04-14", date: "14 апреля", weekday: "Понедельник", label: "Сегодня" },
+  { iso: "2025-04-11", date: "11 апреля", weekday: "Пятница", label: "" },
+  { iso: "2025-04-10", date: "10 апреля", weekday: "Четверг", label: "" },
+];
+
+type DirectorDayReport = ChildReport & { photo?: string };
+
+const demoDirectorReportPhotos = ["./photo-walk.webp", "./photo-painting.webp", "./photo-storytime.webp", "./photo-blocks.webp"];
+
+const demoDirectorReportSummaries = [
+  (groupName: string) => `День в группе «${groupName}» прошёл спокойно и дружно: занятия, прогулка на свежем воздухе и игры с ребятами. Ребёнок чувствовал себя хорошо, настроение ровное.`,
+  (groupName: string) => `Сегодня в группе «${groupName}» занимались творчеством и учились работать в команде. На прогулке наблюдали за весенними изменениями в природе. Настроение хорошее, аппетит в норме.`,
+  (groupName: string) => `Утро в группе «${groupName}» началось с зарядки, затем были развивающие занятия и прогулка. После обеда ребята отдыхали, а вечером рисовали и играли. День прошёл спокойно.`,
+];
+
+/** Демо-отчёт ребёнка из группы, по которой нет ручного состояния: стабилен для пары «ребёнок + дата». */
+const buildDemoDirectorReport = (child: KindergartenChild, group: KindergartenGroup, iso: string): DirectorDayReport => {
+  const seed = hashValue(`${child.id}:${iso}`);
+  const threshold = Math.max(0, Math.min(100, group.reports));
+  const filled = seed % 100 < threshold;
+  if (!filled) {
+    return { appetite: "Нормальный", sleep: "Нормальный", moodLevel: "Нормальное", temperature: "36,6 °C", daySummary: "", filled: false };
+  }
+  const pick = (values: string[], shift: number) => values[(seed >>> shift) % values.length];
+  const hasPhoto = (seed >>> 9) % 100 < 65;
+  const summaryIndex = (seed >>> 5) % demoDirectorReportSummaries.length;
+  return {
+    appetite: pick(["Хороший", "Хороший", "Нормальный"], 3),
+    sleep: pick(["Хороший", "Хороший", "Нормальный"], 7),
+    moodLevel: pick(["Отличное", "Отличное", "Нормальное"], 11),
+    temperature: pick(["36,4 °C", "36,5 °C", "36,6 °C", "36,7 °C"], 13),
+    daySummary: demoDirectorReportSummaries[summaryIndex](group.name),
+    filled: true,
+    photo: hasPhoto ? demoDirectorReportPhotos[(seed >>> 17) % demoDirectorReportPhotos.length] : undefined,
+  };
+};
+
 type RegistrationStatus = "На проверке" | "Подтверждено · Доступ открыт" | "Отклонено";
 
 type PendingRegistration = {
@@ -1948,6 +1988,10 @@ export default function App() {
   const [attendanceNotice, setAttendanceNotice] = useState("");
   const [directorAttendanceGroup, setDirectorAttendanceGroup] = useState<string | null>(null);
   const [directorAttendanceChild, setDirectorAttendanceChild] = useState<string | null>(null);
+  const [directorReportsGroup, setDirectorReportsGroup] = useState<string | null>(null);
+  const [directorReportsChild, setDirectorReportsChild] = useState<string | null>(null);
+  const [directorReportsDay, setDirectorReportsDay] = useState(0);
+  const [directorRequestsFilter, setDirectorRequestsFilter] = useState<"Все" | "Ожидает" | "Принято" | "Выполнено">("Все");
   const [directorRosterGroup, setDirectorRosterGroup] = useState<string | null>(null);
   const [childReports, setChildReports] = useState(initialChildReports);
   const [selectedReportChild, setSelectedReportChild] = useState("Соня Ковалева");
@@ -2081,7 +2125,7 @@ export default function App() {
   const mobileNavItems = roleMode === "parent"
     ? parentNav.filter((item) => item.label !== "Оповещения")
     : roleMode === "director"
-      ? directorNav.filter((item) => ["Главная", "Заявки", "Посещаемость", "Календарь", "Сообщения", "Меню"].includes(item.label))
+      ? directorNav.filter((item) => ["Главная", "Заявки", "Посещаемость", "Отчёты", "Календарь", "Сообщения", "Меню"].includes(item.label))
       : navForRole;
   const visibleConversations = roleMode === "teacher" ? teacherConversations : roleMode === "director" ? directorConversations : conversations;
   const unreadMessagesCount = visibleConversations.reduce((sum, item) => sum + item.unread, 0);
@@ -2134,6 +2178,39 @@ export default function App() {
   const directorGroupSubtitle = `${groups.length} ${groupsCountLabel(groups.length)} · ${totalChildren} ${childrenCountLabel(totalChildren)}`;
   const filledReportsCount = groupChildren.filter((child) => childReports[child.name]?.filled).length;
   const presentChildrenCount = groupChildren.filter((child) => child.present).length;
+  /** Отчёт ребёнка за день: у «Солнышка» — реальное состояние, у остальных групп — стабильные демо-данные. */
+  const directorReportFor = (child: KindergartenChild, group: KindergartenGroup, dayIdx: number): DirectorDayReport => {
+    const day = directorReportDays[dayIdx] ?? directorReportDays[0];
+    if (child.groupId === "sun" && dayIdx === 0) {
+      const real = childReports[child.name];
+      const report: ChildReport = real ?? { appetite: "Нормальный", sleep: "Нормальный", moodLevel: "Нормальное", temperature: "36,6 °C", daySummary: "", filled: false };
+      const sonyaPhoto = child.name === "Соня Ковалева" ? reports[0]?.gallery?.[0] : undefined;
+      return { ...report, photo: sonyaPhoto };
+    }
+    if (child.groupId === "sun" && child.name === "Соня Ковалева") {
+      const real = reports[dayIdx];
+      if (real) {
+        return {
+          appetite: real.appetite,
+          sleep: real.sleep,
+          moodLevel: real.moodLevel,
+          temperature: real.temperature,
+          daySummary: real.daySummary,
+          filled: true,
+          photo: real.gallery[0],
+        };
+      }
+    }
+    return buildDemoDirectorReport(child, group, day.iso);
+  };
+  const directorReportGroups = groups.map((group) => {
+    const roster = childrenOfGroup(group.id, childrenList);
+    const filled = roster.filter((child) => directorReportFor(child, group, 0).filled).length;
+    return { group, roster, filled, percent: roster.length > 0 ? Math.round((filled / roster.length) * 100) : 0 };
+  });
+  const directorReportsRosterTotal = directorReportGroups.reduce((sum, item) => sum + item.roster.length, 0);
+  const directorReportsFilledTotal = directorReportGroups.reduce((sum, item) => sum + item.filled, 0);
+  const directorReportCompletion = directorReportsRosterTotal > 0 ? Math.round((directorReportsFilledTotal / directorReportsRosterTotal) * 100) : 0;
   const upcomingActivities = [...events]
     .filter((item) => item.isoDate >= TODAY_ISO)
     .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
@@ -2204,6 +2281,9 @@ export default function App() {
     if (label === "Просьбы" && roleMode === "teacher") {
       setSelectedReqChild(null);
     }
+    if (label !== "Просьбы") {
+      setDirectorRequestsFilter("Все");
+    }
     if (label === "Сообщения") {
       setSelectedContact(null);
       setEmojiOpen(false);
@@ -2214,6 +2294,11 @@ export default function App() {
       setDirectorAttendanceChild(null);
     } else {
       setAttendanceMonthIdx(1);
+    }
+    if (label !== "Отчёты") {
+      setDirectorReportsGroup(null);
+      setDirectorReportsChild(null);
+      setDirectorReportsDay(0);
     }
     if (label !== "Группы и персонал") {
       setDirectorRosterGroup(null);
@@ -2250,6 +2335,10 @@ export default function App() {
     setAttendanceMonthIdx(1);
     setDirectorAttendanceGroup(null);
     setDirectorAttendanceChild(null);
+    setDirectorReportsGroup(null);
+    setDirectorReportsChild(null);
+    setDirectorReportsDay(0);
+    setDirectorRequestsFilter("Все");
     setDirectorRosterGroup(null);
   };
 
@@ -3111,7 +3200,7 @@ export default function App() {
           <p className="nav-caption">Меню · {roleProfile.short}</p>
           {navForRole.map((item) => {
             const badge =
-              item.label === "Просьбы" && roleMode === "teacher" ? pendingRequestsCount
+              item.label === "Просьбы" && (roleMode === "teacher" || roleMode === "director") ? pendingRequestsCount
                 : item.label === "Заявки" ? pendingApplicationsTotal
                   : item.label === "Сообщения" ? unreadMessagesCount
                     : item.label === "Оповещения" ? unreadCount
@@ -4419,12 +4508,6 @@ export default function App() {
         })()}
 
         {roleMode === "director" && active === "Главная" && (() => {
-          const totalPresent = groups.reduce((sum, group) =>
-            sum + (group.id === "sun" ? 12 + presentChildrenCount : group.present), 0);
-          const reportCompletion = Math.round(groups.reduce((sum, group) => {
-            const percent = group.id === "sun" ? Math.round((filledReportsCount / groupChildren.length) * 100) : group.reports;
-            return sum + percent * group.children;
-          }, 0) / (totalChildren || 1));
           return (
             <div className="content section-view">
               <section className="welcome-row">
@@ -4451,39 +4534,53 @@ export default function App() {
                 </div>
               </section>
 
-              <section className="director-kpi-grid">
-                <article className="panel staff-kpi">
+              <section className="staff-kpi-grid">
+                <article
+                  className="panel staff-kpi clickable-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Всего детей — открыть вкладку Посещаемость"
+                  onClick={() => switchSection("Посещаемость")}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Посещаемость"); }
+                  }}
+                >
                   <span className="metric-icon mint"><Icon name="users" /></span>
                   <p>Всего детей</p>
                   <strong>{totalChildren}</strong>
                   <small>во всех группах садика</small>
                 </article>
-                <article className="panel staff-kpi">
-                  <span className="metric-icon blue"><Icon name="walk" /></span>
-                  <p>Сегодня в садике</p>
-                  <strong>{totalPresent} · {Math.round((totalPresent / (totalChildren || 1)) * 100)}%</strong>
-                  <small>от всей численности детей</small>
+                <article
+                  className="panel staff-kpi clickable-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Новых просьб — открыть вкладку Просьбы"
+                  onClick={() => switchSection("Просьбы")}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Просьбы"); }
+                  }}
+                >
+                  <span className="metric-icon coral"><Icon name="clipboard" /></span>
+                  <p>Новых просьб</p>
+                  <strong>{pendingRequestsCount}</strong>
+                  <small>из {parentRequests.length} обращений родителей</small>
                 </article>
                 <article
                   className="panel staff-kpi clickable-card"
                   role="button"
                   tabIndex={0}
-                  aria-label="Новых заявок — открыть вкладку Заявки"
-                  onClick={() => switchSection("Заявки")}
+                  aria-label="Заполнено отчётов — открыть вкладку Отчёты"
+                  onClick={() => switchSection("Отчёты")}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
-                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Заявки"); }
+                    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Отчёты"); }
                   }}
                 >
-                  <span className="metric-icon coral"><Icon name="clipboard" /></span>
-                  <p>Новых заявок</p>
-                  <strong>{pendingApplicationsTotal}</strong>
-                  <small>ожидают проверки директора</small>
-                </article>
-                <article className="panel staff-kpi">
                   <span className="metric-icon lilac"><Icon name="document" /></span>
                   <p>Заполнено отчётов</p>
-                  <strong>{reportCompletion}%</strong>
+                  <strong>{directorReportCompletion}%</strong>
                   <small>по всем группам за сегодня</small>
                 </article>
               </section>
@@ -5035,6 +5132,273 @@ export default function App() {
                     <span className="att-progress"><i style={{ width: `${percent}%` }} /></span>
                   </button>
                 ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {roleMode === "director" && active === "Отчёты" && (() => {
+          const openGroup = directorReportsGroup ? groups.find((group) => group.id === directorReportsGroup) ?? null : null;
+          const openChild = directorReportsChild && openGroup ? childrenOfGroup(openGroup.id, childrenList).find((child) => child.name === directorReportsChild) ?? null : null;
+
+          if (openGroup && openChild) {
+            const dayOpts = directorReportDays;
+            const dayReports = dayOpts.map((_, idx) => directorReportFor(openChild, openGroup, idx));
+            const dayIndex = Math.min(directorReportsDay, dayOpts.length - 1);
+            const day = dayOpts[dayIndex];
+            const current = dayReports[dayIndex];
+            return (
+              <div className="content section-view">
+                <button type="button" className="kid-folder-back" onClick={() => { setDirectorReportsChild(null); setDirectorReportsDay(0); }}>← К списку детей</button>
+                <section className="section-header">
+                  <div>
+                    <p className="eyebrow">Группа «{openGroup.name}» · {openChild.age} · родитель: {openChild.parent}</p>
+                    <h1>{openChild.name}</h1>
+                  </div>
+                  <span className={`report-complete ${current.filled ? "" : "muted"}`}><i />{current.filled ? "Отчёт заполнен" : "Отчёт не заполнен"}</span>
+                </section>
+
+                <div className="reports-layout director-report-layout">
+                  <aside className="report-dates">
+                    <div className="report-dates-heading"><p className="overline">Апрель 2025</p><h2>Даты отчётов</h2></div>
+                    {dayOpts.map((option, idx) => {
+                      const report = dayReports[idx];
+                      return (
+                        <button
+                          type="button"
+                          className={`report-date-card ${dayIndex === idx ? "selected" : ""}`}
+                          key={option.iso}
+                          onClick={() => setDirectorReportsDay(idx)}
+                        >
+                          {report.photo
+                            ? <span className="report-date-art report-date-thumb"><img src={report.photo} alt="" /></span>
+                            : <span className={`report-date-art ${idx === 0 ? "garden" : idx === 1 ? "art" : "rain"}`}><span className="mini-person" /></span>}
+                          <span className="report-date-copy">
+                            <small>{option.weekday}</small>
+                            <strong>{option.date}</strong>
+                            <em>{report.filled ? "Отчёт заполнен" : "Не заполнен"}</em>
+                          </span>
+                          <span className={`child-report-status ${report.filled ? "done" : "pending"}`}>{report.filled ? "✓" : "!"}</span>
+                        </button>
+                      );
+                    })}
+                  </aside>
+
+                  <section className="panel report-detail">
+                    <div className="report-detail-top">
+                      <div>
+                        <p className="overline">{day.weekday} · {day.date}</p>
+                        <h2>{openChild.name}</h2>
+                        <span>{openChild.age} · воспитатель: {openGroup.teacher}</span>
+                      </div>
+                      <span className={`report-complete ${current.filled ? "" : "muted"}`}><i />{current.filled ? "Отчёт заполнен" : "Отчёт не заполнен"}</span>
+                    </div>
+
+                    {current.photo && (
+                      <div className="report-main-photo real-photo" onClick={() => setLightboxPhoto(current.photo ?? null)}>
+                        <img src={current.photo} alt={`Фото дня · ${openChild.name}`} />
+                        <span className="report-photo-badge">Фото дня</span>
+                        <button type="button" onClick={(event) => { event.stopPropagation(); setLightboxPhoto(current.photo ?? null); }}>
+                          <Icon name="gallery" size={15} />Открыть крупно
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="report-vitals-grid teacher-vitals">
+                      <div><span className="metric-icon mint"><Icon name="food" /></span><small>Аппетит</small><strong>{current.appetite}</strong></div>
+                      <div><span className="metric-icon lilac"><Icon name="moon" /></span><small>Дневной сон</small><strong>{current.sleep}</strong></div>
+                      <div><span className="metric-icon yellow"><Icon name="heart" /></span><small>Настроение</small><strong>{current.moodLevel}</strong></div>
+                      <div><span className="metric-icon coral"><Icon name="thermometer" /></span><small>Температура</small><strong>{current.temperature}</strong></div>
+                    </div>
+
+                    <div className="report-day-summary single-report-box">
+                      <p className="overline">Итоги дня (единый текст отчёта)</p>
+                      <p>{current.filled && current.daySummary.trim() ? current.daySummary : "Отчёт за этот день ещё не заполнен."}</p>
+                    </div>
+                    <p className="director-report-author">{current.filled ? `Отчёт заполнил воспитатель — ${openGroup.teacher}` : `Отчёт ждёт воспитателя — ${openGroup.teacher}`}</p>
+                  </section>
+                </div>
+              </div>
+            );
+          }
+
+          if (openGroup) {
+            const roster = childrenOfGroup(openGroup.id, childrenList);
+            const todayReports = roster.map((child) => directorReportFor(child, openGroup, 0));
+            const filledToday = todayReports.filter((report) => report.filled).length;
+            const percent = roster.length > 0 ? Math.round((filledToday / roster.length) * 100) : 0;
+            return (
+              <div className="content section-view">
+                <button type="button" className="kid-folder-back" onClick={() => { setDirectorReportsGroup(null); setDirectorReportsChild(null); }}>← Все группы</button>
+                <section className="section-header">
+                  <div>
+                    <p className="eyebrow">Детский сад №12 «Радуга» · {openGroup.age}</p>
+                    <h1>Группа «{openGroup.name}»</h1>
+                    <p>Воспитатель — {openGroup.teacher}. Выберите ребёнка, чтобы открыть его отчёт.</p>
+                  </div>
+                  <span className="report-complete"><i /> Заполнено {filledToday} из {roster.length} за сегодня</span>
+                </section>
+
+                <section className="panel att-list-panel">
+                  <div className="att-list-head">
+                    <div><p className="overline">Дети группы</p><h2>Отчёты за сегодня, 14 апреля</h2></div>
+                    <span className="report-group-percent">{percent}% заполнено</span>
+                  </div>
+                  <div className="att-children-list">
+                    {roster.map((child, index) => {
+                      const report = todayReports[index];
+                      return (
+                        <button type="button" className="att-child-row" key={child.id} onClick={() => { setDirectorReportsChild(child.name); setDirectorReportsDay(0); }}>
+                          <span className={`child-avatar ${child.tone}`}>{getInitials(child.name, "?")}</span>
+                          <span className="att-child-copy">
+                            <strong>{child.name}</strong>
+                            <small>{child.age} · {child.parent}</small>
+                          </span>
+                          <span className={`att-status-pill ${report.filled ? "present" : "absent"}`}>
+                            <i /> {report.filled ? "Отчёт заполнен" : "Не заполнен"}
+                          </span>
+                          <span className="att-child-stats">{report.filled ? `Аппетит: ${report.appetite} · Настроение: ${report.moodLevel.toLowerCase()}` : "Ждёт отчёт воспитателя"}</span>
+                          <Icon name="chevron" size={16} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="att-list-footnote">Заполнено {filledToday} из {roster.length} отчётов за сегодня · воспитатель {openGroup.teacher}</p>
+                </section>
+              </div>
+            );
+          }
+
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">Детский сад №12 «Радуга» · {groups.length} {groupsCountLabel(groups.length)}</p>
+                  <h1>Отчёты</h1>
+                </div>
+                <span className="report-complete"><i /> Заполнено {directorReportsFilledTotal} из {directorReportsRosterTotal} за сегодня</span>
+              </section>
+
+              <TabArtHeader
+                art="reports"
+                tone="lilac"
+                overline="Сегодня, 14 апреля"
+                title="Отчёты"
+                badge={`Заполнено ${directorReportsFilledTotal} из ${directorReportsRosterTotal}`}
+              />
+
+              <div className="att-group-grid">
+                {directorReportGroups.map(({ group, roster, filled, percent }) => (
+                  <button
+                    type="button"
+                    className="att-group-card"
+                    key={group.id}
+                    onClick={() => { setDirectorReportsGroup(group.id); setDirectorReportsChild(null); setDirectorReportsDay(0); }}
+                  >
+                    <span className="att-group-top">
+                      <span className={`group-dot ${group.tone}`} />
+                      <span className="att-group-name"><strong>Группа «{group.name}»</strong><small>{group.age} · {roster.length} {childrenCountLabel(roster.length)}</small></span>
+                      <Icon name="chevron" size={16} />
+                    </span>
+                    <span className="att-group-teacher"><span>Воспитатель</span><strong>{group.teacher}</strong></span>
+                    <span className="att-group-today">
+                      <span className={`att-status-pill ${filled === roster.length ? "present" : filled === 0 ? "absent" : "partial"}`}>
+                        <i /> {filled} из {roster.length} отчётов
+                      </span>
+                    </span>
+                    <span className="att-group-month">
+                      <span className="att-group-label">Заполнено отчётов за сегодня</span>
+                      <span className="att-group-percent">{percent}%</span>
+                    </span>
+                    <span className="att-progress"><i style={{ width: `${percent}%` }} /></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {roleMode === "director" && active === "Просьбы" && (() => {
+          const filters: Array<"Все" | "Ожидает" | "Принято" | "Выполнено"> = ["Все", "Ожидает", "Принято", "Выполнено"];
+          const filteredRequests = directorRequestsFilter === "Все"
+            ? parentRequests
+            : parentRequests.filter((item) => item.status === directorRequestsFilter);
+          const countByStatus = (status: ParentRequestItem["status"]) => parentRequests.filter((item) => item.status === status).length;
+          return (
+            <div className="content section-view">
+              <section className="section-header">
+                <div>
+                  <p className="eyebrow">Детский сад №12 «Радуга»</p>
+                  <h1>Просьбы</h1>
+                </div>
+                <span className="report-complete"><i /> {pendingRequestsCount} ожидают внимания</span>
+              </section>
+
+              <TabArtHeader
+                art="requests"
+                tone="peach"
+                overline="Сегодня, 14 апреля"
+                title="Просьбы"
+                badge={`${pendingRequestsCount} новых из ${parentRequests.length}`}
+              />
+
+              <div className="teacher-requests-layout">
+                <section className="panel request-list-panel director-requests-panel">
+                  <div className="folders-heading">
+                    <div><p className="overline">Обращения родителей</p><h2>Просьбы воспитателям</h2></div>
+                    <span>{filteredRequests.length} {requestCountLabel(filteredRequests.length)}</span>
+                  </div>
+                  <div className="director-request-filters" role="tablist" aria-label="Фильтр просьб по статусу">
+                    {filters.map((status) => (
+                      <button
+                        type="button"
+                        key={status}
+                        role="tab"
+                        aria-selected={directorRequestsFilter === status}
+                        className={`director-request-filter ${directorRequestsFilter === status ? "active" : ""}`}
+                        onClick={() => setDirectorRequestsFilter(status)}
+                      >
+                        {status === "Ожидает" ? "Ожидают" : status}
+                        <b>{status === "Все" ? parentRequests.length : countByStatus(status)}</b>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="request-cards director-request-cards">
+                    {filteredRequests.map((item) => (
+                      <article className="panel request-card director-request-card" key={item.id}>
+                        <div className="request-card-top">
+                          <div className="request-card-meta">
+                            <span className="request-cat-pill">{item.category}</span>
+                            <small>{item.when}</small>
+                          </div>
+                          <span className={`request-status ${item.status === "Выполнено" ? "done" : item.status === "Принято" ? "accepted" : "pending"}`}>{item.status}</span>
+                        </div>
+                        <div className="request-child-line">
+                          <i />
+                          <strong>{item.childName ?? "Соня Ковалева"}</strong>
+                          <span>· {item.parentName ?? "Анна Ковалева"}</span>
+                        </div>
+                        <p className="request-card-text">{item.text}</p>
+                        {item.staffNote
+                          ? <p className="request-staff-note">{item.staffNote}</p>
+                          : <p className="request-staff-note muted">Воспитатель ещё не добавил заметку</p>}
+                      </article>
+                    ))}
+                    {filteredRequests.length === 0 && <p className="kid-folder-empty">Просьб в этом статусе пока нет.</p>}
+                  </div>
+                </section>
+
+                <aside className="teacher-requests-aside director-requests-aside">
+                  <article className="panel status-summary-panel">
+                    <p className="overline">Сводка</p>
+                    <h2>Статусы просьб</h2>
+                    <div className="status-summary">
+                      <div><span>Ожидают</span><strong>{countByStatus("Ожидает")}</strong></div>
+                      <div><span>В работе</span><strong>{countByStatus("Принято")}</strong></div>
+                      <div><span>Выполнено</span><strong>{countByStatus("Выполнено")}</strong></div>
+                    </div>
+                  </article>
+                </aside>
               </div>
             </div>
           );
