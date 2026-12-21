@@ -1060,10 +1060,10 @@ const demoDirectorReportSummaries = [
 ];
 
 /** Демо-отчёт ребёнка из группы, по которой нет ручного состояния: стабилен для пары «ребёнок + дата». */
-const buildDemoDirectorReport = (child: KindergartenChild, group: KindergartenGroup, iso: string): DirectorDayReport => {
+const buildDemoDirectorReport = (child: KindergartenChild, group: KindergartenGroup, iso: string, filledOverride?: boolean): DirectorDayReport => {
   const seed = hashValue(`${child.id}:${iso}`);
   const threshold = Math.max(0, Math.min(100, group.reports));
-  const filled = seed % 100 < threshold;
+  const filled = filledOverride ?? (seed % 100 < threshold);
   if (!filled) {
     return { appetite: "Нормальный", sleep: "Нормальный", moodLevel: "Нормальное", temperature: "36,6 °C", daySummary: "", filled: false };
   }
@@ -2201,7 +2201,11 @@ export default function App() {
         };
       }
     }
-    return buildDemoDirectorReport(child, group, day.iso);
+    const roster = childrenOfGroup(group.id, childrenList);
+    const position = roster.findIndex((item) => item.id === child.id);
+    const filledTodayGoal = Math.floor((roster.length * Math.max(0, Math.min(100, group.reports))) / 100);
+    const filledToday = position >= 0 && position < filledTodayGoal;
+    return buildDemoDirectorReport(child, group, day.iso, dayIdx === 0 ? filledToday : true);
   };
   const directorReportGroups = groups.map((group) => {
     const roster = childrenOfGroup(group.id, childrenList);
