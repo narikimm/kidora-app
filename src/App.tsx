@@ -4279,17 +4279,17 @@ export default function App() {
                 className="panel staff-kpi clickable-card"
                 role="button"
                 tabIndex={0}
-                aria-label="Новых просьб — открыть вкладку Просьбы"
-                onClick={() => switchSection("Просьбы")}
+                aria-label="Новых сообщений — открыть вкладку Сообщения"
+                onClick={() => switchSection("Сообщения")}
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) return;
-                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Просьбы"); }
+                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Сообщения"); }
                 }}
               >
-                <span className="metric-icon coral"><Icon name="clipboard" /></span>
-                <p>Новых просьб</p>
-                <strong>{pendingRequestsCount}</strong>
-                <small>из {parentRequests.length} обращений родителей</small>
+                <span className="metric-icon blue"><Icon name="message" /></span>
+                <p>Новых сообщений</p>
+                <strong>{unreadMessagesCount}</strong>
+                <small>из {visibleConversations.length} диалогов</small>
               </article>
               <article
                 className="panel staff-kpi clickable-card"
