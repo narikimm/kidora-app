@@ -2313,20 +2313,6 @@ export default function App() {
     setParentRequests((current) => current.map((item) => item.id === id ? { ...item, staffNote: note } : item));
   };
 
-  const toggleChildAttendance = (name: string) => {
-    const child = kindergartenChildren.find((item) => item.name === name);
-    if (!child) return;
-    toggleAttendanceDay(child.id, TODAY_ISO);
-  };
-
-  const toggleAttendanceDay = (childId: string, iso: string) => {
-    setAttendance((current) => {
-      const childMarks = current[childId] ?? {};
-      const nextMark: AttendanceMark = childMarks[iso] === "absent" ? "present" : "absent";
-      return { ...current, [childId]: { ...childMarks, [iso]: nextMark } };
-    });
-  };
-
   const saveAttendanceDay = (childId: string, iso: string, mark: AttendanceMark) => {
     setAttendance((current) => ({
       ...current,
@@ -2363,11 +2349,6 @@ export default function App() {
         daySummary: report.daySummary,
       } : item));
     }
-  };
-
-  const openChildReport = (name: string) => {
-    setSelectedReportChild(name);
-    setActive("Отчёты");
   };
 
   const decideRegistration = (id: number, status: RegistrationStatus) => {
@@ -4185,13 +4166,33 @@ export default function App() {
             </section>
 
             <section className="staff-kpi-grid">
-              <article className="panel staff-kpi">
+              <article
+                className="panel staff-kpi clickable-card"
+                role="button"
+                tabIndex={0}
+                aria-label="Детей сегодня — открыть вкладку Посещаемость"
+                onClick={() => switchSection("Посещаемость")}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Посещаемость"); }
+                }}
+              >
                 <span className="metric-icon mint"><Icon name="users" /></span>
                 <p>Детей сегодня</p>
                 <strong>{teacherGroup?.present ?? 0} из {teacherGroup?.children ?? 0}</strong>
                 <small>{presentChildrenCount} из {groupChildren.length} карточек отмечены «В группе»</small>
               </article>
-              <article className="panel staff-kpi">
+              <article
+                className="panel staff-kpi clickable-card"
+                role="button"
+                tabIndex={0}
+                aria-label="Новых просьб — открыть вкладку Просьбы"
+                onClick={() => switchSection("Просьбы")}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Просьбы"); }
+                }}
+              >
                 <span className="metric-icon coral"><Icon name="clipboard" /></span>
                 <p>Новых просьб</p>
                 <strong>{pendingRequestsCount}</strong>
@@ -4213,44 +4214,6 @@ export default function App() {
                 <strong>{filledReportsCount} из {groupChildren.length}</strong>
                 <small>за сегодня, 14 апреля</small>
               </article>
-            </section>
-
-            <section
-              className="panel group-panel clickable-card"
-              role="button"
-              tabIndex={0}
-              aria-label="Отчёты — дети группы, открыть вкладку Отчёты"
-              onClick={() => switchSection("Отчёты")}
-              onKeyDown={(event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); switchSection("Отчёты"); }
-              }}
-            >
-              <div className="panel-heading">
-                <div><p className="overline">Отчёты</p><h2>Дети группы</h2></div>
-                <span className="attendance-summary">{presentChildrenCount} в группе · {groupChildren.length - presentChildrenCount} {groupChildren.length - presentChildrenCount === 1 ? "отсутствует" : "отсутствуют"}</span>
-              </div>
-              <div className="group-children-grid">
-                {groupChildren.map((child) => (
-                  <article className={`child-card ${child.present ? "present" : "absent"}`} key={child.name}>
-                    <div className="child-card-head">
-                      <span className={`child-avatar ${child.tone}`}>{getInitials(child.name, "?")}</span>
-                      <div><strong>{child.name}</strong><span>{child.age} · {child.parent}</span></div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`attendance-toggle ${child.present ? "present" : "absent"}`}
-                      onClick={(event) => { event.stopPropagation(); toggleChildAttendance(child.name); }}
-                      aria-pressed={child.present}
-                    >
-                      <i /> {child.present ? "В группе" : "Отсутствует"}
-                    </button>
-                    <button type="button" className="child-report-btn" onClick={(event) => { event.stopPropagation(); openChildReport(child.name); }}>
-                      <Icon name="document" size={14} /> {childReports[child.name]?.filled ? "Отчёт заполнен" : "Заполнить отчёт"}
-                    </button>
-                  </article>
-                ))}
-              </div>
             </section>
 
             <HomeEventsPanel
