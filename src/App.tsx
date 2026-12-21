@@ -227,21 +227,39 @@ type CalendarEventItem = {
 };
 
 const calendarMonths = [
-  { year: 2025, month: 1, label: "Февраль 2025", genitive: "февраля" },
-  { year: 2025, month: 2, label: "Март 2025", genitive: "марта" },
-  { year: 2025, month: 3, label: "Апрель 2025", genitive: "апреля" },
-  { year: 2025, month: 4, label: "Май 2025", genitive: "мая" },
+  { year: 2026, month: 9, label: "Октябрь 2026", genitive: "октября" },
+  { year: 2026, month: 10, label: "Ноябрь 2026", genitive: "ноября" },
+  { year: 2026, month: 11, label: "Декабрь 2026", genitive: "декабря" },
+  { year: 2027, month: 0, label: "Январь 2027", genitive: "января" },
+  { year: 2027, month: 1, label: "Февраль 2027", genitive: "февраля" },
 ];
 
+/** Демо-«сегодня» Календаря событий: живая дата, если она попадает в показанные месяцы, иначе 21 декабря 2026. */
+const EVENTS_DEFAULT_ISO = "2026-12-21";
+const EVENTS_DEFAULT_MONTH_IDX = 2;
+const EVENTS_TODAY_ISO = (() => {
+  const now = new Date();
+  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const inMonths = calendarMonths.some((month) => iso.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`));
+  return inMonths ? iso : EVENTS_DEFAULT_ISO;
+})();
+
 const calendarEvents: CalendarEventItem[] = [
-  { isoDate: "2025-02-14", date: "14", month: "фев", title: "День дружбы и открыток", time: "10:00–11:30", note: "Делали бумажные сердечки для родителей", color: "lilac", categoryLabel: "Культура", icon: "heart" },
-  { isoDate: "2025-02-26", date: "26", month: "фев", title: "Зимняя прогулка и кормушки", time: "10:30–12:00", note: "Развешивали кормушки для птиц в парке", color: "green", categoryLabel: "Выезды", icon: "walk" },
-  { isoDate: "2025-03-07", date: "07", month: "мар", title: "Весенний утренник", time: "10:00–11:30", note: "Праздничный концерт для мам и бабушек", color: "lilac", categoryLabel: "Культура", icon: "book" },
-  { isoDate: "2025-03-20", date: "20", month: "мар", title: "Планетарий «Звёзды»", time: "10:15–12:30", note: "Выездная экскурсия в малый зал", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
-  { isoDate: "2025-04-16", date: "16", month: "апр", title: "Поход в весенний парк", time: "10:30–12:00", note: "Нужны удобная обувь и панама", color: "green", categoryLabel: "Выезды", icon: "walk" },
-  { isoDate: "2025-04-22", date: "22", month: "апр", title: "Кукольный театр", time: "11:00–12:30", note: "Спектакль «Маленький принц»", color: "lilac", categoryLabel: "Культура", icon: "book" },
-  { isoDate: "2025-04-29", date: "29", month: "апр", title: "Музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
-  { isoDate: "2025-05-07", date: "07", month: "мая", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "coral", categoryLabel: "Экскурсии", icon: "heart" },
+  { isoDate: "2026-10-20", date: "20", month: "окт", title: "Осенний утренник", time: "10:00–11:30", note: "Праздник урожая с песнями и стихами", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2026-11-12", date: "12", month: "ноя", title: "Прогулка в осенний парк", time: "10:30–12:00", note: "Собирали гербарий и кормили белок", color: "green", categoryLabel: "Выезды", icon: "walk" },
+  { isoDate: "2026-11-26", date: "26", month: "ноя", title: "Кукольный театр «Зимняя сказка»", time: "11:00–12:30", note: "Спектакль в музыкальном зале", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2026-12-04", date: "04", month: "дек", title: "Мастерская Деда Мороза", time: "10:00–11:30", note: "Готовим украшения для группы к Новому году", color: "lilac", categoryLabel: "Культура", icon: "heart" },
+  { isoDate: "2026-12-09", date: "09", month: "дек", title: "Экскурсия в зимний планетарий", time: "10:15–12:30", note: "Выездная программа «Звёзды и снег»", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
+  { isoDate: "2026-12-15", date: "15", month: "дек", title: "Родительское собрание", time: "18:30–19:30", note: "Обсудим новогодние праздники и зимний режим работы", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2026-12-21", date: "21", month: "дек", title: "Мастер-класс «Новогодние открытки»", time: "10:00–11:30", note: "Делаем открытки для родных и украшаем группу", color: "lilac", categoryLabel: "Культура", icon: "heart" },
+  { isoDate: "2026-12-24", date: "24", month: "дек", title: "Новогодний утренник", time: "10:00–11:30", note: "Праздничный концерт и хоровод у ёлки", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2026-12-28", date: "28", month: "дек", title: "Зимняя прогулка и кормушки", time: "10:30–12:00", note: "Развешиваем кормушки для птиц в зимнем парке", color: "green", categoryLabel: "Выезды", icon: "walk" },
+  { isoDate: "2026-12-30", date: "30", month: "дек", title: "Экскурсия в музей природы", time: "10:00–13:00", note: "Выезд на автобусе от детского сада", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
+  { isoDate: "2027-01-11", date: "11", month: "янв", title: "Зимние забавы в парке", time: "10:30–12:00", note: "Катаемся с горки и играем в снежки", color: "green", categoryLabel: "Выезды", icon: "walk" },
+  { isoDate: "2027-01-18", date: "18", month: "янв", title: "Кукольный театр «Рождественская сказка»", time: "11:00–12:30", note: "Спектакль в музыкальном зале", color: "lilac", categoryLabel: "Культура", icon: "book" },
+  { isoDate: "2027-01-25", date: "25", month: "янв", title: "Планетарий «Звёзды»", time: "10:15–12:30", note: "Выездная экскурсия в малый зал", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
+  { isoDate: "2027-02-12", date: "12", month: "фев", title: "День дружбы и открыток", time: "10:00–11:30", note: "Делаем бумажные сердечки для родителей", color: "lilac", categoryLabel: "Культура", icon: "heart" },
+  { isoDate: "2027-02-24", date: "24", month: "фев", title: "Экскурсия в зоопарк", time: "09:30–13:30", note: "Пожалуйста, подтвердите участие", color: "coral", categoryLabel: "Экскурсии", icon: "map" },
 ];
 
 const pluralEvents = (count: number) => {
@@ -351,17 +369,17 @@ function HomeEventsPanel({
 }) {
   const todayMonthIdx = (() => {
     const found = calendarMonths.findIndex((month) =>
-      TODAY_ISO.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
+      EVENTS_TODAY_ISO.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
     );
-    return found === -1 ? 2 : found;
+    return found === -1 ? EVENTS_DEFAULT_MONTH_IDX : found;
   })();
   const [monthIdx, setMonthIdx] = useState(todayMonthIdx);
-  const [selectedDate, setSelectedDate] = useState(TODAY_ISO);
+  const [selectedDate, setSelectedDate] = useState(EVENTS_TODAY_ISO);
   const monthObj = calendarMonths[monthIdx];
   const cells = buildMonthCells(monthObj.year, monthObj.month);
   const selectedEvents = events.filter((item) => item.isoDate === selectedDate);
   const [, selM, selD] = selectedDate.split("-").map(Number);
-  const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня"][selM - 1] || "";
+  const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"][selM - 1] || "";
 
   return (
     <section className="home-events-grid" aria-label="Календарь событий">
@@ -415,7 +433,7 @@ function HomeEventsPanel({
                 disabled={cell.outside}
                 onClick={(event) => { event.stopPropagation(); setSelectedDate(cell.isoDate); }}
                 onDoubleClick={(event) => { event.stopPropagation(); onOpenCalendar(cell.isoDate, monthIdx); }}
-                className={`mini-cal-day${cell.outside ? " outside" : ""}${cell.isoDate === TODAY_ISO ? " today" : ""}${cell.isoDate === selectedDate ? " selected" : ""}`}
+                className={`mini-cal-day${cell.outside ? " outside" : ""}${cell.isoDate === EVENTS_TODAY_ISO ? " today" : ""}${cell.isoDate === selectedDate ? " selected" : ""}`}
                 aria-label={cell.outside ? `${cell.day} — другой месяц` : `${cell.day} ${monthObj.genitive}${dayEvents.length > 0 ? `, ${dayEvents.length} ${pluralEvents(dayEvents.length)}` : ""}`}
                 aria-pressed={cell.isoDate === selectedDate}
               >
@@ -2032,7 +2050,7 @@ export default function App() {
   const [menuDraft, setMenuDraft] = useState<string[]>(weekMenu[0].meals);
   const [menuNotice, setMenuNotice] = useState("");
   const [events, setEvents] = useState<CalendarEventItem[]>(calendarEvents);
-  const [eventDate, setEventDate] = useState("2025-04-24");
+  const [eventDate, setEventDate] = useState(EVENTS_TODAY_ISO);
   const [eventTitle, setEventTitle] = useState("");
   const [eventTime, setEventTime] = useState("10:30–12:00");
   const [eventCategory, setEventCategory] = useState<"Выезды" | "Культура" | "Экскурсии">("Выезды");
@@ -2072,8 +2090,8 @@ export default function App() {
   const [reqCustomCategory, setReqCustomCategory] = useState("");
   const [reqWhen, setReqWhen] = useState("Сегодня, после обеда");
   const [reqText, setReqText] = useState("");
-  const [calendarMonthIdx, setCalendarMonthIdx] = useState(2);
-  const [selectedCalDate, setSelectedCalDate] = useState("2025-04-16");
+  const [calendarMonthIdx, setCalendarMonthIdx] = useState(EVENTS_DEFAULT_MONTH_IDX);
+  const [selectedCalDate, setSelectedCalDate] = useState(EVENTS_TODAY_ISO);
   const emojiCategories = [
     {
       label: "Эмоции",
@@ -2241,11 +2259,14 @@ export default function App() {
   const directorReportsFilledTotal = directorReportGroups.reduce((sum, item) => sum + item.filled, 0);
   const directorReportCompletion = directorReportsRosterTotal > 0 ? Math.round((directorReportsFilledTotal / directorReportsRosterTotal) * 100) : 0;
   const upcomingActivities = [...events]
-    .filter((item) => item.isoDate >= TODAY_ISO)
+    .filter((item) => item.isoDate >= EVENTS_TODAY_ISO)
     .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
-  const monthIdxOfEvent = (isoDate: string) => calendarMonths.findIndex((month) =>
-    isoDate.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
-  );
+  const monthIdxOfEvent = (isoDate: string) => {
+    const found = calendarMonths.findIndex((month) =>
+      isoDate.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`)
+    );
+    return found === -1 ? EVENTS_DEFAULT_MONTH_IDX : found;
+  };
   const teacherAlertRequests = [...parentRequests]
     .filter((item) => item.status !== "Выполнено")
     .sort((a, b) => Number(b.status === "Ожидает") - Number(a.status === "Ожидает"))
@@ -2334,15 +2355,17 @@ export default function App() {
     }
   };
 
+  const safeCalendarMonthIdx = (monthIdx: number) => (monthIdx >= 0 && monthIdx < calendarMonths.length ? monthIdx : EVENTS_DEFAULT_MONTH_IDX);
+
   const openCalendarAt = (isoDate: string, monthIdx: number) => {
-    setCalendarMonthIdx(monthIdx);
+    setCalendarMonthIdx(safeCalendarMonthIdx(monthIdx));
     setSelectedCalDate(isoDate);
     setEventFormOpen(false);
     switchSection("Календарь");
   };
 
   const openAddEventAt = (isoDate: string, monthIdx: number) => {
-    setCalendarMonthIdx(monthIdx);
+    setCalendarMonthIdx(safeCalendarMonthIdx(monthIdx));
     setSelectedCalDate(isoDate);
     setEventDate(isoDate);
     setEventNotice("");
@@ -2499,7 +2522,7 @@ export default function App() {
     const [year, month, day] = eventDate.split("-").map(Number);
     const monthIdx = calendarMonths.findIndex((item) => item.year === year && item.month === month - 1);
     if (monthIdx === -1) {
-      setEventNotice("Выберите дату с февраля по май 2025 года.");
+      setEventNotice("Выберите дату с октября 2026 по февраль 2027 года.");
       return;
     }
     const monthObj = calendarMonths[monthIdx];
@@ -2508,7 +2531,7 @@ export default function App() {
       "Культура": { color: "lilac" as const, icon: "book" as const },
       "Экскурсии": { color: "coral" as const, icon: "map" as const },
     }[eventCategory];
-    const shortMonth = ["янв", "фев", "мар", "апр", "мая", "июн"][month - 1] ?? monthObj.genitive;
+    const shortMonth = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"][month - 1] ?? monthObj.genitive;
     const time = eventTime.trim() || "10:00–11:30";
     const note = eventNote.trim() || `${eventCategory} · ${title}`;
     const newEvent: CalendarEventItem = {
@@ -3523,7 +3546,7 @@ export default function App() {
                       <button
                         type="button"
                         className="notification-state feed-calendar-btn"
-                        onClick={() => openCalendarAt(item.isoDate ?? TODAY_ISO, monthIdxOfEvent(item.isoDate ?? TODAY_ISO))}
+                        onClick={() => openCalendarAt(item.isoDate ?? EVENTS_TODAY_ISO, monthIdxOfEvent(item.isoDate ?? EVENTS_TODAY_ISO))}
                       >
                         <Icon name="calendar" size={13} /> В календарь
                       </button>
@@ -3559,7 +3582,7 @@ export default function App() {
           const monthEvents = events.filter((ev) => ev.isoDate.startsWith(monthPrefix));
           const selectedDayEvents = events.filter((ev) => ev.isoDate === selectedCalDate);
           const [, selM, selD] = selectedCalDate.split("-");
-          const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня"][Number(selM) - 1] || "";
+          const selMonthGen = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"][Number(selM) - 1] || "";
 
           return (
             <div className="content section-view">
@@ -3586,8 +3609,8 @@ export default function App() {
                     </div>
                   </div>
                   <form className="announcement-form director-event-form" onSubmit={addCalendarEvent}>
-                    <label><span>Дата</span><input type="date" min="2025-02-01" max="2025-05-31" value={eventDate} onChange={(event) => { setEventDate(event.target.value); setEventNotice(""); }} required /></label>
-                    <label><span>Название</span><input type="text" value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="Например: Весенний концерт" required /></label>
+                    <label><span>Дата</span><input type="date" min="2026-10-01" max="2027-02-28" value={eventDate} onChange={(event) => { setEventDate(event.target.value); setEventNotice(""); }} required /></label>
+                    <label><span>Название</span><input type="text" value={eventTitle} onChange={(event) => setEventTitle(event.target.value)} placeholder="Например: Новогодний утренник" required /></label>
                     <label><span>Время</span><input type="text" value={eventTime} onChange={(event) => setEventTime(event.target.value)} placeholder="10:30–12:00" /></label>
                     <label>
                       <span>Категория</span>
@@ -3645,7 +3668,7 @@ export default function App() {
                   <div className="calendar-grid">
                     {monthCells.map((cell) => {
                       const dayEvent = events.find((ev) => ev.isoDate === cell.isoDate);
-                      const isToday = cell.isoDate === "2025-04-14";
+                      const isToday = cell.isoDate === EVENTS_TODAY_ISO;
                       const isSelected = cell.isoDate === selectedCalDate;
                       return (
                         <button
