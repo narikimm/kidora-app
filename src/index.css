@@ -2994,6 +2994,7 @@ body {
 .att-cell.outside { color: #dcdfdb; background: transparent; }
 .att-cell.weekend { color: #a9b1ac; background: #f4f5f1; }
 .att-cell.unmarked { color: #9aa39f; background: #f7f7f4; }
+.att-cell.future { color: #c3cac6; background: #fbfbf9; border: 1px dashed #e4e7e3; }
 .att-cell.present { color: #2f7259; background: #e7f5ee; border-color: #cfe9dd; }
 .att-cell.absent { color: #c05436; background: #fbe9e2; border-color: #f5d2c7; }
 .att-cell.today { box-shadow: inset 0 0 0 2px rgba(255, 200, 61, .85); }
@@ -3007,6 +3008,7 @@ body {
 .att-dot.present { background: #4cae8a; }
 .att-dot.absent { background: #ef806c; }
 .att-dot.weekend { background: #cdd3cf; }
+.att-dot.future { background: #fbfbf9; box-shadow: inset 0 0 0 1.5px #d5dad6; }
 
 .att-summary-panel { padding: 20px 22px; }
 .att-summary-main { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }

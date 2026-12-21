@@ -206,13 +206,133 @@ function pluralDays(count: number) {
   return "дней";
 }
 
+/* ── Живые даты прототипа ──────────────────────────────────────────────
+   «Сегодня», неделя меню, месяцы посещаемости, даты отчётов, альбомов и чатов
+   считаются от реальной даты открытия страницы (new Date()).
+   Если страница открыта вне показанного периода (октябрь 2026 — февраль 2027),
+   прототип остаётся на понедельнике 21 декабря 2026. */
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+const isoOfDate = (date: Date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+const parseIsoDate = (iso: string) => new Date(`${iso}T00:00:00`);
+
+const RU_WEEKDAYS = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
+const RU_WEEKDAYS_SHORT = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+const RU_MONTHS_GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const RU_MONTHS_NOMINATIVE = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const RU_MONTHS_PREPOSITIONAL = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+const RU_MONTHS_SHORT = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+const DEMO_FALLBACK_ISO = "2026-12-21";
+const DEMO_RANGE_START = "2026-10-01";
+const DEMO_RANGE_END = "2027-02-28";
+const LIVE_TODAY_ISO = isoOfDate(new Date());
+/** Демо-«сегодня» кабинета: живая дата, а вне показанного периода — понедельник, 21 декабря 2026. */
+const TODAY_ISO = LIVE_TODAY_ISO >= DEMO_RANGE_START && LIVE_TODAY_ISO <= DEMO_RANGE_END ? LIVE_TODAY_ISO : DEMO_FALLBACK_ISO;
+const TODAY_DATE = parseIsoDate(TODAY_ISO);
+
+const weekdayOfIso = (iso: string) => RU_WEEKDAYS[parseIsoDate(iso).getDay()];
+const formatDayMonth = (iso: string) => {
+  const date = parseIsoDate(iso);
+  return `${date.getDate()} ${RU_MONTHS_GENITIVE[date.getMonth()]}`;
+};
+const formatWeekdayDay = (iso: string) => `${weekdayOfIso(iso)}, ${formatDayMonth(iso)}`;
+const formatDayShortMonth = (iso: string) => {
+  const date = parseIsoDate(iso);
+  return `${date.getDate()} ${RU_MONTHS_SHORT[date.getMonth()]}`;
+};
+const formatMonthYear = (iso: string) => {
+  const date = parseIsoDate(iso);
+  return `${RU_MONTHS_NOMINATIVE[date.getMonth()]} ${date.getFullYear()}`;
+};
+const shiftIsoDate = (iso: string, days: number) => {
+  const date = parseIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return isoOfDate(date);
+};
+
+/** Рабочие дни (пн–пт) до fromIso включительно, от самого fromIso в прошлое. */
+const previousWorkingDays = (fromIso: string, count: number) => {
+  const result: string[] = [];
+  let cursor = fromIso;
+  while (result.length < count) {
+    const weekday = parseIsoDate(cursor).getDay();
+    if (weekday !== 0 && weekday !== 6) result.push(cursor);
+    cursor = shiftIsoDate(cursor, -1);
+  }
+  return result;
+};
+
+/** Ближайший день недели строго после сегодняшнего: 0 — вс, 2 — вт, 4 — чт, 6 — сб. */
+const nextWeekdayIso = (weekday: number) => {
+  let cursor = shiftIsoDate(TODAY_ISO, 1);
+  while (parseIsoDate(cursor).getDay() !== weekday) cursor = shiftIsoDate(cursor, 1);
+  return cursor;
+};
+
+const TODAY_LABEL = `Сегодня, ${formatDayMonth(TODAY_ISO)}`;
+const TODAY_MONTH_LOCATIVE = RU_MONTHS_PREPOSITIONAL[TODAY_DATE.getMonth()];
+const YESTERDAY_ISO = shiftIsoDate(TODAY_ISO, -1);
+/** Три дня отчётов: сегодня и два предыдущих рабочих дня — «21 декабря», «18 декабря», «17 декабря». */
+const REPORT_DAY_ISOS = previousWorkingDays(TODAY_ISO, 3);
+/** Четыре дня альбомов: сегодня и три предыдущих рабочих дня. */
+const ALBUM_DAY_ISOS = previousWorkingDays(TODAY_ISO, 4);
+
+/** Неделя меню (пн–пт), в которую попадает сегодня. */
+const MENU_WEEK_ISOS = (() => {
+  const offset = (TODAY_DATE.getDay() + 6) % 7;
+  const monday = shiftIsoDate(TODAY_ISO, -offset);
+  return [0, 1, 2, 3, 4].map((index) => shiftIsoDate(monday, index));
+})();
+const MENU_TODAY_INDEX = MENU_WEEK_ISOS.indexOf(TODAY_ISO);
+const INITIAL_MENU_DAY = MENU_TODAY_INDEX >= 0 ? MENU_TODAY_INDEX : 0;
+const MENU_WEEKDAY_NAMES = ["Пн", "Вт", "Ср", "Чт", "Пт"];
+const menuWeekLabel = (() => {
+  const first = parseIsoDate(MENU_WEEK_ISOS[0]);
+  const last = parseIsoDate(MENU_WEEK_ISOS[4]);
+  if (first.getMonth() === last.getMonth()) return `${first.getDate()}–${last.getDate()} ${RU_MONTHS_GENITIVE[first.getMonth()]}`;
+  const lastPart = `${last.getDate()} ${RU_MONTHS_GENITIVE[last.getMonth()]}`;
+  if (first.getFullYear() === last.getFullYear()) return `${first.getDate()} ${RU_MONTHS_GENITIVE[first.getMonth()]} – ${lastPart}`;
+  return `${first.getDate()} ${RU_MONTHS_GENITIVE[first.getMonth()]} ${first.getFullYear()} – ${lastPart} ${last.getFullYear()}`;
+})();
+const menuMonthLabel = (() => {
+  const first = parseIsoDate(MENU_WEEK_ISOS[0]);
+  const last = parseIsoDate(MENU_WEEK_ISOS[4]);
+  const firstLabel = `${RU_MONTHS_NOMINATIVE[first.getMonth()]} ${first.getFullYear()}`;
+  const lastLabel = `${RU_MONTHS_NOMINATIVE[last.getMonth()]} ${last.getFullYear()}`;
+  return firstLabel === lastLabel ? firstLabel : `${firstLabel} – ${lastLabel}`;
+})();
+
+/** Подписи дней в переписках: сегодня, вчера и последние рабочие дни. */
+const CHAT_DAY_TODAY = TODAY_LABEL;
+const CHAT_DAY_YESTERDAY = `Вчера, ${formatDayMonth(YESTERDAY_ISO)}`;
+const CHAT_DAY_FRI = formatWeekdayDay(REPORT_DAY_ISOS[1]);
+const CHAT_DAY_THU = formatWeekdayDay(REPORT_DAY_ISOS[2]);
+const CHAT_DAY_WED = formatWeekdayDay(ALBUM_DAY_ISOS[3]);
+
+/** Ближайшие даты для текстов объявлений, чатов и напоминаний. */
+const NEXT_TUESDAY_LABEL = formatDayMonth(nextWeekdayIso(2));
+const NEXT_THURSDAY_LABEL = formatDayMonth(nextWeekdayIso(4));
+const NEXT_SATURDAY_LABEL = formatDayMonth(nextWeekdayIso(6));
+const NEXT_MEETING_ISO = nextWeekdayIso(4);
+
 const weekMenu = [
-  { day: "Пн", date: "14", meals: ["Каша овсяная с ягодами", "Суп куриный с лапшой", "Творожная запеканка"] },
-  { day: "Вт", date: "15", meals: ["Омлет с зеленью", "Борщ со сметаной", "Йогурт и банан"] },
-  { day: "Ср", date: "16", meals: ["Каша рисовая с яблоком", "Рыбные котлеты с пюре", "Сырники"] },
-  { day: "Чт", date: "17", meals: ["Гречневая каша", "Суп-пюре из овощей", "Булочка и компот"] },
-  { day: "Пт", date: "18", meals: ["Пшённая каша", "Тефтели с макаронами", "Фруктовый салат"] },
-];
+  { meals: ["Каша овсяная с ягодами", "Суп куриный с лапшой", "Творожная запеканка"] },
+  { meals: ["Омлет с зеленью", "Борщ со сметаной", "Йогурт и банан"] },
+  { meals: ["Каша рисовая с яблоком", "Рыбные котлеты с пюре", "Сырники"] },
+  { meals: ["Гречневая каша", "Суп-пюре из овощей", "Булочка и компот"] },
+  { meals: ["Пшённая каша", "Тефтели с макаронами", "Фруктовый салат"] },
+].map((item, index) => {
+  const iso = MENU_WEEK_ISOS[index];
+  const date = parseIsoDate(iso);
+  return {
+    day: MENU_WEEKDAY_NAMES[index],
+    date: String(date.getDate()),
+    monthGen: RU_MONTHS_GENITIVE[date.getMonth()],
+    iso,
+    meals: item.meals,
+  };
+});
 
 type CalendarEventItem = {
   isoDate: string;
@@ -234,15 +354,10 @@ const calendarMonths = [
   { year: 2027, month: 1, label: "Февраль 2027", genitive: "февраля" },
 ];
 
-/** Демо-«сегодня» Календаря событий: живая дата, если она попадает в показанные месяцы, иначе 21 декабря 2026. */
-const EVENTS_DEFAULT_ISO = "2026-12-21";
+/** Демо-«сегодня» Календаря событий совпадает с общей живой датой TODAY_ISO. */
+const EVENTS_DEFAULT_ISO = DEMO_FALLBACK_ISO;
 const EVENTS_DEFAULT_MONTH_IDX = 2;
-const EVENTS_TODAY_ISO = (() => {
-  const now = new Date();
-  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const inMonths = calendarMonths.some((month) => iso.startsWith(`${month.year}-${String(month.month + 1).padStart(2, "0")}`));
-  return inMonths ? iso : EVENTS_DEFAULT_ISO;
-})();
+const EVENTS_TODAY_ISO = TODAY_ISO;
 
 const calendarEvents: CalendarEventItem[] = [
   { isoDate: "2026-10-20", date: "20", month: "окт", title: "Осенний утренник", time: "10:00–11:30", note: "Праздник урожая с песнями и стихами", color: "lilac", categoryLabel: "Культура", icon: "book" },
@@ -525,12 +640,12 @@ const initialConversations: Conversation[] = [
     time: "12:18",
     unread: 2,
     messages: [
-      { id: 1, day: "Четверг, 10 апреля", sender: "teacher" as const, time: "16:40", text: "Анна, добрый день! Сегодня на прогулке Соня с ребятами искала первые весенние росточки, была очень увлечена." },
-      { id: 2, day: "Четверг, 10 апреля", sender: "parent" as const, time: "17:05", text: "Спасибо большое, Мария Сергеевна! Она дома тоже весь вечер рассказывала про весенний сад 😊" },
-      { id: 3, day: "Пятница, 11 апреля", sender: "teacher" as const, time: "13:15", text: "Сегодня рисовали губкой — Соня сама смешала жёлтый и синий, очень обрадовалась, когда получился зелёный. Фотографии уже в альбоме!" },
-      { id: 4, day: "Пятница, 11 апреля", sender: "parent" as const, time: "13:42", text: "Посмотрела альбом, чудесные кадры! Подскажите, на понедельник нужны резиновые сапоги?" },
-      { id: 5, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:10", text: "Доброе утро! Да, на завтра обещают дождик, лучше принести сапожки и запасные варежки." },
-      { id: 6, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "12:18", text: "Соня отлично пообедала и готовится ко сну." },
+      { id: 1, day: CHAT_DAY_THU, sender: "teacher" as const, time: "16:40", text: "Анна, добрый день! Сегодня на прогулке Соня с ребятами искала первые весенние росточки, была очень увлечена." },
+      { id: 2, day: CHAT_DAY_THU, sender: "parent" as const, time: "17:05", text: "Спасибо большое, Мария Сергеевна! Она дома тоже весь вечер рассказывала про весенний сад 😊" },
+      { id: 3, day: CHAT_DAY_FRI, sender: "teacher" as const, time: "13:15", text: "Сегодня рисовали губкой — Соня сама смешала жёлтый и синий, очень обрадовалась, когда получился зелёный. Фотографии уже в альбоме!" },
+      { id: 4, day: CHAT_DAY_FRI, sender: "parent" as const, time: "13:42", text: "Посмотрела альбом, чудесные кадры! Подскажите, на понедельник нужны резиновые сапоги?" },
+      { id: 5, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "09:10", text: "Доброе утро! Да, на завтра обещают дождик, лучше принести сапожки и запасные варежки." },
+      { id: 6, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "12:18", text: "Соня отлично пообедала и готовится ко сну." },
     ],
   },
   {
@@ -545,9 +660,9 @@ const initialConversations: Conversation[] = [
     time: "09:06",
     unread: 0,
     messages: [
-      { id: 1, day: "Пятница, 11 апреля", sender: "parent" as const, time: "08:30", text: "Ольга Андреевна, здравствуйте! Я положила запасные колготки в верхний отдел шкафчика." },
-      { id: 2, day: "Пятница, 11 апреля", sender: "teacher" as const, time: "08:45", text: "Здравствуйте, Анна! Всё увидела и аккуратно сложила. Хорошего вам дня!" },
-      { id: 3, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:06", text: "Доброе утро! Запасная одежда уже в шкафчике, проверила — всё на месте." },
+      { id: 1, day: CHAT_DAY_FRI, sender: "parent" as const, time: "08:30", text: "Ольга Андреевна, здравствуйте! Я положила запасные колготки в верхний отдел шкафчика." },
+      { id: 2, day: CHAT_DAY_FRI, sender: "teacher" as const, time: "08:45", text: "Здравствуйте, Анна! Всё увидела и аккуратно сложила. Хорошего вам дня!" },
+      { id: 3, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "09:06", text: "Доброе утро! Запасная одежда уже в шкафчике, проверила — всё на месте." },
     ],
   },
   {
@@ -562,9 +677,9 @@ const initialConversations: Conversation[] = [
     time: "Вчера",
     unread: 0,
     messages: [
-      { id: 1, day: "Среда, 9 апреля", sender: "teacher" as const, time: "11:20", text: "Уважаемая Анна! В следующий вторник в саду пройдёт плановый медицинский осмотр детей, дополнительная подготовка не требуется." },
-      { id: 2, day: "Среда, 9 апреля", sender: "parent" as const, time: "12:00", text: "Благодарю за предупреждение, Елена Викторовна!" },
-      { id: 3, day: "Вчера, 13 апреля", sender: "teacher" as const, time: "14:15", text: "Напоминаем о родительском собрании в четверг, 17 апреля, в 18:30 в музыкальном зале. Будем рады видеть вас!" },
+      { id: 1, day: CHAT_DAY_WED, sender: "teacher" as const, time: "11:20", text: `Уважаемая Анна! Во вторник, ${NEXT_TUESDAY_LABEL}, в саду пройдёт плановый медицинский осмотр детей, дополнительная подготовка не требуется.` },
+      { id: 2, day: CHAT_DAY_WED, sender: "parent" as const, time: "12:00", text: "Благодарю за предупреждение, Елена Викторовна!" },
+      { id: 3, day: CHAT_DAY_YESTERDAY, sender: "teacher" as const, time: "14:15", text: `Напоминаем о родительском собрании в четверг, ${NEXT_THURSDAY_LABEL}, в 18:30 в музыкальном зале. Будем рады видеть вас!` },
     ],
   },
 ];
@@ -582,9 +697,9 @@ const initialTeacherConversations: Conversation[] = [
     time: "12:40",
     unread: 1,
     messages: [
-      { id: 1, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "09:12", text: "Мария Сергеевна, добрый день! Соня сегодня будет после обеда, заберём в 15:30." },
-      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:20", text: "Доброе утро, Анна! Хорошо, запишу. Соня уже играет с ребятами, чувствует себя отлично." },
-      { id: 3, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "12:40", text: "Спасибо! Сапожки положили в шкафчик." },
+      { id: 1, day: CHAT_DAY_TODAY, sender: "parent" as const, time: "09:12", text: "Мария Сергеевна, добрый день! Соня сегодня будет после обеда, заберём в 15:30." },
+      { id: 2, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "09:20", text: "Доброе утро, Анна! Хорошо, запишу. Соня уже играет с ребятами, чувствует себя отлично." },
+      { id: 3, day: CHAT_DAY_TODAY, sender: "parent" as const, time: "12:40", text: "Спасибо! Сапожки положили в шкафчик." },
     ],
   },
   {
@@ -599,9 +714,9 @@ const initialTeacherConversations: Conversation[] = [
     time: "11:05",
     unread: 2,
     messages: [
-      { id: 1, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "08:45", text: "Здравствуйте! Миша утром немного кашлял, но температуры нет. Понаблюдайте, пожалуйста." },
-      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "08:55", text: "Доброе утро! Хорошо, буду следить за самочувствием и напишу вам после прогулки." },
-      { id: 3, day: "Сегодня, 14 апреля", sender: "parent" as const, time: "11:05", text: "Мишу сегодня заберёт бабушка в 16:00, перед ужином." },
+      { id: 1, day: CHAT_DAY_TODAY, sender: "parent" as const, time: "08:45", text: "Здравствуйте! Миша утром немного кашлял, но температуры нет. Понаблюдайте, пожалуйста." },
+      { id: 2, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "08:55", text: "Доброе утро! Хорошо, буду следить за самочувствием и напишу вам после прогулки." },
+      { id: 3, day: CHAT_DAY_TODAY, sender: "parent" as const, time: "11:05", text: "Мишу сегодня заберёт бабушка в 16:00, перед ужином." },
     ],
   },
   {
@@ -616,8 +731,8 @@ const initialTeacherConversations: Conversation[] = [
     time: "Вчера",
     unread: 0,
     messages: [
-      { id: 1, day: "Вчера, 13 апреля", sender: "parent" as const, time: "16:20", text: "Мария Сергеевна, Алиса вчера была в восторге от рисования! Спасибо большое." },
-      { id: 2, day: "Вчера, 13 апреля", sender: "teacher" as const, time: "16:35", text: "Очень рада! Алиса сама придумала сюжет и очень старалась. Фотографии уже в альбоме группы." },
+      { id: 1, day: CHAT_DAY_YESTERDAY, sender: "parent" as const, time: "16:20", text: "Мария Сергеевна, Алиса вчера была в восторге от рисования! Спасибо большое." },
+      { id: 2, day: CHAT_DAY_YESTERDAY, sender: "teacher" as const, time: "16:35", text: "Очень рада! Алиса сама придумала сюжет и очень старалась. Фотографии уже в альбоме группы." },
     ],
   },
 ];
@@ -635,10 +750,10 @@ const initialDirectorConversations: Conversation[] = [
     time: "12:34",
     unread: 1,
     messages: [
-      { id: 1, day: "Сегодня, 14 апреля", sender: "director" as const, time: "09:05", text: "Мария Сергеевна, добрый день! Напомните, пожалуйста, сколько детей группы идут на медосмотр во вторник." },
-      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "09:22", text: "Доброе утро, Елена Викторовна! Все 18 детей, родители предупреждены заранее." },
-      { id: 3, day: "Сегодня, 14 апреля", sender: "director" as const, time: "09:30", text: "Спасибо. Передайте, пожалуйста, списки медсестре до среды." },
-      { id: 4, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "12:34", text: "Подготовила список детей к медосмотру во вторник, занесу Светлане Юрьевне после обеда." },
+      { id: 1, day: CHAT_DAY_TODAY, sender: "director" as const, time: "09:05", text: "Мария Сергеевна, добрый день! Напомните, пожалуйста, сколько детей группы идут на медосмотр во вторник." },
+      { id: 2, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "09:22", text: "Доброе утро, Елена Викторовна! Все 18 детей, родители предупреждены заранее." },
+      { id: 3, day: CHAT_DAY_TODAY, sender: "director" as const, time: "09:30", text: "Спасибо. Передайте, пожалуйста, списки медсестре до среды." },
+      { id: 4, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "12:34", text: "Подготовила список детей к медосмотру во вторник, занесу Светлане Юрьевне после обеда." },
     ],
   },
   {
@@ -653,8 +768,8 @@ const initialDirectorConversations: Conversation[] = [
     time: "11:12",
     unread: 0,
     messages: [
-      { id: 1, day: "Сегодня, 14 апреля", sender: "director" as const, time: "10:40", text: "Ольга Андреевна, проверьте, пожалуйста, остатки хозяйственных товаров в группе на неделю." },
-      { id: 2, day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "11:12", text: "Проверила: салфетки и мыло заканчиваются. Заказала салфетки и мыло на следующую неделю у завхоза." },
+      { id: 1, day: CHAT_DAY_TODAY, sender: "director" as const, time: "10:40", text: "Ольга Андреевна, проверьте, пожалуйста, остатки хозяйственных товаров в группе на неделю." },
+      { id: 2, day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "11:12", text: "Проверила: салфетки и мыло заканчиваются. Заказала салфетки и мыло на следующую неделю у завхоза." },
     ],
   },
   {
@@ -669,10 +784,10 @@ const initialDirectorConversations: Conversation[] = [
     time: "Вчера",
     unread: 2,
     messages: [
-      { id: 1, day: "Вчера, 13 апреля", sender: "director" as const, time: "14:20", text: "Анна, добрый день! В четверг, 17 апреля, в 18:30 приглашаем вас на общее родительское собрание в музыкальный зал." },
-      { id: 2, day: "Вчера, 13 апреля", sender: "parent" as const, time: "15:02", text: "Спасибо, будем в четверг в 18:30. Подскажите, можно ли прийти с младшим ребёнком?" },
-      { id: 3, day: "Вчера, 13 апреля", sender: "parent" as const, time: "15:04", text: "И ещё вопрос: собрание будет в музыкальном зале или в группе?" },
-      { id: 4, day: "Вчера, 13 апреля", sender: "director" as const, time: "15:18", text: "Конечно, можно с младшим — поставим для вас дополнительное место. Собрание в музыкальном зале, вход со двора." },
+      { id: 1, day: CHAT_DAY_YESTERDAY, sender: "director" as const, time: "14:20", text: `Анна, добрый день! В четверг, ${NEXT_THURSDAY_LABEL}, в 18:30 приглашаем вас на общее родительское собрание в музыкальный зал.` },
+      { id: 2, day: CHAT_DAY_YESTERDAY, sender: "parent" as const, time: "15:02", text: "Спасибо, будем в четверг в 18:30. Подскажите, можно ли прийти с младшим ребёнком?" },
+      { id: 3, day: CHAT_DAY_YESTERDAY, sender: "parent" as const, time: "15:04", text: "И ещё вопрос: собрание будет в музыкальном зале или в группе?" },
+      { id: 4, day: CHAT_DAY_YESTERDAY, sender: "director" as const, time: "15:18", text: "Конечно, можно с младшим — поставим для вас дополнительное место. Собрание в музыкальном зале, вход со двора." },
     ],
   },
   {
@@ -687,17 +802,17 @@ const initialDirectorConversations: Conversation[] = [
     time: "Вчера",
     unread: 0,
     messages: [
-      { id: 1, day: "Вчера, 13 апреля", sender: "parent" as const, time: "17:10", text: "Елена Викторовна, здравствуйте! После болезни Мише нужна справка для допуска в группу?" },
-      { id: 2, day: "Вчера, 13 апреля", sender: "director" as const, time: "17:26", text: "Добрый день! Да, справка от педиатра нужна. Принесите её, пожалуйста, нам на вахту до пятницы, и Миша сможет вернуться в группу." },
-      { id: 3, day: "Вчера, 13 апреля", sender: "parent" as const, time: "17:40", text: "Понял, принесём справку до пятницы. Спасибо!" },
+      { id: 1, day: CHAT_DAY_YESTERDAY, sender: "parent" as const, time: "17:10", text: "Елена Викторовна, здравствуйте! После болезни Мише нужна справка для допуска в группу?" },
+      { id: 2, day: CHAT_DAY_YESTERDAY, sender: "director" as const, time: "17:26", text: "Добрый день! Да, справка от педиатра нужна. Принесите её, пожалуйста, нам на вахту до пятницы, и Миша сможет вернуться в группу." },
+      { id: 3, day: CHAT_DAY_YESTERDAY, sender: "parent" as const, time: "17:40", text: "Понял, принесём справку до пятницы. Спасибо!" },
     ],
   },
 ];
 
 const initialDayAlbums = [
   {
-    date: "14 апреля",
-    weekday: "Понедельник",
+    date: formatDayMonth(ALBUM_DAY_ISOS[0]),
+    weekday: weekdayOfIso(ALBUM_DAY_ISOS[0]),
     title: "Весенний сад",
     photos: 12,
     tone: "garden",
@@ -709,8 +824,8 @@ const initialDayAlbums = [
     learned: "Узнала, как из семечка появляется растение",
   },
   {
-    date: "11 апреля",
-    weekday: "Пятница",
+    date: formatDayMonth(ALBUM_DAY_ISOS[1]),
+    weekday: weekdayOfIso(ALBUM_DAY_ISOS[1]),
     title: "Маленькие художники",
     photos: 8,
     tone: "art",
@@ -722,8 +837,8 @@ const initialDayAlbums = [
     learned: "Научилась получать зелёный цвет из синего и жёлтого",
   },
   {
-    date: "10 апреля",
-    weekday: "Четверг",
+    date: formatDayMonth(ALBUM_DAY_ISOS[2]),
+    weekday: weekdayOfIso(ALBUM_DAY_ISOS[2]),
     title: "Прогулка после дождя",
     photos: 15,
     tone: "rain",
@@ -735,8 +850,8 @@ const initialDayAlbums = [
     learned: "Узнала, почему после дождя появляются лужи",
   },
   {
-    date: "9 апреля",
-    weekday: "Среда",
+    date: formatDayMonth(ALBUM_DAY_ISOS[3]),
+    weekday: weekdayOfIso(ALBUM_DAY_ISOS[3]),
     title: "Музыка и движение",
     photos: 10,
     tone: "music",
@@ -751,8 +866,8 @@ const initialDayAlbums = [
 
 const initialReports = [
   {
-    date: "14 апреля",
-    weekday: "Понедельник",
+    date: formatDayMonth(REPORT_DAY_ISOS[0]),
+    weekday: weekdayOfIso(REPORT_DAY_ISOS[0]),
     title: "Весенний сад",
     tone: "garden",
     photos: 12,
@@ -769,8 +884,8 @@ const initialReports = [
     recommendation: "Дома можно вместе посадить семечко и отмечать изменения в небольшом календаре.",
   },
   {
-    date: "11 апреля",
-    weekday: "Пятница",
+    date: formatDayMonth(REPORT_DAY_ISOS[1]),
+    weekday: weekdayOfIso(REPORT_DAY_ISOS[1]),
     title: "Маленькие художники",
     tone: "art",
     photos: 8,
@@ -787,8 +902,8 @@ const initialReports = [
     recommendation: "Поддерживать свободное рисование и просить Соню рассказывать историю своей картинки.",
   },
   {
-    date: "10 апреля",
-    weekday: "Четверг",
+    date: formatDayMonth(REPORT_DAY_ISOS[2]),
+    weekday: weekdayOfIso(REPORT_DAY_ISOS[2]),
     title: "Исследуем природу",
     tone: "rain",
     photos: 15,
@@ -848,13 +963,6 @@ const kindergartenChildren: KindergartenChild[] = [
 type AttendanceMark = "present" | "absent";
 type AttendanceMap = Record<string, Record<string, AttendanceMark>>;
 
-/** Демо-«сегодня» кабинета: понедельник, 14 апреля 2025. */
-const TODAY_ISO = "2025-04-14";
-
-const RU_WEEKDAYS = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
-const RU_WEEKDAYS_SHORT = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
-const RU_MONTHS_GENITIVE = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
-
 /** Сегодняшняя реальная дата: «Понедельник, 21 декабря». */
 const formatCurrentDateFull = (now: Date) =>
   `${RU_WEEKDAYS[now.getDay()]}, ${now.getDate()} ${RU_MONTHS_GENITIVE[now.getMonth()]}`;
@@ -863,10 +971,22 @@ const formatCurrentDateFull = (now: Date) =>
 const formatCurrentDateShort = (now: Date) =>
   `${now.getDate()} ${RU_MONTHS_GENITIVE[now.getMonth()]}, ${RU_WEEKDAYS_SHORT[now.getDay()]}`;
 
-const attendanceMonths = [
-  { year: 2025, month: 2, label: "Март 2025", genitive: "марта", short: "марте" },
-  { year: 2025, month: 3, label: "Апрель 2025", genitive: "апреля", short: "апреле" },
-];
+/** Месяцы посещаемости вокруг сегодняшнего: два предыдущих, текущий (открывается по умолчанию) и следующий. */
+const attendanceMonths = (() => {
+  const list: { year: number; month: number; label: string; genitive: string; short: string }[] = [];
+  for (let shift = -2; shift <= 1; shift++) {
+    const date = new Date(TODAY_DATE.getFullYear(), TODAY_DATE.getMonth() + shift, 1);
+    list.push({
+      year: date.getFullYear(),
+      month: date.getMonth(),
+      label: `${RU_MONTHS_NOMINATIVE[date.getMonth()]} ${date.getFullYear()}`,
+      genitive: RU_MONTHS_GENITIVE[date.getMonth()],
+      short: RU_MONTHS_PREPOSITIONAL[date.getMonth()],
+    });
+  }
+  return list;
+})();
+const DEFAULT_ATTENDANCE_MONTH_IDX = 2;
 
 const weekDayLabels = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
@@ -905,11 +1025,15 @@ const hashValue = (value: string) => {
   return hash >>> 0;
 };
 
-/** Правдоподобные отметки за рабочие дни марта и апреля 2025 для одного ребёнка. */
+/** Прошедшие рабочие дни месяца — по сегодняшний день включительно; после сегодняшнего — будущие дни без отметок. */
+const elapsedWorkingDayDates = (year: number, month: number) => workingDayDates(year, month).filter((iso) => iso <= TODAY_ISO);
+
+/** Правдоподобные отметки за прошедшие рабочие дни показанных месяцев (по сегодня включительно) для одного ребёнка. */
 const buildChildAttendanceMarks = (childId: string, index: number): Record<string, AttendanceMark> => {
   const marks: Record<string, AttendanceMark> = {};
   attendanceMonths.forEach(({ year, month }) => {
-    const days = workingDayDates(year, month);
+    const days = elapsedWorkingDayDates(year, month);
+    if (days.length === 0) return;
     const absentRate = 9 + (index % 5) * 3;
     let absentCount = 0;
     days.forEach((iso) => {
@@ -936,7 +1060,7 @@ const buildChildAttendanceMarks = (childId: string, index: number): Record<strin
           extra--;
         }
       }
-    } else if (absentCount < 2) {
+    } else if (absentCount < 2 && days.length >= 5) {
       for (let i = 0; i < days.length && absentCount < 2; i++) {
         if (marks[days[i]] !== "absent") {
           marks[days[i]] = "absent";
@@ -957,7 +1081,7 @@ const buildInitialAttendance = (): AttendanceMap => {
 };
 
 const attendanceStats = (marks: Record<string, AttendanceMark> | undefined, year: number, month: number) => {
-  const workingDays = workingDayDates(year, month);
+  const workingDays = elapsedWorkingDayDates(year, month);
   const total = workingDays.length;
   const present = workingDays.filter((iso) => marks?.[iso] === "present").length;
   return {
@@ -1073,11 +1197,12 @@ const initialChildReports: Record<string, ChildReport> = {
   },
 };
 
-const directorReportDays = [
-  { iso: "2025-04-14", date: "14 апреля", weekday: "Понедельник", label: "Сегодня" },
-  { iso: "2025-04-11", date: "11 апреля", weekday: "Пятница", label: "" },
-  { iso: "2025-04-10", date: "10 апреля", weekday: "Четверг", label: "" },
-];
+const directorReportDays = REPORT_DAY_ISOS.map((iso, index) => ({
+  iso,
+  date: formatDayMonth(iso),
+  weekday: weekdayOfIso(iso),
+  label: index === 0 ? "Сегодня" : "",
+}));
 
 type DirectorDayReport = ChildReport & { photo?: string };
 
@@ -1211,7 +1336,7 @@ const initialTeacherApplications: TeacherApplication[] = [
     groupId: "zvezda",
     replaceTeacher: "Ольга Смирнова",
     newGroupName: "",
-    note: "Ольга Смирнова уволилась 11 апреля, группу нужно принять с понедельника. Стаж 9 лет, вела подготовительную группу.",
+    note: `Ольга Смирнова уволилась ${formatDayMonth(REPORT_DAY_ISOS[1])}, группу нужно принять с понедельника. Стаж 9 лет, вела подготовительную группу.`,
     received: "Сегодня, 07:55",
     status: "На проверке",
   },
@@ -1241,7 +1366,7 @@ type RetiredTeacher = {
 };
 
 const initialRetiredTeachers: RetiredTeacher[] = [
-  { id: 1, name: "Тамара Ильинична Мороз", group: "Радуга", since: "3 апреля", reason: "перевод в другой садик" },
+  { id: 1, name: "Тамара Ильинична Мороз", group: "Радуга", since: formatDayMonth(ALBUM_DAY_ISOS[3]), reason: "перевод в другой садик" },
 ];
 
 type KindergartenGroup = {
@@ -1280,27 +1405,27 @@ const initialAnnouncements: Announcement[] = [
     id: 1,
     title: "Родительское собрание",
     target: "Все группы",
-    text: "В четверг, 17 апреля, в 18:30 состоится общее родительское собрание в музыкальном зале. Обсудим майские мероприятия и летний режим работы садика.",
+    text: `В четверг, ${NEXT_THURSDAY_LABEL}, в 18:30 состоится общее родительское собрание в музыкальном зале. Обсудим новогодние праздники и зимний режим работы садика.`,
     date: "Сегодня, 09:15",
     author: "Елена Викторовна",
   },
   {
     id: 2,
-    title: "Весенний субботник",
+    title: "Зимний субботник",
     target: "Группа «Солнышко»",
-    text: "В субботу, 19 апреля, приглашаем родителей помочь с посадкой цветов на участке группы. Начало в 10:00, перчатки и инвентарь выдадим на месте.",
+    text: `В субботу, ${NEXT_SATURDAY_LABEL}, приглашаем родителей помочь украсить группу и участок к Новому году. Начало в 10:00, перчатки и инвентарь выдадим на месте.`,
     date: "Вчера, 17:40",
     author: "Елена Викторовна",
   },
 ];
 
 const notifications = [
-  { id: 1, day: "Сегодня, 14 апреля", time: "14:20", category: "Подготовка", title: "Одежда для завтрашней прогулки", text: "Положите в шкафчик резиновые сапоги и запасные варежки. После дождя группа пойдёт исследовать весенние лужи.", tone: "yellow", icon: "walk" as IconName },
-  { id: 2, day: "Сегодня, 14 апреля", time: "10:15", category: "Встреча", title: "Родительское собрание", text: "В четверг, 17 апреля, в 18:30 состоится встреча в музыкальном зале. Обсудим майские мероприятия.", tone: "coral", icon: "calendar" as IconName },
-  { id: 3, day: "Пятница, 11 апреля", time: "16:40", category: "Мероприятие", title: "Весенний праздник", text: "Праздник группы пройдёт 18 апреля в 16:00. Для выступления понадобится светлая футболка.", tone: "lilac", icon: "sun" as IconName },
-  { id: 4, day: "Пятница, 11 апреля", time: "12:05", category: "Новый отчёт", title: "Отчёт за пятницу готов", text: "Мария Сергеевна добавила наблюдения о занятии по рисованию и 8 новых фотографий.", tone: "mint", icon: "document" as IconName },
-  { id: 5, day: "Четверг, 10 апреля", time: "17:25", category: "Фотографии", title: "Добавлены фотографии с прогулки", text: "В альбоме «Прогулка после дождя» доступно 15 новых фотографий.", tone: "blue", icon: "gallery" as IconName },
-  { id: 6, day: "Среда, 9 апреля", time: "09:10", category: "Здоровье", title: "Плановый осмотр", text: "Во вторник детей осмотрит медицинский работник. Дополнительная подготовка не требуется.", tone: "coral", icon: "pulse" as IconName },
+  { id: 1, day: CHAT_DAY_TODAY, time: "14:20", category: "Подготовка", title: "Одежда для завтрашней прогулки", text: "Положите в шкафчик резиновые сапоги и запасные варежки. После дождя группа пойдёт исследовать весенние лужи.", tone: "yellow", icon: "walk" as IconName },
+  { id: 2, day: CHAT_DAY_TODAY, time: "10:15", category: "Встреча", title: "Родительское собрание", text: `В четверг, ${NEXT_THURSDAY_LABEL}, в 18:30 состоится встреча в музыкальном зале. Обсудим новогодние праздники и зимний режим работы.`, tone: "coral", icon: "calendar" as IconName },
+  { id: 3, day: CHAT_DAY_FRI, time: "16:40", category: "Мероприятие", title: "Новогодний праздник", text: `Праздник группы пройдёт ${NEXT_THURSDAY_LABEL} в 10:00. Для выступления понадобится светлая футболка.`, tone: "lilac", icon: "sun" as IconName },
+  { id: 4, day: CHAT_DAY_FRI, time: "12:05", category: "Новый отчёт", title: "Отчёт за пятницу готов", text: "Мария Сергеевна добавила наблюдения о занятии по рисованию и 8 новых фотографий.", tone: "mint", icon: "document" as IconName },
+  { id: 5, day: CHAT_DAY_THU, time: "17:25", category: "Фотографии", title: "Добавлены фотографии с прогулки", text: "В альбоме «Прогулка после дождя» доступно 15 новых фотографий.", tone: "blue", icon: "gallery" as IconName },
+  { id: 6, day: CHAT_DAY_WED, time: "09:10", category: "Здоровье", title: "Плановый осмотр", text: "Во вторник детей осмотрит медицинский работник. Дополнительная подготовка не требуется.", tone: "coral", icon: "pulse" as IconName },
 ];
 
 type ParentFeedKind = "event" | "announcement" | "notification";
@@ -1621,8 +1746,9 @@ function AttendanceCalendar({
             return <span className={`att-cell weekend${today ? " today" : ""}`} key={cell.isoDate}><b>{cell.day}</b></span>;
           }
           const mark = marks?.[cell.isoDate];
-          const state = mark === "present" ? "present" : mark === "absent" ? "absent" : "unmarked";
-          const label = mark === "present" ? "Присутствовал" : mark === "absent" ? "Отсутствовал" : "Без отметки";
+          const upcoming = cell.isoDate > TODAY_ISO;
+          const state = mark === "present" ? "present" : mark === "absent" ? "absent" : upcoming ? "future" : "unmarked";
+          const label = mark === "present" ? "Присутствовал" : mark === "absent" ? "Отсутствовал" : upcoming ? "Будущий день" : "Без отметки";
           const chosen = selectedIso === cell.isoDate;
           const content = (
             <>
@@ -1661,6 +1787,7 @@ function AttendanceLegend() {
       <span><i className="att-dot present" /> Присутствовал</span>
       <span><i className="att-dot absent" /> Отсутствовал</span>
       <span><i className="att-dot weekend" /> Выходной</span>
+      <span><i className="att-dot future" /> Будущий день</span>
     </div>
   );
 }
@@ -1684,7 +1811,7 @@ function AttendanceSummary({
 }) {
   const percent = total > 0 ? Math.round((present / total) * 100) : 0;
   const absent = total - present;
-  const weekends = Math.max(0, monthDaysCount(year, month) - total);
+  const weekends = Math.max(0, monthDaysCount(year, month) - workingDayDates(year, month).length);
   return (
     <article className="panel att-summary-panel">
       <p className="overline">{title}</p>
@@ -2021,7 +2148,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
   const [attendance, setAttendance] = useState<AttendanceMap>(() => buildInitialAttendance());
-  const [attendanceMonthIdx, setAttendanceMonthIdx] = useState(1);
+  const [attendanceMonthIdx, setAttendanceMonthIdx] = useState(DEFAULT_ATTENDANCE_MONTH_IDX);
   const [attendanceChild, setAttendanceChild] = useState<string | null>(null);
   const [attendanceDate, setAttendanceDate] = useState<string | null>(null);
   const [attendanceEditing, setAttendanceEditing] = useState(false);
@@ -2046,8 +2173,8 @@ export default function App() {
   const [teacherConversations, setTeacherConversations] = useState(initialTeacherConversations);
   const [directorConversations, setDirectorConversations] = useState(initialDirectorConversations);
   const [menuItems, setMenuItems] = useState(weekMenu);
-  const [directorMenuDay, setDirectorMenuDay] = useState(0);
-  const [menuDraft, setMenuDraft] = useState<string[]>(weekMenu[0].meals);
+  const [directorMenuDay, setDirectorMenuDay] = useState(INITIAL_MENU_DAY);
+  const [menuDraft, setMenuDraft] = useState<string[]>(weekMenu[INITIAL_MENU_DAY].meals);
   const [menuNotice, setMenuNotice] = useState("");
   const [events, setEvents] = useState<CalendarEventItem[]>(calendarEvents);
   const [eventDate, setEventDate] = useState(EVENTS_TODAY_ISO);
@@ -2061,7 +2188,7 @@ export default function App() {
   const [messageOpen, setMessageOpen] = useState(false);
   const [readNotifications, setReadNotifications] = useState<string[]>(["notif-3", "notif-4", "notif-5", "notif-6"]);
   const [notificationFilter, setNotificationFilter] = useState<"Все" | "Непрочитанные">("Все");
-  const [menuDay, setMenuDay] = useState(0);
+  const [menuDay, setMenuDay] = useState(INITIAL_MENU_DAY);
   const [messageRecipient, setMessageRecipient] = useState("Марии Сергеевне");
   const [conversations, setConversations] = useState(initialConversations);
   const [selectedContact, setSelectedContact] = useState<number | null>(null);
@@ -2343,7 +2470,7 @@ export default function App() {
       setDirectorAttendanceGroup(null);
       setDirectorAttendanceChild(null);
     } else {
-      setAttendanceMonthIdx(1);
+      setAttendanceMonthIdx(DEFAULT_ATTENDANCE_MONTH_IDX);
     }
     if (label !== "Отчёты") {
       setDirectorReportsGroup(null);
@@ -2384,7 +2511,7 @@ export default function App() {
     setMessageOpen(false);
     setLightboxPhoto(null);
     setAttendanceChild(null);
-    setAttendanceMonthIdx(1);
+    setAttendanceMonthIdx(DEFAULT_ATTENDANCE_MONTH_IDX);
     setDirectorAttendanceGroup(null);
     setDirectorAttendanceChild(null);
     setDirectorReportsGroup(null);
@@ -2416,7 +2543,7 @@ export default function App() {
         time: "Сейчас",
         messages: [
           ...item.messages,
-          { id: Date.now(), day: "Сегодня, 14 апреля", sender: "director" as const, time: "Сейчас", text: trimmed },
+          { id: Date.now(), day: CHAT_DAY_TODAY, sender: "director" as const, time: "Сейчас", text: trimmed },
         ],
       } : item));
       return;
@@ -2429,7 +2556,7 @@ export default function App() {
         time: "Сейчас",
         messages: [
           ...item.messages,
-          { id: Date.now(), day: "Сегодня, 14 апреля", sender: "teacher" as const, time: "Сейчас", text: trimmed },
+          { id: Date.now(), day: CHAT_DAY_TODAY, sender: "teacher" as const, time: "Сейчас", text: trimmed },
         ],
       } : item));
       return;
@@ -2441,7 +2568,7 @@ export default function App() {
       time: "Сейчас",
       messages: [
         ...item.messages,
-        { id: Date.now(), day: "Сегодня, 14 апреля", sender: "parent" as const, time: "Сейчас", text: trimmed },
+        { id: Date.now(), day: CHAT_DAY_TODAY, sender: "parent" as const, time: "Сейчас", text: trimmed },
       ],
     } : item));
   };
@@ -2559,7 +2686,7 @@ export default function App() {
     const meals = menuDraft.map((meal) => meal.trim());
     setMenuItems((current) => current.map((item, index) => index === directorMenuDay ? { ...item, meals } : item));
     const day = menuItems[directorMenuDay];
-    setMenuNotice(`Меню на ${day.day}, ${day.date} апреля сохранено — родители видят обновление.`);
+    setMenuNotice(`Меню на ${day.day}, ${day.date} ${day.monthGen} сохранено — родители видят обновление.`);
   };
 
   const albumSamplePhotos = ["./photo-walk.webp", "./photo-storytime.webp", "./photo-painting.webp"];
@@ -3413,7 +3540,7 @@ export default function App() {
               <h3>Важные напоминания</h3>
               <div className="reminder-list">
                 <div><time>Завтра</time><p><strong>Подготовить для прогулки</strong><span>Резиновые сапоги и запасные варежки</span></p></div>
-                <div><time>17 апр</time><p><strong>Родительское собрание</strong><span>Начало в 18:30, музыкальный зал</span></p></div>
+                <div><time>{formatDayShortMonth(NEXT_MEETING_ISO)}</time><p><strong>Родительское собрание</strong><span>Начало в 18:30, музыкальный зал</span></p></div>
               </div>
               <button onClick={(event) => { event.stopPropagation(); if (remindersRead) switchSection("Оповещения"); else setReadNotifications((current) => [...new Set([...current, "notif-1", "notif-2", "ann-1"])]); }}>{remindersRead ? "Все оповещения" : "Отметить прочитанным"}<Icon name="chevron" size={15} /></button>
             </article>
@@ -3453,7 +3580,7 @@ export default function App() {
             >
               <div className="panel-heading">
                 <div><p className="overline">Питание</p><h2>Меню на неделю</h2></div>
-                <span className="menu-week">14–18 апреля</span>
+                <span className="menu-week">{menuWeekLabel}</span>
               </div>
               <div className="menu-days">
                 {menuItems.map((item, index) => (
@@ -3912,11 +4039,11 @@ export default function App() {
               tone="lilac"
               overline="Отчёты"
               title="Как прошёл день Сони"
-              badge={`${reports.length} дней в апреле`}
+              badge={`${reports.length} ${pluralDays(reports.length)} в ${TODAY_MONTH_LOCATIVE}`}
             />
             <div className="reports-layout">
               <aside className="report-dates">
-                <div className="report-dates-heading"><p className="overline">Апрель 2025</p><h2>Дни посещения</h2></div>
+                <div className="report-dates-heading"><p className="overline">{formatMonthYear(TODAY_ISO)}</p><h2>Дни посещения</h2></div>
                 {reports.map((report, index) => (
                   <button
                     className={`report-date-card ${reportDay === index ? "selected" : ""}`}
@@ -4019,7 +4146,7 @@ export default function App() {
                 <h1>{roleMode === "teacher" ? "Фотоальбомы группы" : "Дни Сони в фотографиях"}</h1>
               </div>
               <div className="albums-header-actions">
-                <span className="album-total"><Icon name="gallery" />{dayAlbums.reduce((sum, album) => sum + album.photos, 0)} фотографий в апреле</span>
+                <span className="album-total"><Icon name="gallery" />{dayAlbums.reduce((sum, album) => sum + album.photos, 0)} фотографий в {TODAY_MONTH_LOCATIVE}</span>
                 {roleMode === "teacher" && (
                   <button className="month-button album-new-button" onClick={() => setAlbumFormOpen((open) => !open)}><Icon name="plus" size={16} /> Новая папка дня</button>
                 )}
@@ -4031,7 +4158,7 @@ export default function App() {
               tone="peach"
               overline="Альбомы"
               title={roleMode === "teacher" ? "Вся жизнь группы в кадрах" : "Каждый день — новая история"}
-              badge={`${dayAlbums.length} ${pluralDays(dayAlbums.length)} в апреле`}
+              badge={`${dayAlbums.length} ${pluralDays(dayAlbums.length)} в ${TODAY_MONTH_LOCATIVE}`}
             />
 
             {roleMode === "teacher" && albumFormOpen && (
@@ -4042,7 +4169,7 @@ export default function App() {
                 </div>
                 <form className="album-create-form" onSubmit={createDayAlbum}>
                   <div className="album-create-row">
-                    <label><span>Дата</span><input type="text" value={albumNewDate} onChange={(event) => setAlbumNewDate(event.target.value)} placeholder="15 апреля" required /></label>
+                    <label><span>Дата</span><input type="text" value={albumNewDate} onChange={(event) => setAlbumNewDate(event.target.value)} placeholder={NEXT_TUESDAY_LABEL} required /></label>
                     <label><span>День недели</span><input type="text" value={albumNewWeekday} onChange={(event) => setAlbumNewWeekday(event.target.value)} placeholder="Вторник" /></label>
                   </div>
                   <label><span>Название дня</span><input type="text" value={albumNewTitle} onChange={(event) => setAlbumNewTitle(event.target.value)} placeholder="Утренняя зарядка и лепка" required /></label>
@@ -4078,7 +4205,7 @@ export default function App() {
 
             <div className="albums-layout">
               <section className="album-folders">
-                <div className="folders-heading"><div><p className="overline">Апрель 2025</p><h2>Папки по дням</h2></div><span>{dayAlbums.length} {pluralDays(dayAlbums.length)}</span></div>
+                <div className="folders-heading"><div><p className="overline">{formatMonthYear(TODAY_ISO)}</p><h2>Папки по дням</h2></div><span>{dayAlbums.length} {pluralDays(dayAlbums.length)}</span></div>
                 <div className="folder-grid">
                   {dayAlbums.map((album, index) => (
                     <button className={`folder-card ${albumDay === index ? "selected" : ""}`} key={`${album.date}-${index}`} onClick={() => setAlbumDay(index)}>
@@ -4353,7 +4480,7 @@ export default function App() {
                 <span className="metric-icon lilac"><Icon name="document" /></span>
                 <p>Отчётов заполнено</p>
                 <strong>{filledReportsCount} из {groupChildren.length}</strong>
-                <small>за сегодня, 14 апреля</small>
+                <small>за сегодня, {formatDayMonth(TODAY_ISO)}</small>
               </article>
             </section>
 
@@ -4524,7 +4651,7 @@ export default function App() {
               )}
               <div className="reports-layout teacher-reports-layout">
                 <aside className="report-dates">
-                  <div className="report-dates-heading"><p className="overline">Сегодня, 14 апреля</p><h2>Дети группы</h2></div>
+                  <div className="report-dates-heading"><p className="overline">{TODAY_LABEL}</p><h2>Дети группы</h2></div>
                   {groupChildren.map((child) => {
                     const childReport = childReports[child.name];
                     return (
@@ -4543,7 +4670,7 @@ export default function App() {
                 </aside>
                 <section className="panel report-detail">
                   <div className="report-detail-top">
-                    <div><p className="overline">Сегодня, 14 апреля</p><h2>{selected.name}</h2><span>{selected.age} · {selected.parent}</span></div>
+                    <div><p className="overline">{TODAY_LABEL}</p><h2>{selected.name}</h2><span>{selected.age} · {selected.parent}</span></div>
                     <span className={`report-complete ${report.filled ? "" : "muted"}`}><i />{report.filled ? "Отчёт заполнен" : "Отчёт не заполнен"}</span>
                   </div>
                   <div className="report-vitals-grid teacher-vitals">
@@ -5212,7 +5339,7 @@ export default function App() {
 
                 <div className="reports-layout director-report-layout">
                   <aside className="report-dates">
-                    <div className="report-dates-heading"><p className="overline">Апрель 2025</p><h2>Даты отчётов</h2></div>
+                    <div className="report-dates-heading"><p className="overline">{formatMonthYear(TODAY_ISO)}</p><h2>Даты отчётов</h2></div>
                     {dayOpts.map((option, idx) => {
                       const report = dayReports[idx];
                       return (
@@ -5293,7 +5420,7 @@ export default function App() {
 
                 <section className="panel att-list-panel">
                   <div className="att-list-head">
-                    <div><p className="overline">Дети группы</p><h2>Отчёты за сегодня, 14 апреля</h2></div>
+                    <div><p className="overline">Дети группы</p><h2>Отчёты за сегодня, {formatDayMonth(TODAY_ISO)}</h2></div>
                     <span className="report-group-percent">{percent}% заполнено</span>
                   </div>
                   <div className="att-children-list">
@@ -5334,7 +5461,7 @@ export default function App() {
               <TabArtHeader
                 art="reports"
                 tone="lilac"
-                overline="Сегодня, 14 апреля"
+                overline={TODAY_LABEL}
                 title="Отчёты"
                 badge={`Заполнено ${directorReportsFilledTotal} из ${directorReportsRosterTotal}`}
               />
@@ -5389,7 +5516,7 @@ export default function App() {
               <TabArtHeader
                 art="requests"
                 tone="peach"
-                overline="Сегодня, 14 апреля"
+                overline={TODAY_LABEL}
                 title="Просьбы"
                 badge={`${pendingRequestsCount} новых из ${parentRequests.length}`}
               />
@@ -5781,18 +5908,18 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header">
               <div><p className="eyebrow">{displayGroup}</p><h1>Меню на неделю</h1></div>
-              <span className="report-complete"><i /> 14–18 апреля</span>
+              <span className="report-complete"><i /> {menuWeekLabel}</span>
             </section>
             <TabArtHeader
               art="menu"
               tone="peach"
               overline="Питание"
               title="Меню"
-              badge="14–18 апреля"
+              badge={menuWeekLabel}
             />
             <div className="menu-editor-layout parent-menu-layout">
               <section className="panel menu-editor-days-panel">
-                <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>Апрель 2025</h2></div></div>
+                <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>{menuMonthLabel}</h2></div></div>
                 <div className="menu-editor-days parent-menu-days">
                   {menuItems.map((item, index) => (
                     <button
@@ -5810,7 +5937,7 @@ export default function App() {
               </section>
               <section className="panel parent-menu-day">
                 <div className="panel-heading">
-                  <div><p className="overline">{menuItems[menuDay].day} · {menuItems[menuDay].date} апреля</p><h2>Блюда дня</h2></div>
+                  <div><p className="overline">{menuItems[menuDay].day} · {menuItems[menuDay].date} {menuItems[menuDay].monthGen}</p><h2>Блюда дня</h2></div>
                 </div>
                 <div className="parent-meal-cards">
                   {["Завтрак", "Обед", "Полдник"].map((meal, index) => (
@@ -5829,18 +5956,18 @@ export default function App() {
           <div className="content section-view">
             <section className="section-header">
               <div><p className="eyebrow">Детский сад №12 «Радуга»</p><h1>Меню на неделю</h1></div>
-              <span className="report-complete"><i /> 14–18 апреля</span>
+              <span className="report-complete"><i /> {menuWeekLabel}</span>
             </section>
             <TabArtHeader
               art="menu"
               tone="peach"
               overline="Меню"
               title="Завтрак, обед и полдник"
-              badge="14–18 апреля"
+              badge={menuWeekLabel}
             />
             <div className="menu-editor-layout">
               <section className="panel menu-editor-days-panel">
-                <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>Апрель 2025</h2></div></div>
+                <div className="panel-heading"><div><p className="overline">Дни недели</p><h2>{menuMonthLabel}</h2></div></div>
                 <div className="menu-editor-days">
                   {menuItems.map((item, index) => (
                     <button
@@ -5862,7 +5989,7 @@ export default function App() {
               </section>
               <section className="panel menu-editor-form-panel">
                 <div className="panel-heading">
-                  <div><p className="overline">{menuItems[directorMenuDay].day} · {menuItems[directorMenuDay].date} апреля</p><h2>Блюда дня</h2></div>
+                  <div><p className="overline">{menuItems[directorMenuDay].day} · {menuItems[directorMenuDay].date} {menuItems[directorMenuDay].monthGen}</p><h2>Блюда дня</h2></div>
                   {menuNotice && <span className="menu-saved-badge"><Icon name="check" size={13} />Сохранено</span>}
                 </div>
                 <form className="announcement-form menu-editor-form" onSubmit={saveWeekMenu}>
